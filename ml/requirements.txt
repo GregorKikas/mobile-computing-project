@@ -1,0 +1,10 @@
+# Python 3.12 (TensorFlow 2.20 does not support 3.14). Versions verified together on Windows 11, 2026-12-05.
+tensorflow==2.20.0
+keras==3.16.0
+numpy==2.2.6
+scipy==1.18.1
+scikit-learn==1.9.1
+soundfile==0.14.0
+librosa==1.0.1        # used only to cross-check the mel filterbank in tests
+matplotlib==3.11.2
+pytest==9.2.0

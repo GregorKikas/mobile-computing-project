@@ -1,0 +1,1 @@
+{"model_name": "TEST FIXTURE (smoke)", "class_order": ["lock", "unlock", "door_open", "door_close", "other"]}

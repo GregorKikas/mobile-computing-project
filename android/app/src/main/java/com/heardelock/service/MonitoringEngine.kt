@@ -1,0 +1,236 @@
+package com.heardelock.service
+
+import android.os.SystemClock
+import com.heardelock.HearDeLockApp
+import com.heardelock.audio.AudioEventProcessor
+import com.heardelock.audio.AudioRecorder
+import com.heardelock.context.WifiSnapshot
+import com.heardelock.data.EventEntity
+import com.heardelock.data.SensorStrategy
+import com.heardelock.events.EventStateMachine
+import com.heardelock.events.LoggedEvent
+import com.heardelock.events.SmInput
+import com.heardelock.events.SmOutput
+import com.heardelock.ml.ModelStatus
+import com.heardelock.ml.Prediction
+import com.heardelock.sensors.BarometerDoorDetector
+import com.heardelock.sensors.DoorEventDetector
+import com.heardelock.sensors.DoorSensorEvent
+import com.heardelock.sensors.DoorSensorEventType
+import com.heardelock.sensors.MagneticDoorDetector
+import com.heardelock.sensors.SensorHub
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+/**
+ * Runs inside MonitoringService. Tier 1 (cheap sensors + Wi-Fi state) drives the EventStateMachine;
+ * the state machine decides when the microphone (Tier 2) runs. All state-machine calls are serialised
+ * on one executor thread. No audio is stored during monitoring.
+ */
+class MonitoringEngine(
+    private val app: HearDeLockApp,
+    private val onAlert: (LoggedEvent) -> Unit,
+    private val onStatusChanged: (MonitoringStatus) -> Unit,
+) {
+    private val store = app.statusStore
+    private val exec = Executors.newSingleThreadScheduledExecutor { Thread(it, "heardelock-engine") }
+    private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val sm = EventStateMachine()
+    private var hub: SensorHub? = null
+    private var detector: DoorEventDetector? = null
+    private val pRate = SensorHub.RateMeter()
+    private val mRate = SensorHub.RateMeter()
+    private var lastStepMs: Long? = null
+    private var t0 = SystemClock.elapsedRealtimeNanos()
+    private var micStartRequestedMs = 0L
+    private var micLatencyRecorded = false
+
+    private val audioListener = object : AudioEventProcessor.Listener {
+        override fun onOnset(sampleIndex: Long, energyDb: Double, flux: Double) {
+            store.update { it.copy(onsetCount = it.onsetCount + 1, lastOnsetElapsedMs = SystemClock.elapsedRealtime()) }
+        }
+        override fun onWindowClassified(sampleIndex: Long, prediction: Prediction?, logMel: FloatArray) {
+            if (prediction == null) { store.log("Onset window analysed — MODEL NOT AVAILABLE, no classification"); return }
+            val now = SystemClock.elapsedRealtime()
+            store.log("Sound: ${prediction.label} %.2f (%.1f ms) %s".format(prediction.confidence, prediction.latencyMs,
+                prediction.probabilities.entries.joinToString(" ") { "${it.key}=%.2f".format(it.value) }))
+            store.update { it.copy(lastPrediction = prediction, lastPredictionWallMs = System.currentTimeMillis()) }
+            post { handle(SmInput.SoundDetected(now, prediction.label, prediction.confidence, prediction.probabilities)) }
+        }
+        override fun onLevel(energyDb: Double, floorDb: Double) {
+            store.update { it.copy(audioLevelDb = energyDb, audioFloorDb = floorDb) }
+        }
+    }
+    private val audio = AudioEventProcessor(app.classifier, audioListener)
+    private val recorder = AudioRecorder { chunk, n ->
+        if (!micLatencyRecorded) {
+            micLatencyRecorded = true
+            val ms = (SystemClock.elapsedRealtime() - micStartRequestedMs).toDouble()
+            app.settings.setMeasuredMicStart(ms)
+            store.update { it.copy(micStartLatencyMs = ms) }
+            store.log("Microphone delivering audio %.0f ms after trigger".format(ms))
+        }
+        audio.accept(chunk, n)
+    }
+    private val wifiListener: (WifiSnapshot) -> Unit = { s ->
+        store.update { it.copy(wifi = s) }
+        store.log("Wi-Fi: ${if (s.connected) "connected" else "disconnected"} ssid=${s.ssid ?: "?"} home=${s.isHome ?: "unknown"} rssi=${s.rssi ?: "-"}")
+        post { handle(SmInput.HomeWifiChanged(SystemClock.elapsedRealtime(), s.isHome)) }
+    }
+
+    fun start(serviceTypes: String) {
+        val settings = app.settings.current
+        val h = SensorHub(app, "monitor"); hub = h
+        val avail = h.availability()
+        t0 = SystemClock.elapsedRealtimeNanos()
+        store.pressureSeries.clear(); store.magneticSeries.clear()
+
+        var strategy = settings.strategy
+        var note = ""
+        if (strategy == SensorStrategy.BAROMETER && !avail.barometer) {
+            strategy = if (avail.magnetometer) SensorStrategy.MAGNETOMETER else SensorStrategy.WIFI_ONLY
+            note = "No barometer: fell back to ${strategy.label}"
+        }
+        if (strategy == SensorStrategy.MAGNETOMETER && !avail.magnetometer) { strategy = SensorStrategy.WIFI_ONLY; note = "No magnetometer: Wi-Fi only" }
+        if (strategy == SensorStrategy.BAROMETER && !settings.baroCalibrated) note = "Barometer uses default thresholds (not calibrated)"
+        if (strategy == SensorStrategy.MAGNETOMETER && !settings.magCalibrated) note = "Magnetometer uses default threshold (not calibrated)"
+        detector = when (strategy) {
+            SensorStrategy.BAROMETER -> BarometerDoorDetector(settings.baro)
+            SensorStrategy.MAGNETOMETER -> MagneticDoorDetector(settings.mag)
+            SensorStrategy.WIFI_ONLY -> null
+        }
+
+        h.register(h.pressure, SensorHub.PERIOD_20HZ_US) { e ->
+            pRate.add(e.timestamp)
+            store.pressureSeries.add((e.timestamp - t0) / 1e9, e.values[0].toDouble())
+            if (detector is BarometerDoorDetector) onDetectorEvents(detector!!.onSample(e.timestamp, e.values))
+            store.update { it.copy(pressureHpa = e.values[0].toDouble(), pressureRateHz = pRate.hz) }
+        }
+        h.register(h.magnetic, SensorHub.PERIOD_20HZ_US) { e ->
+            mRate.add(e.timestamp)
+            val m = Math.sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())
+            store.magneticSeries.add((e.timestamp - t0) / 1e9, m)
+            if (detector is MagneticDoorDetector) onDetectorEvents(detector!!.onSample(e.timestamp, e.values))
+            store.update { it.copy(magneticUt = m, magneticRateHz = mRate.hz) }
+        }
+        if (avail.stepPermission) h.register(h.step, 0) { e ->
+            lastStepMs = e.timestamp / 1_000_000
+            store.update { it.copy(lastStepElapsedMs = lastStepMs) }
+        }
+
+        val model = app.classifier.status
+        store.update {
+            MonitoringStatus(
+                armed = true, serviceRunning = true, serviceTypes = serviceTypes, strategy = strategy, strategyNote = note,
+                barometerAvailable = avail.barometer, magnetometerAvailable = avail.magnetometer,
+                stepAvailable = avail.stepDetector && avail.stepPermission,
+                wifi = app.wifi.state.value, modelStatus = model.text,
+                lastEventTitle = it.lastEventTitle, lastEventWallMs = it.lastEventWallMs,
+            )
+        }
+        store.log("Monitoring armed: ${strategy.label}${if (note.isNotEmpty()) " ($note)" else ""}; model: ${model.text}")
+        app.wifi.addListener(wifiListener)
+        post { handle(SmInput.HomeWifiChanged(SystemClock.elapsedRealtime(), app.wifi.state.value.isHome)) }
+        exec.scheduleWithFixedDelay({ handle(SmInput.Tick(SystemClock.elapsedRealtime())) }, 500, 500, TimeUnit.MILLISECONDS)
+    }
+
+    private fun onDetectorEvents(events: List<DoorSensorEvent>) {
+        val d = detector
+        store.update { it.copy(detectorState = d?.state ?: it.detectorState, detectorFeatures = (d as? BarometerDoorDetector)?.features?.snapshot?.let { f ->
+            "Δ=%.3f rate=%.3f std=%.3f x=%d".format(f.delta, f.rate, f.windowStd, f.meanCrossings) } ?: it.detectorFeatures) }
+        for (e in events) {
+            val tMs = e.tNanos / 1_000_000
+            store.log("${e.source.label}: ${e.type} ${e.detail}")
+            val input = when (e.type) {
+                DoorSensorEventType.POSSIBLE_DOOR_OPENING -> SmInput.DoorOpeningOnset(tMs, e.source.label, e.detail)
+                DoorSensorEventType.DOOR_OPENING_CONFIRMED -> SmInput.DoorOpeningConfirmed(tMs, e.source.label)
+                DoorSensorEventType.DOOR_OPENING_CANCELLED -> SmInput.DoorTriggerCancelled(tMs, e.source.label)
+                DoorSensorEventType.DOOR_CLOSING -> null
+                DoorSensorEventType.DOOR_CLOSED -> SmInput.DoorClosedBySensor(tMs, e.source.label)
+            } ?: continue
+            post { handle(input) }
+        }
+    }
+
+    /** Serialises work on the engine thread; silently drops work arriving after stop(). */
+    private fun post(block: () -> Unit) {
+        if (exec.isShutdown) return
+        try { exec.execute(block) } catch (_: java.util.concurrent.RejectedExecutionException) {}
+    }
+
+    fun manualArrival() = post { handle(SmInput.ManualArrival(SystemClock.elapsedRealtime())) }
+
+    /** Must run on [exec]. */
+    private fun handle(input: SmInput) {
+        val out: SmOutput = sm.handle(input)
+        out.startMic?.let { startMic(it) }
+        out.stopMic?.let { stopMic(it) }
+        out.events.forEach { persist(it) }
+        val walking = lastStepMs?.let { SystemClock.elapsedRealtime() - it < 3_000 }
+        val ep = sm.episode
+        store.update {
+            it.copy(doorState = sm.state, walking = walking,
+                episode = ep?.let { e -> "${e.kind} — ${e.reason} (ends in ${((e.endByMs - SystemClock.elapsedRealtime()) / 1000).coerceAtLeast(0)} s)" },
+                micRecording = recorder.isRecording, classifierRunning = recorder.isRecording && app.classifier.status is ModelStatus.Loaded)
+        }
+        if (out.startMic != null || out.stopMic != null || out.events.isNotEmpty()) onStatusChanged(store.status.value)
+    }
+
+    private fun startMic(reason: String) {
+        micStartRequestedMs = SystemClock.elapsedRealtime(); micLatencyRecorded = false
+        audio.reset()
+        val ok = try { recorder.start() } catch (e: SecurityException) { false }
+        if (ok) {
+            store.update { it.copy(micRecording = true, micReason = reason, micSource = recorder.source) }
+            store.log("MICROPHONE ON — $reason (source ${recorder.source})")
+        } else {
+            store.log("Microphone could not start ($reason)")
+            store.update { it.copy(micRecording = false, micReason = "FAILED: $reason") }
+            handle(SmInput.MicrophoneFailed(SystemClock.elapsedRealtime(), "AudioRecord could not start (permission or background restriction)"))
+        }
+    }
+
+    private fun stopMic(reason: String) {
+        recorder.stop()
+        audio.reset()
+        store.update { it.copy(micRecording = false, micReason = "Stopped: $reason", classifierRunning = false) }
+        store.log("MICROPHONE OFF — $reason")
+    }
+
+    private fun persist(e: LoggedEvent) {
+        val st = store.status.value
+        val wall = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - e.tMs)
+        val ctx = JSONObject().apply {
+            put("strategy", st.strategy.name); put("detector_state", st.detectorState.name)
+            put("wifi_connected", st.wifi.connected); put("wifi_home", st.wifi.isHome ?: JSONObject.NULL)
+            put("wifi_ssid", st.wifi.ssid ?: JSONObject.NULL); put("wifi_rssi", st.wifi.rssi ?: JSONObject.NULL)
+            put("walking", st.walking ?: JSONObject.NULL); put("pressure_hpa", st.pressureHpa ?: JSONObject.NULL)
+            put("magnetic_ut", st.magneticUt ?: JSONObject.NULL); put("mic_reason", st.micReason ?: JSONObject.NULL)
+            put("model", st.modelStatus)
+        }
+        val probs = e.probabilities?.let { p -> JSONObject().apply { p.forEach { (k, v) -> put(k, v.toDouble()) } }.toString() }
+        io.launch {
+            app.database.events().insert(EventEntity(timestampMs = wall, type = e.type.name, title = e.type.title, detail = e.detail,
+                episodeKind = e.kind?.name, confidence = e.confidence, probabilitiesJson = probs, contextJson = ctx.toString()))
+        }
+        store.update { it.copy(lastEventTitle = e.type.title, lastEventWallMs = wall) }
+        store.log("EVENT ${e.type.title}: ${e.detail}")
+        onAlert(e)
+    }
+
+    fun stop() {
+        app.wifi.removeListener(wifiListener)
+        hub?.stop(); hub = null
+        post { if (recorder.isRecording) stopMic("Monitoring stopped") }
+        exec.shutdown()
+        runCatching { exec.awaitTermination(1, TimeUnit.SECONDS) }
+        store.update { it.copy(armed = false, serviceRunning = false, micRecording = false, classifierRunning = false, micReason = null, episode = null) }
+        store.log("Monitoring stopped")
+    }
+}

@@ -1,0 +1,27 @@
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+*.iml
+captures/
+
+# Python / ML
+ml/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Raw recordings are personal data: keep them out of git (share via export ZIP instead)
+ml/dataset/raw/
+ml/dataset/synthetic_smoke/
+# Trained runs are large; the shipped model lives in android/app/src/main/assets/models/
+ml/models/*/
+!ml/models/.gitkeep
+ml/reports/smoke/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
