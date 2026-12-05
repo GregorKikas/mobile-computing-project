@@ -29,6 +29,9 @@ data class Settings(
     val magMotionGate: Boolean,
     val frame: com.heardelock.sensors.MagneticFrameDetector.Params,
     val frameCalibrated: Boolean,
+    /** EXPERIMENTAL shadow logging (never a production trigger; separate keys, never applied automatically). */
+    val shadowEnabled: Boolean,
+    val shadow: com.heardelock.sensors.MagneticStepCrossingDetector.Params,
 )
 
 class SettingsRepository(context: Context) {
@@ -61,6 +64,12 @@ class SettingsRepository(context: Context) {
                 dipThresholdUt = prefs.getFloat("frameDip", f.dipThresholdUt.toFloat()).toDouble(),
                 directionThresholdUt = prefs.getFloat("frameDir", f.directionThresholdUt.toFloat()).toDouble()) },
             frameCalibrated = prefs.getBoolean("frameCalibrated", false),
+            shadowEnabled = prefs.getBoolean("shadowEnabled", false),
+            shadow = com.heardelock.shadow.ShadowMonitor.PROVISIONAL.let { p -> p.copy(
+                dipMinUt = prefs.getFloat("shadowDip", p.dipMinUt.toFloat()).toDouble(),
+                stepMinUt = prefs.getFloat("shadowStep", p.stepMinUt.toFloat()).toDouble(),
+                reboundMinUt = prefs.getFloat("shadowRebound", p.reboundMinUt.toFloat()).toDouble(),
+                directionMarginUt = prefs.getFloat("shadowMargin", p.directionMarginUt.toFloat()).toDouble()) },
         )
     }
 
@@ -87,6 +96,12 @@ class SettingsRepository(context: Context) {
         putFloat("frameDip", dip.toFloat()); putFloat("frameDir", dir.toFloat()); putBoolean("frameCalibrated", true); putString("magSummary", summary)
     }
     fun setMagneticMotionGate(on: Boolean) = edit { putBoolean("magMotionGate", on) }
+    /** Shadow-mode settings only: these keys are never read by the production trigger. */
+    fun setShadowEnabled(on: Boolean) = edit { putBoolean("shadowEnabled", on) }
+    fun setShadowThresholds(dip: Double, step: Double, rebound: Double, margin: Double) = edit {
+        putFloat("shadowDip", dip.toFloat()); putFloat("shadowStep", step.toFloat()); putFloat("shadowRebound", rebound.toFloat()); putFloat("shadowMargin", margin.toFloat())
+    }
+    fun resetShadowThresholds() = edit { listOf("shadowDip", "shadowStep", "shadowRebound", "shadowMargin").forEach { remove(it) } }
     fun setMeasuredMicStart(ms: Double) = edit { putFloat("micStartMs", ms.toFloat()) }
     fun resetCalibration() = edit {
         listOf("baroRate", "baroDelta", "baroStd", "baroCalibrated", "feasibilitySummary", "magThr", "magCalibrated", "magSummary", "magMotionGate", "frameDip", "frameDir", "frameCalibrated").forEach { remove(it) }

@@ -47,6 +47,48 @@ There are two separate collections. They never mix.
 9. **Import:** *Import exported session (ZIP)* restores an exported session, for example after a reinstall, so it can
    be re-analysed and applied.
 
+## C. Shadow-mode test (experimental, about 1 hour)
+
+Shadow mode logs what the experimental "dip + persistent level change" detector would do. It never starts the
+microphone and never changes events, alerts or production settings.
+
+1. **Set up (Home tab).**
+   - Check that *Sensors & context → Strategy* is still *Magnetometer door-frame crossing*.
+   - In *Shadow mode (experimental)*, leave the thresholds at 3 / 3 / 11 / 0.5 µT and switch **Shadow logging** on.
+   - Tap **Start Monitoring**. The orange banner appears, *Status* reads **LOGGING**, and the notification says
+     "EXPERIMENTAL shadow logging ON".
+2. **Real door crossings (about 15 min).** Phone in your usual pocket. Do 6–10 ordinary crossings, alternating:
+   - leave, close the door and let it lock;
+   - come back in, close the door and let it lock.
+
+   Wait at least a minute between crossings and don't touch the phone around the door. Optionally, about 10 s after
+   the lock melody, while standing still, tap **I just went OUT** or **I just came IN**. A note is matched with
+   whatever fired since the previous note, so it does not need to be immediate. Note each crossing before the next
+   one, and keep the phone in the pocket until a few seconds after the door has locked.
+3. **Ordinary activity (45–60 min).**
+   - Away from the door, tap **Start ordinary-activity period (no door crossings)**.
+   - Then live normally: walk around, sit, stand, kitchen, sofa, interior doors.
+   - Do **not** use the entrance door. If you must, tap *End ordinary-activity period* first and start it again
+     afterwards.
+4. **Finish.**
+   - Tap **End ordinary-activity period**, then **View report**, then **Export log** (ZIP in
+     `Android/data/com.heardelock/files/exports/shadow_<time>.zip`; no audio inside).
+   - Switch shadow logging off with the switch, the banner's **STOP** or the notification's **Stop shadow log**.
+   - Stop monitoring if you wish.
+
+## D. Long everyday shadow run (experimental, several hours)
+
+Purpose: bound the experimental detector's false-trigger rate in real life. In §C there was only 0.73 h of ordinary
+activity.
+
+1. Set up as in §C step 1. Keep the phone in your usual pocket all day.
+2. After every real use of the entrance door, tap **I just went OUT** or **I just came IN** once you are settled,
+   within about a minute.
+   - Activations that no note follows within 90 s are reported as "not followed by a crossing note".
+   - These count as false only if every real crossing was noted, so don't skip notes.
+3. Optionally mark long stretches at home as ordinary-activity periods. End a period before you use the door.
+4. In the evening: **View report**, then **Export log**, then switch shadow logging off.
+
 ## B. CNN audio dataset
 
 ## What to record (Collect tab)

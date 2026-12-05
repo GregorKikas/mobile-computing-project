@@ -35,6 +35,8 @@ class MonitoringService : Service() {
         when (intent?.action) {
             ACTION_STOP -> { shutdown(); return START_NOT_STICKY }
             ACTION_ARRIVAL -> { engine?.manualArrival(); return START_NOT_STICKY }
+            // Experimental shadow logging off (shadow-only setting; production settings untouched)
+            ACTION_STOP_SHADOW -> { app.settings.setShadowEnabled(false); return START_NOT_STICKY }
         }
         if (engine != null) return START_NOT_STICKY
         if (app.experiment.ui.value.running) {
@@ -85,20 +87,24 @@ class MonitoringService : Service() {
 
     private fun buildNotification(s: MonitoringStatus): Notification {
         val title = if (s.micRecording) "Microphone RECORDING — listening for door sounds" else "Armed — microphone off"
-        val text = if (s.micRecording) "Reason: ${s.micReason ?: "-"}" else "Waiting for a door trigger (${s.strategy.label})"
+        val text = (if (s.micRecording) "Reason: ${s.micReason ?: "-"}" else "Waiting for a door trigger (${s.strategy.label})") +
+            if (s.shadowActive) " · EXPERIMENTAL shadow logging ON (log only)" else ""
         val stop = PendingIntent.getService(this, 1, Intent(this, MonitoringService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val arrival = PendingIntent.getService(this, 2, Intent(this, MonitoringService::class.java).setAction(ACTION_ARRIVAL), PendingIntent.FLAG_IMMUTABLE)
-        return NotificationCompat.Builder(this, HearDeLockApp.CH_MONITOR)
+        val b = NotificationCompat.Builder(this, HearDeLockApp.CH_MONITOR)
             .setSmallIcon(R.drawable.ic_stat_lock)
             .setContentTitle(title)
             .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openApp())
             .addAction(0, "Stop monitoring", stop)
             .addAction(0, "Monitor arrival", arrival)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .build()
+        if (s.shadowActive) b.addAction(0, "Stop shadow log",
+            PendingIntent.getService(this, 3, Intent(this, MonitoringService::class.java).setAction(ACTION_STOP_SHADOW), PendingIntent.FLAG_IMMUTABLE))
+        return b.build()
     }
 
     private fun shutdown() {
@@ -119,6 +125,7 @@ class MonitoringService : Service() {
         const val ACTION_START = "com.heardelock.START"
         const val ACTION_STOP = "com.heardelock.STOP"
         const val ACTION_ARRIVAL = "com.heardelock.ARRIVAL"
+        const val ACTION_STOP_SHADOW = "com.heardelock.STOP_SHADOW"
 
         fun start(ctx: Context) = ctx.startForegroundService(Intent(ctx, MonitoringService::class.java).setAction(ACTION_START))
         fun stop(ctx: Context) = ctx.startService(Intent(ctx, MonitoringService::class.java).setAction(ACTION_STOP))

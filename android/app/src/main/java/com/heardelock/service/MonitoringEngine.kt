@@ -20,6 +20,9 @@ import com.heardelock.sensors.DoorSensorEvent
 import com.heardelock.sensors.DoorSensorEventType
 import com.heardelock.sensors.MagneticDoorDetector
 import com.heardelock.sensors.SensorHub
+import com.heardelock.shadow.ShadowAudioReference
+import com.heardelock.shadow.ShadowMonitor
+import com.heardelock.shadow.ShadowRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -53,6 +56,14 @@ class MonitoringEngine(
     private var micLatencyRecorded = false
     @Volatile private var gatedOnset = false
 
+    // ---- EXPERIMENTAL shadow logging (logging only: never starts the microphone, never feeds the state machine) ----
+    @Volatile private var shadow: ShadowMonitor? = null
+    @Volatile private var shadowAudio: ShadowAudioReference.Buffer? = null
+    private var productionLabel = ""
+    private val wallOf: (Long) -> Long = { ns -> System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - ns) / 1_000_000 }
+    /** Shadow failures must never affect production monitoring. */
+    private inline fun shadowSafe(block: () -> Unit) { try { block() } catch (e: Exception) { store.log("shadow logging error (ignored): ${e.javaClass.simpleName}: ${e.message}") } }
+
     private val audioListener = object : AudioEventProcessor.Listener {
         override fun onOnset(sampleIndex: Long, energyDb: Double, flux: Double) {
             store.update { it.copy(onsetCount = it.onsetCount + 1, lastOnsetElapsedMs = SystemClock.elapsedRealtime()) }
@@ -78,6 +89,7 @@ class MonitoringEngine(
             store.update { it.copy(micStartLatencyMs = ms) }
             store.log("Microphone delivering audio %.0f ms after trigger".format(ms))
         }
+        shadowAudio?.append(chunk, n)   // shadow mode only: in-memory copy for lock-melody references, never stored
         audio.accept(chunk, n)
     }
     private val wifiListener: (WifiSnapshot) -> Unit = { s ->
@@ -122,10 +134,12 @@ class MonitoringEngine(
             store.magneticSeries.add((e.timestamp - t0) / 1e9, m)
             if (detector is MagneticDoorDetector || detector is com.heardelock.sensors.MagneticFrameDetector) onDetectorEvents(detector!!.onSample(e.timestamp, e.values))
             store.update { it.copy(magneticUt = m, magneticRateHz = mRate.hz) }
+            shadowSafe { shadowTick(e.timestamp, e.values) }
         }
         if (avail.stepPermission) h.register(h.step, 0) { e ->
             lastStepMs = e.timestamp / 1_000_000
             store.update { it.copy(lastStepElapsedMs = lastStepMs) }
+            shadowSafe { shadow?.onStep(e.timestamp) }
         }
 
         val model = app.classifier.status
@@ -137,6 +151,10 @@ class MonitoringEngine(
                 wifi = app.wifi.state.value, modelStatus = model.text,
                 lastEventTitle = it.lastEventTitle, lastEventWallMs = it.lastEventWallMs,
             )
+        }
+        productionLabel = strategy.label + when (strategy) {
+            SensorStrategy.MAGNETIC_FRAME -> " (dip ≥ %.1f µT)".format(settings.frame.dipThresholdUt)
+            else -> ""
         }
         store.log("Monitoring armed: ${strategy.label}${if (note.isNotEmpty()) " ($note)" else ""}; model: ${model.text}")
         app.wifi.addListener(wifiListener)
@@ -158,8 +176,46 @@ class MonitoringEngine(
             if (gatedOnset && e.type != DoorSensorEventType.POSSIBLE_DOOR_OPENING) { if (e.type == DoorSensorEventType.DOOR_CLOSED || e.type == DoorSensorEventType.DOOR_OPENING_CANCELLED) gatedOnset = false; continue }
             // Onsets in either direction start the microphone (see DoorTriggerMapper / EventStateMachine).
             val input = DoorTriggerMapper.toInput(e) ?: continue
+            shadowSafe {
+                when (e.type) {   // copies for the shadow log; the production input below is unchanged
+                    DoorSensorEventType.POSSIBLE_DOOR_OPENING -> shadow?.onExistingTrigger(e.tNanos, "${e.source.label}: ${e.detail}")
+                    DoorSensorEventType.DOOR_OPENING_CONFIRMED -> shadow?.onExistingConfirmed(e.tNanos, e.direction, "${e.source.label}: ${e.detail}")
+                    else -> Unit
+                }
+            }
             post { handle(input) }
         }
+    }
+
+    /** Starts/stops/re-creates the shadow monitor from the shadow-only settings and feeds it one magnetometer sample. */
+    private fun shadowTick(t: Long, v: FloatArray) {
+        val s = app.settings.current
+        var m = shadow
+        if (s.shadowEnabled) {
+            if (m == null || m.params != s.shadow) {
+                m?.stop(t, "shadow thresholds changed")
+                m = ShadowMonitor(s.shadow, { r -> onShadowRow(r) }, wallOf).also { it.start(t, productionLabel) }
+                shadow = m; app.shadowLog.active = m
+                store.update { it.copy(shadowActive = true, shadowCounts = m.counts, shadowOrdinary = false) }
+                store.log("EXPERIMENTAL shadow logging ON (rebound ≥ %.1f µT, step ≥ %.1f µT) — logging only, never starts the microphone".format(s.shadow.reboundMinUt, s.shadow.stepMinUt))
+                onStatusChanged(store.status.value)
+            }
+            m.onMagnetic(t, v)
+            if (store.status.value.shadowCounts != m.counts) store.update { it.copy(shadowCounts = m.counts) }
+        } else if (m != null) {
+            m.stop(t, "shadow logging switched off by the user")
+            shadow = null; app.shadowLog.active = null
+            store.update { it.copy(shadowActive = false, shadowOrdinary = false) }
+            store.log("Shadow logging OFF")
+            onStatusChanged(store.status.value)
+        }
+    }
+
+    private fun onShadowRow(r: ShadowRow) {
+        app.shadowLog.append(r)
+        if (r.kind == ShadowRow.Kind.SHADOW_CROSSING)
+            store.log("SHADOW (experimental, no action taken): crossing ${r.direction}, rebound %.1f µT, step %+.1f µT, existing detector %s".format(
+                r.reboundUt ?: 0.0, r.stepUt ?: 0.0, if (r.existingFired == true) "also fired" else "did NOT fire"))
     }
 
     /** Serialises work on the engine thread; silently drops work arriving after stop(). */
@@ -189,10 +245,17 @@ class MonitoringEngine(
     private fun startMic(reason: String) {
         micStartRequestedMs = SystemClock.elapsedRealtime(); micLatencyRecorded = false
         audio.reset()
+        shadowSafe {
+            if (shadow != null) {
+                val b = ShadowAudioReference.Buffer(); shadowAudio = b
+                recorder.onClock = { _, frame, ns, ok -> b.onClock(frame, ns, ok) }
+            } else { shadowAudio = null; recorder.onClock = null }
+        }
         val ok = try { recorder.start() } catch (e: SecurityException) { false }
         if (ok) {
             store.update { it.copy(micRecording = true, micReason = reason, micSource = recorder.source) }
             store.log("MICROPHONE ON — $reason (source ${recorder.source})")
+            shadowSafe { shadow?.onMic(SystemClock.elapsedRealtimeNanos(), true, reason) }
         } else {
             store.log("Microphone could not start ($reason)")
             store.update { it.copy(micRecording = false, micReason = "FAILED: $reason") }
@@ -203,6 +266,15 @@ class MonitoringEngine(
     private fun stopMic(reason: String) {
         recorder.stop()
         audio.reset()
+        shadowSafe {
+            val m = shadow; val b = shadowAudio
+            shadowAudio = null; recorder.onClock = null
+            m?.onMic(SystemClock.elapsedRealtimeNanos(), false, reason)
+            if (m != null && b != null) io.launch {
+                // In-memory audio of this production episode → lock-melody references; the audio is then discarded.
+                shadowSafe { val (x, n, clock) = b.snapshot(); ShadowAudioReference.analyse(x, n, clock)?.let { m.onAudioAnalysed(it) } }
+            }
+        }
         store.update { it.copy(micRecording = false, micReason = "Stopped: $reason", classifierRunning = false) }
         store.log("MICROPHONE OFF — $reason")
     }
@@ -229,12 +301,13 @@ class MonitoringEngine(
     }
 
     fun stop() {
+        shadowSafe { shadow?.stop(SystemClock.elapsedRealtimeNanos(), "monitoring stopped"); shadow = null; app.shadowLog.active = null }
         app.wifi.removeListener(wifiListener)
         hub?.stop(); hub = null
         post { if (recorder.isRecording) stopMic("Monitoring stopped") }
         exec.shutdown()
         runCatching { exec.awaitTermination(1, TimeUnit.SECONDS) }
-        store.update { it.copy(armed = false, serviceRunning = false, micRecording = false, classifierRunning = false, micReason = null, episode = null) }
+        store.update { it.copy(armed = false, serviceRunning = false, micRecording = false, classifierRunning = false, micReason = null, episode = null, shadowActive = false, shadowOrdinary = false) }
         store.log("Monitoring stopped")
     }
 }

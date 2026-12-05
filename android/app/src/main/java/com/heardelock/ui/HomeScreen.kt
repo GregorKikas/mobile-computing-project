@@ -46,6 +46,7 @@ fun HomeScreen(onOpenTab: (Int) -> Unit) {
     val red = Color(0xFFC62828); val green = Color(0xFF2E7D32)
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        ShadowBanner()
         Spacer(Modifier.height(8.dp))
         Text("HearDeLock", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Text("Context-triggered lock-sound check. Detects the lock's SOUND — not whether the bolt physically engaged.",
@@ -74,6 +75,7 @@ fun HomeScreen(onOpenTab: (Int) -> Unit) {
             StatusRow("Door-event state", if (s.armed) s.doorState.name else "— (not armed)")
             s.episode?.let { StatusRow("Episode", it) }
         }
+        ShadowModeCard()
         SectionCard("Sensors & context") {
             StatusRow("Strategy", (if (s.armed) s.strategy else settings.strategy).label)
             if (s.strategyNote.isNotEmpty()) StatusRow("Note", s.strategyNote)

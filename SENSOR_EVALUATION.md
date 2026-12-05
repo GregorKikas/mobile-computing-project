@@ -336,3 +336,235 @@ Implementation (verified by unit tests):
 The keypad and unlock sounds come 4–6 s **before** the inward crossing, so they are not captured (not required).
 Wi-Fi reconnection and *Monitor arrival* remain optional extra triggers. They also end on the lock sound, and the
 unlock sound is only logged if heard. The Wi-Fi reconnection delay has not been measured.
+
+## 7. Experimental: dip + persistent level change ("step-crossing", detector F) — offline only
+
+**Status: experimental.** Not selectable in Settings, not used by monitoring; the phone's settings are unchanged.
+Code: `MagneticStepCrossingDetector`, scoring `CrossingEvaluation`, opt-in harness `StepCrossingValidationTest`.
+
+### Algorithm (causal)
+- **Dip gate:** smoothed |B| falls ≥ `dipMinUt` below the median of the previous 3 s. It must recover half-way within
+  0.2–2.5 s. **No microphone at this point.**
+- **Decision:** 3 s after the dip ends, using samples 1–3 s after it:
+  - **step** = post-dip median − pre-dip reference: the persistent change; its sign gives the direction;
+  - **last** = the final 0.5 s, which must stay on the same side (persistence);
+  - **rebound** = post-dip median − dip minimum: the V shape relative to the *new* level.
+- **Crossing** if rebound ≥ `reboundMinUt` and |step| ≥ `stepMinUt` and the change persists.
+- **Direction:** OUT if step ≥ `stepMinUt` + 0.5 µT, IN if step ≤ −(`stepMinUt` + 0.5 µT), otherwise UNCERTAIN, which is
+  handled as a departure and never as IN.
+- **Microphone start = the decision time.** Lead times for F are therefore realistic. For E (the current dip
+  detector) the microphone starts at the real-time dip onset; its confirmation lead is reported separately.
+- **E ∪ F** = either trigger starts the microphone, and F's direction is preferred when both fire.
+
+### Protocol
+- **Ground truth:** the analysis' own strict lock-melody cycles (acoustic proxy) and its negative activity
+  (baseline, walking, standing/sitting, minus out-of-protocol door windows). Interior-door stage excluded.
+- **Criteria** (same as the app): ≥ 80 % of cycles with the microphone on ≥ 1 s before the lock melody, ≤ 2 false
+  activations. Triggers less than 15 s apart count as one activation.
+- **Calibration grid:** dip 3–8 µT, step 1–5 µT, rebound 4–18 µT (1,485 configurations).
+- **Selection rule, fixed in code before any validation run:** maximise E ∪ F detections, then minimise false
+  activations, then maximise correct directions. Among ties take the lowest dip gate, then the middle of the step
+  range, then the middle of the rebound range.
+- **Honesty note:** the idea came from looking at session 2 (the user and Claude both saw its level steps before this
+  work). Thresholds are fitted only on the calibration session of each fold.
+
+### Results
+
+**Primary fold: calibrate on `20261205_211122` (session 1), validate on `20261205_222713` (session 2).**
+E fixed at the phone's values (8.5 µT, +1.3 µT; fitted on session 1). Frozen F: dip 3.0 µT, step ≥ 3.0 µT,
+rebound ≥ 14 µT.
+
+| Config | Calibration, session 1 (in-sample) | **Validation, session 2 (independent)** |
+|---|---|---|
+| E current dip detector | 4/4, dir 4/4, 0 false, mic lead median 6.4 s (min 6.1) | 4/6, dir 4/4, 1 false (3.8 min), mic lead median 6.6 s (min 6.0) |
+| F step-crossing | 2/4 (both OUT), 0 false, lead 3.0–3.7 s | 3/6 (2 OUT + 1 IN), dir 3/3, 0 false, lead 2.2–3.7 s |
+| **E ∪ F** | 4/4, dir 4/4, 0 false | **5/6, dir 5/5, 1 false, mic lead median 6.3 s (min 3.7) — meets criteria** |
+
+- F rescued outward cycle 1 (7.4 µT dip, which E misses): microphone on 3.7 s before the lock melody.
+- Outward cycle 3 (4.9 µT dip) was still missed: its rebound (12.5 µT) is below the frozen 14 µT.
+- The 1 false activation is E's, at 390.3 s. That is 0.2 s before the interior-door stage cue, so the user was
+  probably already moving to the interior door; it still counts.
+- Session 1 is a weak calibration set: E already detects all its cycles, so 1,080 configurations tied. Across all
+  of them, validation E ∪ F detected 4–6/6 with 1 false and met the criteria in 606 of 1,080.
+
+**Reverse fold: calibrate on session 2, validate on session 1.** E at its defaults (8.0 µT, +1.8 µT), because
+8.5/+1.3 was fitted on session 1. Frozen F: dip 3.0, step ≥ 3.0, rebound ≥ 8 µT.
+
+| Config | Calibration, session 2 (in-sample) | **Validation, session 1 (independent)** |
+|---|---|---|
+| E (default 8.0 µT) | 4/6, 3 false | 4/4, dir 4/4, 0 false |
+| F step-crossing | 6/6, dir 6/6, 0 false, lead 1.8–3.7 s | 2/4 (both OUT), 1 false (standing/sitting at 298.2 s, rebound 8.9 µT) |
+| **E ∪ F** | 6/6, 3 false | **4/4, dir 4/4, 1 false (2.1 min) — meets criteria** |
+
+### What separates crossings from ordinary movement (all candidates, both sessions)
+
+| | Persistent step | Rebound |
+|---|---|---|
+| Outward crossings (6) | **+6.2 … +7.9 µT** | **12.5 … 17.3 µT** |
+| Inward crossings | −1.0 (session 1) … −5.6 µT (session 2) | 11.5 … 16.9 µT |
+| Baseline / walking / standing-sitting | ≤ +3.6 µT | ≤ 8.9 µT |
+| Interior-door stage (excluded; done incorrectly) | ≤ +2.0 µT | 10.3 … 11.5 µT |
+
+### Conclusions
+- **Outward crossings:** the persistent rise plus the rebound separates all 6 from ordinary movement, including the
+  shallow-dip ones. The margins are modest: step 3.6 → 6.2 µT, rebound 8.9 → 12.5 µT.
+- **Inward crossings:** the step is inconsistent (−1.0 µT in session 1), but inward dips are deep, so E already
+  catches them about 6 s before the auto-lock. F is mainly useful for **departures**.
+- **F's realistic lead:** 3.0–3.7 s for outward crossings (≥ 1 s needed; the measured microphone start latency is far
+  smaller). That is less margin than E's onset-based 6 s.
+- **Not established:** a false-trigger rate. There are only 5.9 min of negative activity in total, and interior doors
+  and other everyday doors are untested.
+- **Recommendation:** worth a phone test as **E ∪ F in shadow / opt-in mode**, not as a default. Thresholds for that
+  test would need a post-hoc choice from both sessions (for example rebound ≈ 11 µT, between 8.9 and 12.5), which the
+  phone test itself must then validate.
+
+## 8. Shadow mode (experimental, opt-in) — live logging of detector F next to the production trigger
+
+**Guarantee:** shadow mode only writes log rows.
+- `ShadowMonitor` receives copies of the magnetometer and step samples and of the production detector's events. It has
+  no reference to the microphone, the event state machine or the production settings.
+- The engine wraps every shadow call so that a shadow failure cannot affect monitoring.
+- The opt-in replay compares the production state-machine outputs with and without shadow attached: identical in
+  both real sessions (722 and 912 outputs).
+
+**Settings:**
+- Off by default. Separate preference keys (`shadow*`), never applied to the production trigger.
+- Provisional thresholds: dip gate 3 µT, persistent step ≥ 3 µT, direction margin 0.5 µT, **rebound ≥ 11 µT**, chosen
+  between the largest ordinary-movement rebound (8.9 µT) and the smallest crossing rebound (11.5 µT) seen in the two
+  sessions. That choice is post hoc, so the phone test is its validation.
+
+**Log** (`filesDir/shadow/shadow_log.csv`, exported as a ZIP with `shadow_report.md`; no audio):
+
+| Row | Meaning |
+|---|---|
+| `EXISTING_TRIGGER` / `EXISTING_CONFIRMED` | The production detector fired. This really started the microphone. |
+| `SHADOW_CROSSING` / `SHADOW_REJECTED` | The step detector's candidates, with direction (OUT / IN / UNCERTAIN), dip depth, rebound, persistent step, a margin score (0.5 = at the thresholds; not a probability), whether the existing detector also fired, and activity (steps in the last 10 s, ordinary period). |
+| `COMBINED_TRIGGER` | Hypothetical E ∪ F activation. Source E, or F = an extra activation the production trigger did not make. |
+| `MIC_ON` / `MIC_OFF` | The production microphone. |
+| `AUDIO_ANALYSED` / `LOCK_MELODY` | Lock-melody references, only from audio that the production microphone captured. That audio is kept in memory (≤ 200 s), analysed at the end of the episode with the tone detector and the AudioRecord boottime clock, then discarded. A reference must contain the door's 2.6 + 3.5 kHz signature: in the replay, a keypad sequence without it was otherwise mistaken for a lock melody. |
+| `ORDINARY_START` / `ORDINARY_END` | User-marked ordinary activity. Every activation inside it counts as false. |
+| `MANUAL_CROSSING` | Optional user note; approximate time, never used as a melody time. |
+
+**Report:** leads are computed only against `LOCK_MELODY` rows. Every other trigger is labelled "lock melody
+followed", "audio captured, no lock melody" or "NO ACOUSTIC REFERENCE (microphone off)".
+
+### Offline replay through the shadow code path
+`ShadowReplayTest`: production trigger at 8.5 µT / +1.3 µT, the real state machine without a sound model, and audio
+only inside its microphone windows.
+
+| Session | What the phone's shadow report would show | Offline truth (full experiment audio): E / F / E ∪ F |
+|---|---|---|
+| 20261205_211122 | 5 lock melodies in captured audio. Shadow fired before 2 of them (OUT, leads 3.3 and 3.7 s), together with E. 0 false in ordinary activity. | 4/4 · 2/4 (IN steps too small) · 4/4, 0 false |
+| 20261205_222713 | 5 lock melodies in captured audio. The shadow-only crossing of cycle 3 (4.9 µT dip) got a real reference: lead 3.7 s, OUT. The shadow-only crossing of cycle 1 has **no acoustic reference** (microphone off). Ordinary activity: existing 1 false, shadow 0. | 4/6 · 6/6 · 6/6, 1 false (E's) |
+
+Because the provisional thresholds were chosen with both sessions in view, these offline numbers are in-sample.
+
+**Practical note:** without a sound model, a confirmed production trigger keeps the microphone on for 3 minutes.
+Crossings inside such a window therefore get genuine acoustic references even when only the shadow detector fired.
+
+## 9. Shadow test on the phone (2026-12-05 23:53 → 2026-12-06 00:48)
+
+Export `shadow_20261206_004855.zip`, kept local and not in Git. Pixel 7a, production trigger E (MagneticFrameDetector)
+at 8.5 µT / +1.3 µT. Shadow F used the provisional settings: dip 3, step 3, **rebound 11**, margin 0.5 µT. This is
+the first test of rebound 11 on data that was not used to choose it.
+
+**Ground truth.** The user noted each crossing with the *I just went OUT / I just came IN* buttons, giving 20 alternating
+crossings (10 OUT, 10 IN) between 23:53 and 00:04. To make each note, the user took the phone out of the pocket and
+then put it back. Each note is matched with what fired since the previous note. Note times are approximate; they
+attribute crossings but are never used as melody times. After that came a user-marked ordinary-activity period of
+0.73 h (00:04:39–00:48:44).
+
+The user confirmed three things:
+- the crossings strictly alternated OUT/IN and match the 20 notes;
+- the lock locked after every crossing;
+- the entrance door was not used at any time during the ordinary-activity period.
+
+| Trigger | OUT (10) | IN (10) | All (20) | Direction (decisive) | False, ordinary period (0.73 h) |
+|---|---|---|---|---|---|
+| E existing (8.5 µT) | **0** | 10 | 10/20 | 10/10 | 2 (2.7/h), confirmed false; each an ≈ 18 s microphone window, no crossing confirmed |
+| F shadow (rebound 11) | **8** | 5 (4 IN + 1 UNCERTAIN) | 13/20 | 12/12 | **0** |
+| E ∪ F (hypothetical) | 8 | 10 | **18/20 (90 %)** | 18/18 | 2 (E's) |
+
+F also made no activation outside the 20 crossings during the whole 0.93 h, including while the phone was taken out of
+the pocket and put back.
+
+**Departures.** E missed all 10 outward crossings on this day, so its outward dips stayed below 8.5 µT. F caught 8 of
+the 10. Their features:
+
+| Feature | F outward crossings (8) | Nearest non-crossing candidates |
+|---|---|---|
+| Dip | 5.9–8.3 µT | – |
+| Rebound | 13.9–16.6 µT | ordinary period: 8.6 and 9.5 µT; crossing phase: 7.9 µT |
+| Persistent step | +6.7…+10.1 µT | ordinary period: +3.9 and +4.7 µT |
+
+The rebound threshold of 11 µT sits 2.9 µT below the weakest outward crossing and 1.5 µT above the strongest
+negative.
+
+**Outward misses.**
+- The crossing before the 23:55:12 note left no candidate at all. The build used in the test discarded dips shorter
+  than 0.2 s or longer than 2.5 s without logging them, so the cause cannot be known.
+- The crossing before the 23:57:52 note left a weak candidate: dip 5.0 µT, step 0, rebound 5.0.
+- Both crossings may have been affected by handling the phone, but the log holds no orientation data to check this.
+
+**Arrivals.** E was 10/10 with the correct direction. F's rejected arrivals had rebounds of 9.2–10.3 µT or a step of
+−1.9 µT. Its UNCERTAIN crossing coincided with E's IN. A combined trigger must therefore not let F's UNCERTAIN
+override E's IN (the fail-safe DEPARTURE rule would otherwise mislabel it).
+
+**Acoustic references.** These come only from captured audio. The production microphone captured three 3-minute
+windows during the crossings and two ≈ 18 s windows during the ordinary period.
+
+| Trigger | Lock melodies | Lead before the melody |
+|---|---|---|
+| F | 6 (4 IN, 2 OUT) | 2.2–3.4 s |
+| E | 5 (IN) | 6.8–7.5 s |
+
+Of the 15 crossings whose following 19 s were fully captured, only 7 have an accepted lock melody. The user confirmed
+that the lock sounded after every crossing, so the **reference detector missed 8 of 15 lock melodies (recall 7/15)**.
+The old build had a looser signature-only rule, so the stricter rule added afterwards did not cause these misses.
+
+Likely cause, not verifiable because the audio is not stored: `ToneDetector` gives a melody of only two tones with
+an SNR below 24 dB a confidence of 0.65, under the 0.7 threshold. Two observations fit:
+- Session 20261205_211122 contains such a group (2625 + 3500 Hz, 0.65) that was rejected.
+- These windows contained 12–24 other tone groups.
+
+Consequences:
+- "No lock melody detected" must not be read as "the door did not lock". The report now says so.
+- Lead times rest on only 7 references.
+- The new `TONE_GROUP` rows will show what the missed melodies look like in the next export.
+- For the product: a narrowband tone rule is not reliable enough as a lock-sound detector with the phone in a pocket.
+  The CNN must be trained on in-pocket lock melodies, including weak ones. Three crossings have no reference: two outward crossings at
+23:53:30 and 00:01:45 because the microphone was off, and one (23:57:52) because no detector fired while the
+microphone was off. Two inward crossings had only partial audio (0 and 9 s).
+
+**Problems found in shadow logging and reporting (fixed after the test, shadow-only):**
+1. **Melody rule too loose.** An 18-note tune heard at 00:17:48 during the ordinary period (1625…3813 Hz, 7
+   frequencies) passed the 2.6 + 3.5 kHz signature check. The old report therefore showed an E false activation as
+   "lock melody followed, lead 13.1 s". The user confirmed the door was not used at that time. A lock reference now also needs ≤ 6 notes and at most one frequency outside
+   the lock's note set (2094 / 2625 / 3500 / 4188 Hz). Checked on every melody group of both feasibility sessions,
+   every true lock melody is still accepted. The report re-checks melody rows of older logs and lists the excluded
+   ones.
+2. **Discarded dips not logged.** Dips that are too short or too long are now logged as `SHADOW_REJECTED`
+   ("discarded before decision"). Replays of the two feasibility sessions log 3 and 7 such rows, all long dips.
+3. **Audio coverage overstated.** "Audio captured, no lock melody" now requires audio for the whole 1–20 s after
+   the trigger. Shorter coverage is reported as `PARTIAL audio (x of 19 s …)`.
+4. **Notes matched to the wrong crossing.** Manual notes were matched to the last activation within 90 s, which for
+   IN notes could be the previous OUT crossing. They are now matched only to what fired since the previous note. A
+   per-direction summary table was added, plus a count of activations that no note followed within 90 s, for long
+   everyday runs.
+5. **Missing-melody cause invisible.** Other tone groups in captured audio are now logged as `TONE_GROUP`. These
+   are diagnostic only and never used as references. They will show whether the 8 missed melodies were weak two-tone
+   groups. The reference rule itself is unchanged until that data exists.
+
+Re-summarised with the current report code (`ShadowLogReportTest`), the export gives the counts above. The excluded
+tune is listed separately, so 7 accepted lock melodies remain.
+
+**Conclusion.**
+- E ∪ F met both criteria in this independent test: ≥ 80 % detected (18/20) and ≤ 2 false (2, both from the
+  existing trigger).
+- F alone repaired the departure gap: E detected 0/10 outward crossings, F 8/10.
+- Limits:
+  - Only one 0.73 h ordinary period. 0 false gives a 95 % upper bound of about 4 false activations per hour.
+  - One phone, one door, one carrying position.
+  - The test included handling the phone between crossings.
+- Next step: a long everyday shadow run (several hours, with real departures and arrivals noted) to bound F's false
+  rate. Only then should a combined trigger be built, as an opt-in strategy and not the default.

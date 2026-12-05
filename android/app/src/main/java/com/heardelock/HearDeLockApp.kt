@@ -20,6 +20,7 @@ class HearDeLockApp : Application() {
     lateinit var wifi: WifiMonitor private set
     val classifier: TfliteSoundClassifier by lazy { TfliteSoundClassifier.load(this) }
     val experiment: FeasibilityExperiment by lazy { FeasibilityExperiment(this) }
+    val shadowLog: com.heardelock.shadow.ShadowLogStore by lazy { com.heardelock.shadow.ShadowLogStore(this) }
 
     override fun onCreate() {
         super.onCreate()

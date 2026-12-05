@@ -51,6 +51,10 @@ data class MonitoringStatus(
     val lastPredictionWallMs: Long? = null,
     val lastEventTitle: String? = null,
     val lastEventWallMs: Long? = null,
+    /** EXPERIMENTAL shadow logging is running (logging only; it never starts the microphone). */
+    val shadowActive: Boolean = false,
+    val shadowCounts: com.heardelock.shadow.ShadowMonitor.Counts? = null,
+    val shadowOrdinary: Boolean = false,
 )
 
 /** Process-wide live state shared by the service and the UI, plus a bounded diagnostic log. */

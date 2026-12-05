@@ -129,8 +129,9 @@ object AutoFeasibilityAnalyzer {
         val lockOf = strict.associateWith { ev(it, RefType.LOCK_SOUND)!!.tNanos }
 
         // ---- negative time and exclusion windows ------------------------------------------------------------
-        val excl = outside.map { it - 25 * S to it + 5 * S }
-        fun isNegative(t: Long) = trace.phaseAt(t) in negStages && excl.none { t in it.first..it.second }
+        val excl = exclusionWindows(outside)
+        val negPred = negativeOf(trace, negStages, excl)
+        fun isNegative(t: Long) = negPred(t)
         val negHours = negativeSeconds(trace, negStages, excl) / 3600.0
 
         // ---- feature separation + fitted thresholds -----------------------------------------------------------
@@ -263,6 +264,15 @@ object AutoFeasibilityAnalyzer {
         val w = P.filter { it.tNanos in a..b }; if (w.size < 6) return null
         var best = 0.0; for (i in 5 until w.size) best = max(best, abs((w[i].a - w[i - 5].a) / ((w[i].tNanos - w[i - 5].tNanos) / 1e9))); return best
     }
+
+    private fun exclusionWindows(outside: List<Long>) = outside.map { it - 25 * S to it + 5 * S }
+
+    private fun negativeOf(trace: SensorTrace, negStages: Set<String>, excl: List<Pair<Long, Long>>): (Long) -> Boolean =
+        { t -> trace.phaseAt(t) in negStages && excl.none { t in it.first..it.second } }
+
+    /** The analysis' own negative-activity definition for [r] (stages minus exclusions minus out-of-protocol door windows). */
+    fun negativePredicate(trace: SensorTrace, r: Result): (Long) -> Boolean =
+        negativeOf(trace, ALL_NEG - r.excludedStages, exclusionWindows(r.outsideProtocol))
 
     private fun negativeSeconds(trace: SensorTrace, neg: Set<String>, excl: List<Pair<Long, Long>>): Double {
         val ph = trace.of(TraceKinds.PHASE)
