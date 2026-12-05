@@ -37,6 +37,7 @@ fun HomeScreen(onOpenTab: (Int) -> Unit) {
     val settings by app.settings.settings.collectAsStateWithLifecycle()
     var msg by remember { mutableStateOf<String?>(null) }
     val probe = remember { app.experiment.availability() }
+    val expRunning = app.experiment.ui.collectAsStateWithLifecycle().value.running
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
         if (res[Manifest.permission.RECORD_AUDIO] == true || Perms.granted(ctx, Manifest.permission.RECORD_AUDIO)) {
             MonitoringService.start(ctx); msg = null
@@ -54,7 +55,7 @@ fun HomeScreen(onOpenTab: (Int) -> Unit) {
             Button(onClick = {
                 val missing = Perms.all.filterNot { Perms.granted(ctx, it) }
                 if (missing.isEmpty()) MonitoringService.start(ctx) else launcher.launch(missing.toTypedArray())
-            }, enabled = !s.armed) { Text("Start Monitoring") }
+            }, enabled = !s.armed && !expRunning) { Text("Start Monitoring") }
             OutlinedButton(onClick = { MonitoringService.stop(ctx) }, enabled = s.armed) { Text("Stop Monitoring") }
         }
         if (s.armed) OutlinedButton(onClick = { MonitoringService.arrival(ctx) }) { Text("Monitor arrival now (manual fallback)") }

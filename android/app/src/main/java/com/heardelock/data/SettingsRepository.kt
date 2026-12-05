@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 enum class SensorStrategy(val label: String) {
     BAROMETER("Barometer (primary)"),
-    MAGNETOMETER("Magnetometer (fallback)"),
+    MAGNETIC_FRAME("Magnetometer door-frame crossing"),
+    MAGNETOMETER("Magnetometer deviation (legacy)"),
     WIFI_ONLY("Wi-Fi context only (no door sensor)"),
 }
 
@@ -24,6 +25,10 @@ data class Settings(
     val feasibilitySummary: String?,
     val magCalibrationSummary: String?,
     val measuredMicStartMs: Double?,
+    /** Configuration D: magnetic onsets count only with recent walking (step within 10 s). */
+    val magMotionGate: Boolean,
+    val frame: com.heardelock.sensors.MagneticFrameDetector.Params,
+    val frameCalibrated: Boolean,
 )
 
 class SettingsRepository(context: Context) {
@@ -51,6 +56,11 @@ class SettingsRepository(context: Context) {
             feasibilitySummary = prefs.getString("feasibilitySummary", null),
             magCalibrationSummary = prefs.getString("magSummary", null),
             measuredMicStartMs = prefs.getFloat("micStartMs", -1f).takeIf { it >= 0 }?.toDouble(),
+            magMotionGate = prefs.getBoolean("magMotionGate", false),
+            frame = com.heardelock.sensors.MagneticFrameDetector.Params().let { f -> f.copy(
+                dipThresholdUt = prefs.getFloat("frameDip", f.dipThresholdUt.toFloat()).toDouble(),
+                directionThresholdUt = prefs.getFloat("frameDir", f.directionThresholdUt.toFloat()).toDouble()) },
+            frameCalibrated = prefs.getBoolean("frameCalibrated", false),
         )
     }
 
@@ -73,8 +83,12 @@ class SettingsRepository(context: Context) {
     fun setMagneticThreshold(thr: Double, summary: String) = edit {
         putFloat("magThr", thr.toFloat()); putBoolean("magCalibrated", true); putString("magSummary", summary)
     }
+    fun setFrameThresholds(dip: Double, dir: Double, summary: String) = edit {
+        putFloat("frameDip", dip.toFloat()); putFloat("frameDir", dir.toFloat()); putBoolean("frameCalibrated", true); putString("magSummary", summary)
+    }
+    fun setMagneticMotionGate(on: Boolean) = edit { putBoolean("magMotionGate", on) }
     fun setMeasuredMicStart(ms: Double) = edit { putFloat("micStartMs", ms.toFloat()) }
     fun resetCalibration() = edit {
-        listOf("baroRate", "baroDelta", "baroStd", "baroCalibrated", "feasibilitySummary", "magThr", "magCalibrated", "magSummary").forEach { remove(it) }
+        listOf("baroRate", "baroDelta", "baroStd", "baroCalibrated", "feasibilitySummary", "magThr", "magCalibrated", "magSummary", "magMotionGate", "frameDip", "frameDir", "frameCalibrated").forEach { remove(it) }
     }
 }

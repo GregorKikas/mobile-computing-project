@@ -12,12 +12,16 @@ import java.io.File
  *
  * kind: P pressure (a=hPa) | M magnetic (a,b,c=µT x,y,z, d=|B|) | S step detector event |
  *       W Wi-Fi state (a=connected 0/1, b=home 1/0/-1 unknown, c=RSSI dBm) |
- *       K manual marker (label) | PH protocol phase start (label)
+ *       K manual marker (label, legacy) | PH protocol phase start (label) |
+ *       AC accelerometer (a,b,c = m/s² x,y,z, d=|a|) | CUE vibration cue (label STAGE:x or CYCLE:stage:n) |
+ *       AT audio clock pair (a = audio frame, b = boottime ns, c = 1 from AudioRecord.getTimestamp / 0 fallback) |
+ *       AE acoustic reference event (a = confidence, b = duration s, label = TYPE|stage|cycle|shape)
  * t_ns is the Android SensorEvent timestamp base (elapsedRealtimeNanos).
  */
 object TraceKinds {
     const val PRESSURE = "P"; const val MAGNETIC = "M"; const val STEP = "S"; const val WIFI = "W"
     const val MARKER = "K"; const val PHASE = "PH"
+    const val ACCEL = "AC"; const val CUE = "CUE"; const val AUDIO_CLOCK = "AT"; const val ACOUSTIC = "AE"
 }
 
 object Markers {

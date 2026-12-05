@@ -43,11 +43,23 @@ object FeasibilityAnalyzer {
         val verdict get() = best?.verdict ?: Verdict.INSUFFICIENT_DATA
     }
 
-    private data class Series(val t: LongArray, val v: Array<DoubleArray>)
+    /**
+     * Entrance-event reference windows (ns). [opening] = where the door-opening signature is expected,
+     * [closing] = around the closing. Built either from manual markers (legacy traces) or from the
+     * acoustic reference events of the automatic experiment.
+     */
+    data class Refs(val opening: List<Pair<Long, Long>>, val closing: List<Pair<Long, Long>>, val source: String)
+
+    fun markerRefs(trace: SensorTrace): Refs {
+        val m = trace.of(TraceKinds.MARKER)
+        val o = m.filter { it.label == Markers.ENTRANCE_OPEN }.map { it.tNanos - 2_000_000_000L to it.tNanos + 6_000_000_000L }
+        val c = m.filter { it.label == Markers.ENTRANCE_CLOSE }.map { it.tNanos - 2_000_000_000L to it.tNanos + 6_000_000_000L }
+        return Refs(o, c, "manual markers")
+    }
 
     private val negativePhases = setOf("BASELINE", "WALKING", "STANDING_SITTING", "INTERIOR_DOORS")
 
-    fun analyzeBarometer(trace: SensorTrace, params: BarometerDoorDetector.Params = BarometerDoorDetector.Params()): Report? {
+    fun analyzeBarometer(trace: SensorTrace, params: BarometerDoorDetector.Params = BarometerDoorDetector.Params(), refs: Refs = markerRefs(trace)): Report? {
         val p = trace.of(TraceKinds.PRESSURE)
         if (p.size < 40) return null
         val ex = PressureFeatureExtractor()
@@ -63,11 +75,11 @@ object FeasibilityAnalyzer {
         )
         val det = BarometerDoorDetector(params)
         val onsets = p.mapNotNull { r -> det.onSample(r.tNanos, floatArrayOf(r.a.toFloat())).firstOrNull { it.type == DoorSensorEventType.POSSIBLE_DOOR_OPENING }?.tNanos }
-        val rec = recovery(trace, t, smooth)
-        return build("Barometer", trace, t, feats, onsets, rec, p.size)
+        val rec = recovery(refs.closing.map { it.first + 2_000_000_000L }, t, smooth)
+        return build("Barometer", trace, t, feats, onsets, rec, p.size, refs)
     }
 
-    fun analyzeMagnetometer(trace: SensorTrace): Report? {
+    fun analyzeMagnetometer(trace: SensorTrace, params: MagneticDoorDetector.Params = MagneticDoorDetector.Params(), refs: Refs = markerRefs(trace)): Report? {
         val m = trace.of(TraceKinds.MAGNETIC)
         if (m.size < 40) return null
         val t = LongArray(m.size); val dev = DoubleArray(m.size)
@@ -78,24 +90,21 @@ object FeasibilityAnalyzer {
             base = if (base.isNaN()) sm else base + (dt / 5.0).coerceAtMost(1.0) * (sm - base)
             t[i] = r.tNanos; dev[i] = abs(sm - base)
         }
-        val det = MagneticDoorDetector()
+        val det = MagneticDoorDetector(params)
         val onsets = m.mapNotNull { r -> det.onSample(r.tNanos, floatArrayOf(r.a.toFloat(), r.b.toFloat(), r.c.toFloat())).firstOrNull { it.type == DoorSensorEventType.POSSIBLE_DOOR_OPENING }?.tNanos }
-        return build("Magnetometer", trace, t, listOf(Triple("|B| deviation", "µT", dev)), onsets, emptyList(), m.size)
+        return build("Magnetometer", trace, t, listOf(Triple("|B| deviation", "µT", dev)), onsets, emptyList(), m.size, refs)
     }
 
     private fun build(
         sensor: String, trace: SensorTrace, t: LongArray, feats: List<Triple<String, String, DoubleArray>>,
-        onsets: List<Long>, recovery: List<Double?>, n: Int,
+        onsets: List<Long>, recovery: List<Double?>, n: Int, refs: Refs,
     ): Report {
-        val markers = trace.of(TraceKinds.MARKER)
-        val opens = markers.filter { it.label == Markers.ENTRANCE_OPEN }.map { it.tNanos }
-        val closes = markers.filter { it.label == Markers.ENTRANCE_CLOSE }.map { it.tNanos }
-        val entrance = opens + closes
-        fun nearEntrance(x: Long) = entrance.any { x >= it - 5_000_000_000L && x <= it + 10_000_000_000L }
+        val all = refs.opening + refs.closing
+        fun nearEntrance(x: Long) = all.any { (a, b) -> x >= a - 3_000_000_000L && x <= b + 4_000_000_000L }
         val notes = ArrayList<String>()
         val results = feats.map { (name, unit, v) ->
-            fun peak(m: Long) = (t.indices).filter { t[it] >= m - 2_000_000_000L && t[it] <= m + 6_000_000_000L }.maxOfOrNull { v[it] } ?: 0.0
-            val openPeaks = opens.map(::peak); val closePeaks = closes.map(::peak)
+            fun peak(w: Pair<Long, Long>) = (t.indices).filter { t[it] >= w.first && t[it] <= w.second }.maxOfOrNull { v[it] } ?: 0.0
+            val openPeaks = refs.opening.map(::peak); val closePeaks = refs.closing.map(::peak)
             val negByPhase = HashMap<String, Double>()
             for (i in t.indices) {
                 if (nearEntrance(t[i])) continue
@@ -119,19 +128,18 @@ object FeasibilityAnalyzer {
             val thr = if (ratio >= 1.0 && negMax > 0 && ek > 0) sqrt(ek * negMax) else null
             FeatureResult(name, unit, openPeaks, closePeaks, negByPhase, ek, negMax, ratio, cv, verdict, thr)
         }
-        if (opens.size < 5) notes += "Only ${opens.size} entrance openings marked (protocol asks for 5)."
-        if (closes.size < opens.size) notes += "Fewer closing markers (${closes.size}) than opening markers (${opens.size})."
+        notes += "Reference events from ${refs.source}."
+        if (refs.opening.size < 5) notes += "Only ${refs.opening.size} entrance reference events (protocol asks for 5)."
         notes += "Five cycles are a feasibility check only; this is not an accuracy evaluation."
         val best = results.filter { it.verdict != Verdict.INSUFFICIENT_DATA }.maxByOrNull { if (it.ratio.isInfinite()) 1e9 else it.ratio }
             ?: results.firstOrNull()
         val onsetsByPhase = onsets.filterNot(::nearEntrance).groupingBy { trace.phaseAt(it) }.eachCount()
         val span = (t.last() - t.first()) / 1e9
-        return Report(sensor, if (span > 0) (n - 1) / span else 0.0, opens.size, closes.size, results, best, recovery, onsetsByPhase, notes)
+        return Report(sensor, if (span > 0) (n - 1) / span else 0.0, refs.opening.size, refs.closing.size, results, best, recovery, onsetsByPhase, notes)
     }
 
     /** Seconds after each ENTRANCE_CLOSE marker until the smoothed pressure is back within 30 % of its excursion. */
-    private fun recovery(trace: SensorTrace, t: LongArray, smooth: DoubleArray): List<Double?> {
-        val closes = trace.of(TraceKinds.MARKER).filter { it.label == Markers.ENTRANCE_CLOSE }.map { it.tNanos }
+    private fun recovery(closes: List<Long>, t: LongArray, smooth: DoubleArray): List<Double?> {
         return closes.map { c ->
             val pre = t.indices.filter { t[it] in (c - 8_000_000_000L)..(c - 5_000_000_000L) }.map { smooth[it] }.average()
             if (pre.isNaN()) return@map null
@@ -145,7 +153,7 @@ object FeasibilityAnalyzer {
 
     fun toMarkdown(r: Report): String = buildString {
         appendLine("### ${r.sensor} feasibility")
-        appendLine("Measured sample rate: %.1f Hz. Entrance openings marked: %d, closings: %d.".format(r.sampleRateHz, r.nOpenings, r.nClosings))
+        appendLine("Measured sample rate: %.1f Hz. Entrance reference events: %d opening windows, %d closing windows.".format(r.sampleRateHz, r.nOpenings, r.nClosings))
         appendLine("**Verdict: ${r.verdict}** (best feature: ${r.best?.name ?: "-"})")
         appendLine()
         appendLine("| Feature | Opening peaks | Closing peaks | e_k | Neg. max | Ratio | CV | Verdict | Threshold |")

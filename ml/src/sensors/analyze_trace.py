@@ -5,7 +5,11 @@ Produces reports/sensor/<trace>_overview.png (pressure, |rate|, std, |B|, marker
 per-cycle peak values. The decision itself is computed by the same Kotlin code the app uses
 (FeasibilityAnalyzer); this script is for visual inspection and the report figures.
 
-Usage: python -m src.sensors.analyze_trace path/to/trace_YYYYMMDD_HHMMSS.csv
+Supports legacy manual-marker traces (K rows) and automatic-experiment timelines (CUE vibration cues,
+AE acoustic reference events, AC accelerometer). For automatic traces, entrance cycles are aligned on the
+acoustic DOOR_CLOSE references (acoustic proxy, not verified ground truth).
+
+Usage: python -m src.sensors.analyze_trace path/to/trace.csv
 """
 import argparse
 import json
@@ -45,6 +49,15 @@ def main():
     P = np.array([(r[0], r[2]) for r in rows if r[1] == "P"])
     M = np.array([(r[0], r[5]) for r in rows if r[1] == "M"])
     K = [((r[0] - t0) / 1e9, r[6]) for r in rows if r[1] == "K"]
+    # Automatic experiment: acoustic references become markers (strict = confidence >= 0.7)
+    for r in rows:
+        if r[1] == "AE" and r[2] >= 0.7 and r[6].split("|")[1:2] == ["ENTRANCE_CYCLES"]:
+            typ = r[6].split("|")[0]
+            if typ == "DOOR_OPEN": K.append(((r[0] - t0) / 1e9, "ENTRANCE_OPEN"))
+            if typ == "DOOR_CLOSE": K.append(((r[0] - t0) / 1e9, "ENTRANCE_CLOSE"))
+            if typ == "LOCK_SOUND": K.append(((r[0] - t0) / 1e9, "LOCK_SOUND"))
+        if r[1] == "CUE": K.append(((r[0] - t0) / 1e9, "CUE"))
+    K.sort()
     PH = [((r[0] - t0) / 1e9, r[6]) for r in rows if r[1] == "PH"]
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True); stem = Path(a.trace).stem
     n = 3 + (len(M) > 0)
@@ -58,7 +71,7 @@ def main():
         ax[1].plot(tp, np.abs(r), lw=0.8); ax[1].set_ylabel("|rate| hPa/s")
         ax[2].plot(tp, std, lw=0.8); ax[2].set_ylabel("3 s std")
         summary["sample_rate_hz"] = float((len(tp) - 1) / (tp[-1] - tp[0]))
-        cyc = [x for x, l in K if l == "ENTRANCE_OPEN"]
+        cyc = [x for x, l in K if l == "ENTRANCE_OPEN"] or [x - 6 for x, l in K if l == "ENTRANCE_CLOSE"]
         summary["cycles"] = [{"t": x, "peak_abs_rate": float(np.abs(r[(tp >= x - 2) & (tp <= x + 6)]).max(initial=0)),
                               "peak_abs_dev": float(np.abs(p[(tp >= x - 2) & (tp <= x + 6)] - np.median(p[(tp >= x - 8) & (tp <= x - 3)])).max(initial=0))}
                              for x in cyc]
@@ -73,7 +86,8 @@ def main():
         ax2.set_title(f"{stem}: entrance cycles aligned"); fig2.tight_layout(); fig2.savefig(out / f"{stem}_cycles.png", dpi=120)
     if len(M):
         ax[3].plot((M[:, 0] - t0) / 1e9, M[:, 1], lw=0.8, color="purple"); ax[3].set_ylabel("|B| µT")
-    colors = {"ENTRANCE_OPEN": "g", "ENTRANCE_CLOSE": "r", "INTERIOR_OPEN": "orange", "INTERIOR_CLOSE": "brown", "NORMAL_ACTIVITY": "gray"}
+    colors = {"ENTRANCE_OPEN": "g", "ENTRANCE_CLOSE": "r", "INTERIOR_OPEN": "orange", "INTERIOR_CLOSE": "brown", "NORMAL_ACTIVITY": "gray",
+              "LOCK_SOUND": "b", "CUE": "silver"}
     for axis in ax:
         for x, l in K: axis.axvline(x, color=colors.get(l, "k"), lw=0.8, alpha=0.7)
         for x, l in PH: axis.axvline(x, color="k", ls=":", lw=0.8)

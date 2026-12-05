@@ -23,6 +23,7 @@ class SensorHub(private val context: Context, name: String) {
     val pressure: Sensor? = sm.getDefaultSensor(Sensor.TYPE_PRESSURE)
     val magnetic: Sensor? = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
     val step: Sensor? = sm.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
+    val accel: Sensor? = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
     fun availability() = SensorAvailability(
         pressure != null, magnetic != null, step != null,

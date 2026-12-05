@@ -12,6 +12,14 @@ import android.util.Log
  * The same source is used for data collection and monitoring so training and inference audio match.
  */
 class AudioRecorder(private val onChunk: (ShortArray, Int) -> Unit) {
+    /**
+     * Optional clock sync for the feasibility experiment. Called after each chunk with
+     * (framesReadSoFar, framePosition, bootNanos, fromAudioTimestamp). When AudioRecord.getTimestamp
+     * (TIMEBASE_BOOTTIME — same clock as SensorEvent.timestamp) succeeds, (framePosition, bootNanos) is the
+     * HAL capture time of that frame. Otherwise it falls back to (framesReadSoFar, read-completion time),
+     * which is late by the buffering latency.
+     */
+    @Volatile var onClock: ((Long, Long, Long, Boolean) -> Unit)? = null
     @Volatile private var running = false
     private var thread: Thread? = null
     private var record: AudioRecord? = null
@@ -54,10 +62,18 @@ class AudioRecorder(private val onChunk: (ShortArray, Int) -> Unit) {
         thread = Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
             val chunk = ShortArray(AudioConfig.SAMPLE_RATE / 10)
+            val ts = android.media.AudioTimestamp()
+            var framesRead = 0L
             while (running) {
                 val n = rec.read(chunk, 0, chunk.size)
                 if (n > 0) {
                     if (startLatencyMs == null) startLatencyMs = (System.nanoTime() - t0) / 1e6
+                    framesRead += n
+                    onClock?.let { cb ->
+                        val ok = rec.getTimestamp(ts, android.media.AudioTimestamp.TIMEBASE_BOOTTIME) == AudioRecord.SUCCESS
+                        if (ok) cb(framesRead, ts.framePosition, ts.nanoTime, true)
+                        else cb(framesRead, framesRead, android.os.SystemClock.elapsedRealtimeNanos(), false)
+                    }
                     onChunk(chunk, n)
                 } else if (n < 0) break
             }

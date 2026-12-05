@@ -16,7 +16,7 @@ enum class LoggedEventType(val title: String, val alert: Boolean = false) {
     DOOR_CLOSED("Door closed"),
     DOOR_CLOSED_NO_LOCK_SOUND("Door closed — no lock sound detected", alert = true),
     DEPARTURE_NOT_VERIFIED("Departure not verified"),
-    ARRIVAL_NOT_VERIFIED("Arrival not verified"),
+    ARRIVAL_NOT_VERIFIED("Arrival — no lock sound heard"),
     ARRIVAL_DETECTED("Arrival detected"),
     TRIGGER_NO_DOOR_SOUND("Door trigger — no door sound heard"),
 }
@@ -33,7 +33,12 @@ data class LoggedEvent(
 sealed interface SmInput {
     val tMs: Long
     data class DoorOpeningOnset(override val tMs: Long, val source: String, val detail: String = "") : SmInput
-    data class DoorOpeningConfirmed(override val tMs: Long, val source: String) : SmInput
+    /**
+     * [direction] from the door-frame crossing detector: "OUT" → departure, "IN" → arrival (both override the Wi-Fi
+     * based guess made at onset); "UNCERTAIN" → handled as a departure (fail-safe, never assumed to be an arrival);
+     * null → the detector cannot tell direction, the onset guess stays.
+     */
+    data class DoorOpeningConfirmed(override val tMs: Long, val source: String, val direction: String? = null) : SmInput
     data class DoorTriggerCancelled(override val tMs: Long, val source: String) : SmInput
     data class DoorClosedBySensor(override val tMs: Long, val source: String) : SmInput
     data class SoundDetected(override val tMs: Long, val label: String, val confidence: Float, val probabilities: Map<String, Float> = emptyMap()) : SmInput
@@ -53,6 +58,10 @@ data class SmOutput(
 /**
  * Departure / arrival event logic (Part 8). Deterministic and free of Android types: all time comes
  * from the inputs (elapsed-realtime ms), so every transition is unit-tested.
+ *
+ * Both crossing directions are handled the same way: a door-sensor onset starts the microphone, and the episode
+ * ends with the LOCK sound (or its absence) after the door closes. An inward crossing therefore needs neither Wi-Fi
+ * reconnection nor the manual button. Unlock sounds are logged when heard but are never required.
  */
 class EventStateMachine(val config: Config = Config()) {
     data class Config(
@@ -66,7 +75,7 @@ class EventStateMachine(val config: Config = Config()) {
     )
 
     data class Episode(
-        val kind: EpisodeKind,
+        var kind: EpisodeKind,
         val startMs: Long,
         val reason: String,
         var endByMs: Long,
@@ -78,6 +87,8 @@ class EventStateMachine(val config: Config = Config()) {
         var closeLogged: Boolean = false,
         var openLogged: Boolean = false,
         var anyDoorSound: Boolean = false,
+        /** "OUT", "IN" or "UNCERTAIN" once a door-frame crossing was confirmed; null otherwise. */
+        var direction: String? = null,
     )
 
     var state: DoorEventState = DoorEventState.ARMED
@@ -130,7 +141,20 @@ class EventStateMachine(val config: Config = Config()) {
             }
             is SmInput.DoorOpeningConfirmed -> episode?.let { ep ->
                 ep.openingConfirmed = true
-                if (!ep.openLogged) { ep.openLogged = true; log(LoggedEventType.DOOR_OPENED, "Confirmed by ${input.source}") }
+                if (input.direction != null) ep.direction = input.direction
+                when (input.direction) {
+                    "OUT" -> ep.kind = EpisodeKind.DEPARTURE
+                    "IN" -> ep.kind = EpisodeKind.ARRIVAL
+                    null -> Unit
+                    else -> ep.kind = EpisodeKind.DEPARTURE   // uncertain direction: fail-safe, never assumed to be an arrival
+                }
+                val dir = when (input.direction) {
+                    null -> ""
+                    "OUT" -> " (outward crossing)"
+                    "IN" -> " (inward crossing)"
+                    else -> " (crossing direction uncertain — handled as a departure)"
+                }
+                if (!ep.openLogged) { ep.openLogged = true; log(LoggedEventType.DOOR_OPENED, "Confirmed by ${input.source}$dir") }
                 if (state != DoorEventState.WAITING_FOR_LOCK_SOUND) state = DoorEventState.DOOR_OPENING
             }
             is SmInput.DoorTriggerCancelled -> episode?.let { ep ->
@@ -216,29 +240,26 @@ class EventStateMachine(val config: Config = Config()) {
             is SmInput.Tick -> episode?.let { ep ->
                 val close = ep.closeAtMs
                 if (close != null && t - close >= config.lockWindowMs) {
-                    if (ep.kind == EpisodeKind.DEPARTURE) {
-                        log(LoggedEventType.DOOR_CLOSED_NO_LOCK_SOUND, "No lock sound within ${config.lockWindowMs / 1000} s of door close")
-                        lastDepartureEvidenceMs = t
-                    } else {
-                        // Arrival: the door closed behind the user; a missing auto-lock sound is logged, not alerted.
-                        events += LoggedEvent(LoggedEventType.DOOR_CLOSED_NO_LOCK_SOUND, t, EpisodeKind.ARRIVAL,
-                            "Arrival: no lock sound within ${config.lockWindowMs / 1000} s of door close")
-                    }
+                    // Same alert in both directions: after an inward crossing the door should also lock behind the user.
+                    val who = if (ep.kind == EpisodeKind.ARRIVAL) "Arrival: n" else "N"
+                    log(LoggedEventType.DOOR_CLOSED_NO_LOCK_SOUND, "${who}o lock sound within ${config.lockWindowMs / 1000} s of door close")
+                    if (ep.kind == EpisodeKind.DEPARTURE) lastDepartureEvidenceMs = t
                     finish("No lock sound within ${config.lockWindowMs / 1000} s", DoorEventState.DOOR_CLOSED)
                 } else if (t >= ep.endByMs) {
                     val reason = if (t - ep.startMs >= config.maxListenMs) "3-minute listening timeout" else "Listening window ended"
+                    // Reaching the end of the window means no lock sound was heard (a lock sound finishes the episode).
+                    val after = when (ep.direction) { "IN" -> "the inward crossing"; "OUT" -> "the outward crossing"; else -> ep.reason }
                     when {
-                        ep.kind == EpisodeKind.ARRIVAL && !ep.heardUnlock ->
-                            log(LoggedEventType.ARRIVAL_NOT_VERIFIED, "No unlock sound captured after ${ep.reason}; the unlock melody may have played before the microphone started")
-                        ep.kind == EpisodeKind.ARRIVAL -> Unit
-                        !ep.anyDoorSound && !ep.openingConfirmed ->
+                        ep.sensorOpening && !ep.anyDoorSound && !ep.openingConfirmed ->
                             log(LoggedEventType.TRIGGER_NO_DOOR_SOUND, "${ep.reason}: no door sound heard")
+                        ep.kind == EpisodeKind.ARRIVAL ->
+                            log(LoggedEventType.ARRIVAL_NOT_VERIFIED, "No lock sound heard after $after" + if (ep.heardUnlock) " (unlock sound was heard)" else "")
                         else -> {
-                            log(LoggedEventType.DEPARTURE_NOT_VERIFIED, "Door activity observed but no door-close/lock sequence heard")
+                            log(LoggedEventType.DEPARTURE_NOT_VERIFIED, "Door activity observed but no lock sound heard after $after")
                             lastDepartureEvidenceMs = t
                         }
                     }
-                    finish(reason, if (ep.kind == EpisodeKind.ARRIVAL && ep.heardUnlock) DoorEventState.EVENT_COMPLETE else DoorEventState.UNKNOWN)
+                    finish(reason, DoorEventState.UNKNOWN)
                 } else if (state == DoorEventState.POSSIBLE_DOOR_EVENT && t - ep.startMs > 500) {
                     // keep showing that the microphone is actually recording while waiting for confirmation/sound
                     if (!ep.openingConfirmed) state = DoorEventState.MICROPHONE_RECORDING

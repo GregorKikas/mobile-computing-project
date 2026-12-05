@@ -16,6 +16,10 @@ __pycache__/
 # Raw recordings are personal data: keep them out of git (share via export ZIP instead)
 ml/dataset/raw/
 ml/dataset/synthetic_smoke/
+# Feasibility-experiment exports (sensor traces, calibration audio) pulled from the phone
+ml/dataset/feasibility/
+ml/dataset/exports/
+ml/reports/sensor/
 # Trained runs are large; the shipped model lives in android/app/src/main/assets/models/
 ml/models/*/
 !ml/models/.gitkeep
@@ -25,3 +29,5 @@ ml/reports/smoke/
 .DS_Store
 Thumbs.db
 .vscode/
+# Personal experiment exports placed at the repo root
+data/

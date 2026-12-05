@@ -1,5 +1,54 @@
 # Data collection guide
 
+There are two separate collections. They never mix.
+
+| | Door-sensor feasibility experiment | CNN audio dataset |
+|---|---|---|
+| Tab | *Door sensor* | *Collect* |
+| Purpose | Decide which sensor triggers the microphone | Train the 5-class sound CNN |
+| Audio | One continuous calibration recording per session, **private storage**, deletable | Labelled 3 s clips |
+| Used for CNN training | **Never** | Yes |
+
+## A. Door-sensor feasibility experiment (≈7.5 min, phone in pocket, no buttons)
+
+1. Grant the permissions when asked. Physical activity is needed for the steps; precise location is needed for the
+   Wi-Fi name. Stop monitoring if it is armed.
+2. **Door sensor → tick "I understand that calibration audio will be recorded" → Start automatic experiment →
+   Start recording.**
+3. When the screen says so, put the phone in your **normal pocket** and leave it there until the 3 final buzzes.
+   Follow the vibration cues:
+   - **1 long buzz** = a new stage begins
+     - baseline: stand near the door
+     - walking: walk around the home
+     - standing & sitting: stand, sit, move
+   - **2 short buzzes** = do **one** door cycle now
+     - entrance stage (6 cycles, alternating): **odd cycles step OUT**, close the door and let it lock;
+       **even cycles come back IN** (enter your code), close it and let it lock. You finish inside.
+     - interior stage: open and close an interior door
+   - **3 buzzes** = finished
+4. Take the phone out. The analysis runs automatically (about 10–30 s). Read the **recommendation** and the
+   report, then tap **Apply Recommended Configuration**.
+5. Tips:
+   - Keep other noise low during the entrance stage (no TV or music), because the reference is acoustic.
+   - Close the door as you normally would.
+   - If the report says *INCONCLUSIVE*, repeat the experiment in a quieter moment.
+6. **Export:** in *Sessions*, tap **Export (no audio)**, or **Export + audio** if you want me to inspect the
+   acoustic references. The ZIP goes to `Android/data/com.heardelock/files/exports/feasibility_<session>.zip`.
+   With the phone plugged in:
+   ```powershell
+   $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+   & $adb pull /sdcard/Android/data/com.heardelock/files/exports/ ml/dataset/feasibility
+   ```
+   `ml/dataset/feasibility/` is git-ignored. Plot a trace with
+   `python -m src.sensors.analyze_trace <session>/trace.csv`.
+7. **Privacy:** tap **Delete audio** after the analysis, or **Delete session** to remove everything.
+8. **Analysis options:** *Exclude the interior-door stage* and *Entrance cycles alternated out/in* (automatic for new
+   sessions). Change them, then tap **Analyse** again.
+9. **Import:** *Import exported session (ZIP)* restores an exported session, for example after a reinstall, so it can
+   be re-analysed and applied.
+
+## B. CNN audio dataset
+
 ## What to record (Collect tab)
 
 Every clip is **exactly 3 s, 16 kHz, mono, 16-bit PCM WAV**. The app stores it with the label, timestamp, door ID,

@@ -17,6 +17,9 @@ data class DoorSensorEvent(
     val tNanos: Long,
     val source: DoorSensorSource,
     val detail: String,
+    /** Door-frame detector: "OUT" / "IN", or "UNCERTAIN" when the level step is inside the dead band.
+     *  null when the detector cannot tell direction at all (barometer, legacy magnetometer). */
+    val direction: String? = null,
 )
 
 interface DoorEventDetector {

@@ -37,6 +37,9 @@ class MonitoringService : Service() {
             ACTION_ARRIVAL -> { engine?.manualArrival(); return START_NOT_STICKY }
         }
         if (engine != null) return START_NOT_STICKY
+        if (app.experiment.ui.value.running) {
+            app.statusStore.log("Cannot arm while the feasibility experiment is recording"); stopSelf(); return START_NOT_STICKY
+        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             app.statusStore.log("Cannot arm: RECORD_AUDIO not granted"); stopSelf(); return START_NOT_STICKY
         }
@@ -59,7 +62,8 @@ class MonitoringService : Service() {
 
     private fun onEvent(e: LoggedEvent) {
         val nm = getSystemService(NotificationManager::class.java)
-        val important = e.type.alert || e.type == LoggedEventType.DEPARTURE_NOT_VERIFIED || e.type == LoggedEventType.LOCK_SOUND_DETECTED
+        val important = e.type.alert || e.type == LoggedEventType.DEPARTURE_NOT_VERIFIED || e.type == LoggedEventType.ARRIVAL_NOT_VERIFIED ||
+            e.type == LoggedEventType.LOCK_SOUND_DETECTED
         if (!important) return
         val n = NotificationCompat.Builder(this, if (e.type.alert) HearDeLockApp.CH_ALERT else HearDeLockApp.CH_MONITOR)
             .setSmallIcon(R.drawable.ic_stat_lock)

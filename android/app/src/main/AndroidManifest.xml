@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <!-- Keeps sensor delivery running while the screen is off during armed monitoring -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Vibration cues for the pocket-based feasibility experiment -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <uses-feature android:name="android.hardware.microphone" android:required="true" />
     <uses-feature android:name="android.hardware.sensor.barometer" android:required="false" />
@@ -47,6 +49,11 @@
             android:name=".service.MonitoringService"
             android:exported="false"
             android:foregroundServiceType="microphone|location" />
+
+        <service
+            android:name=".service.ExperimentService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

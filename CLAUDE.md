@@ -21,9 +21,16 @@
 ## Commands
 ```bash
 cd android && ./gradlew testDebugUnitTest assembleDebug assembleRelease
-ANDROID_SERIAL=34071JEHN14042 ./gradlew connectedDebugAndroidTest   # uninstalls the app afterwards: reinstall
+ANDROID_SERIAL=34071JEHN14042 ./gradlew connectedDebugAndroidTest   # gradle.properties keeps the app installed afterwards
 cd ml && .venv/Scripts/python -m pytest -q tests
 ```
+
+## Device data safety
+- **Never uninstall the app on the user's phone** (`adb uninstall`, `pm clear`, or connected tests without
+  `android.injected.androidTest.leaveApksInstalledAfterRun=true`): it deletes calibration sessions, dataset clips and
+  settings. On 2026-12-05 a connected-test run wiped one session; it was recovered from the user's exported ZIP.
+- Ask the user to **export** (ZIP) before any operation that could touch app data.
+- Do not start microphone recordings on the user's phone through UI automation; the user starts experiments.
 
 ## Invariants
 - The feature spec lives in `audio/AudioConfig.kt` and `ml/src/preprocessing/features.py`. Change both, then run

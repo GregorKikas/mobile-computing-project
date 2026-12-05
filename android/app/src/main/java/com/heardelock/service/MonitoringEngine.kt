@@ -7,6 +7,7 @@ import com.heardelock.audio.AudioRecorder
 import com.heardelock.context.WifiSnapshot
 import com.heardelock.data.EventEntity
 import com.heardelock.data.SensorStrategy
+import com.heardelock.events.DoorTriggerMapper
 import com.heardelock.events.EventStateMachine
 import com.heardelock.events.LoggedEvent
 import com.heardelock.events.SmInput
@@ -50,6 +51,7 @@ class MonitoringEngine(
     private var t0 = SystemClock.elapsedRealtimeNanos()
     private var micStartRequestedMs = 0L
     private var micLatencyRecorded = false
+    @Volatile private var gatedOnset = false
 
     private val audioListener = object : AudioEventProcessor.Listener {
         override fun onOnset(sampleIndex: Long, energyDb: Double, flux: Double) {
@@ -97,12 +99,14 @@ class MonitoringEngine(
             strategy = if (avail.magnetometer) SensorStrategy.MAGNETOMETER else SensorStrategy.WIFI_ONLY
             note = "No barometer: fell back to ${strategy.label}"
         }
-        if (strategy == SensorStrategy.MAGNETOMETER && !avail.magnetometer) { strategy = SensorStrategy.WIFI_ONLY; note = "No magnetometer: Wi-Fi only" }
+        if ((strategy == SensorStrategy.MAGNETOMETER || strategy == SensorStrategy.MAGNETIC_FRAME) && !avail.magnetometer) { strategy = SensorStrategy.WIFI_ONLY; note = "No magnetometer: Wi-Fi only" }
+        if (strategy == SensorStrategy.MAGNETIC_FRAME && !settings.frameCalibrated) note = "Door-frame detector uses default thresholds (not calibrated)"
         if (strategy == SensorStrategy.BAROMETER && !settings.baroCalibrated) note = "Barometer uses default thresholds (not calibrated)"
         if (strategy == SensorStrategy.MAGNETOMETER && !settings.magCalibrated) note = "Magnetometer uses default threshold (not calibrated)"
         detector = when (strategy) {
             SensorStrategy.BAROMETER -> BarometerDoorDetector(settings.baro)
             SensorStrategy.MAGNETOMETER -> MagneticDoorDetector(settings.mag)
+            SensorStrategy.MAGNETIC_FRAME -> com.heardelock.sensors.MagneticFrameDetector(settings.frame)
             SensorStrategy.WIFI_ONLY -> null
         }
 
@@ -116,7 +120,7 @@ class MonitoringEngine(
             mRate.add(e.timestamp)
             val m = Math.sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())
             store.magneticSeries.add((e.timestamp - t0) / 1e9, m)
-            if (detector is MagneticDoorDetector) onDetectorEvents(detector!!.onSample(e.timestamp, e.values))
+            if (detector is MagneticDoorDetector || detector is com.heardelock.sensors.MagneticFrameDetector) onDetectorEvents(detector!!.onSample(e.timestamp, e.values))
             store.update { it.copy(magneticUt = m, magneticRateHz = mRate.hz) }
         }
         if (avail.stepPermission) h.register(h.step, 0) { e ->
@@ -147,13 +151,13 @@ class MonitoringEngine(
         for (e in events) {
             val tMs = e.tNanos / 1_000_000
             store.log("${e.source.label}: ${e.type} ${e.detail}")
-            val input = when (e.type) {
-                DoorSensorEventType.POSSIBLE_DOOR_OPENING -> SmInput.DoorOpeningOnset(tMs, e.source.label, e.detail)
-                DoorSensorEventType.DOOR_OPENING_CONFIRMED -> SmInput.DoorOpeningConfirmed(tMs, e.source.label)
-                DoorSensorEventType.DOOR_OPENING_CANCELLED -> SmInput.DoorTriggerCancelled(tMs, e.source.label)
-                DoorSensorEventType.DOOR_CLOSING -> null
-                DoorSensorEventType.DOOR_CLOSED -> SmInput.DoorClosedBySensor(tMs, e.source.label)
-            } ?: continue
+            if (e.type == DoorSensorEventType.POSSIBLE_DOOR_OPENING && d is MagneticDoorDetector && app.settings.current.magMotionGate &&
+                lastStepMs?.let { tMs - it <= 10_000 } != true) {
+                store.log("magnetometer onset ignored: no walking in the last 10 s (motion gate)"); gatedOnset = true; continue
+            }
+            if (gatedOnset && e.type != DoorSensorEventType.POSSIBLE_DOOR_OPENING) { if (e.type == DoorSensorEventType.DOOR_CLOSED || e.type == DoorSensorEventType.DOOR_OPENING_CANCELLED) gatedOnset = false; continue }
+            // Onsets in either direction start the microphone (see DoorTriggerMapper / EventStateMachine).
+            val input = DoorTriggerMapper.toInput(e) ?: continue
             post { handle(input) }
         }
     }

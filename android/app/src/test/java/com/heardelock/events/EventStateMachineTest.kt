@@ -156,8 +156,93 @@ class EventStateMachineTest {
         assertEquals(listOf(LoggedEventType.DOOR_CLOSED), types(c))
         assertEquals(DoorEventState.WAITING_FOR_LOCK_SOUND, sm.state)
         val t = sm.handle(SmInput.Tick(15_000))
-        // arrival: missing auto-lock is logged but not an alert-type departure
+        // arrival: the missing auto-lock is reported like a departure (same alert type), tagged as an arrival
         assertEquals(EpisodeKind.ARRIVAL, t.events.single().kind)
+        assertEquals(LoggedEventType.DOOR_CLOSED_NO_LOCK_SOUND, t.events.single().type)
+    }
+
+    // ---- door-frame crossings: both directions start the microphone and listen for the LOCK sound ----
+
+    /** Runs onset → confirmed(direction) → door-close sound → lock sound with the given Wi-Fi state (null = no Wi-Fi input at all). */
+    private fun crossingThenLock(direction: String, wifi: Boolean?): List<SmOutput> {
+        if (wifi != null) sm.handle(SmInput.HomeWifiChanged(0, wifi))
+        val onset = sm.handle(SmInput.DoorOpeningOnset(10_000, "magnetometer"))
+        val conf = sm.handle(SmInput.DoorOpeningConfirmed(13_000, "magnetometer", direction))
+        val close = sm.handle(SmInput.SoundDetected(14_000, "door_close", 0.9f))
+        val lock = sm.handle(SmInput.SoundDetected(16_500, "lock", 0.9f))
+        return listOf(onset, conf, close, lock)
+    }
+
+    @Test fun inwardCrossingAloneStartsMicAndLogsLockSound() {
+        // No Wi-Fi reconnection, no manual button: the inward crossing itself starts the microphone.
+        for (wifi in listOf(null, true, false)) {
+            val m = EventStateMachine()
+            fun h(i: SmInput) = m.handle(i)
+            if (wifi != null) h(SmInput.HomeWifiChanged(0, wifi))
+            val onset = h(SmInput.DoorOpeningOnset(10_000, "magnetometer"))
+            assertNotNull("wifi=$wifi", onset.startMic); assertTrue(m.micOn)
+            h(SmInput.DoorOpeningConfirmed(13_000, "magnetometer", "IN"))
+            assertEquals(EpisodeKind.ARRIVAL, m.episode!!.kind); assertTrue("mic stays on after the IN decision", m.micOn)
+            h(SmInput.SoundDetected(14_000, "door_close", 0.9f))
+            assertEquals(DoorEventState.WAITING_FOR_LOCK_SOUND, m.state)
+            val lock = h(SmInput.SoundDetected(16_500, "lock", 0.9f))
+            assertEquals(LoggedEventType.LOCK_SOUND_DETECTED, lock.events.single().type)
+            assertEquals(EpisodeKind.ARRIVAL, lock.events.single().kind)
+            assertNotNull(lock.stopMic); assertFalse(m.micOn)
+        }
+    }
+
+    @Test fun outwardCrossingStartsMicAndLogsLockSound() {
+        val (onset, _, _, lock) = crossingThenLock("OUT", wifi = true)
+        assertNotNull(onset.startMic)
+        assertEquals(LoggedEventType.LOCK_SOUND_DETECTED, lock.events.single().type)
+        assertEquals(EpisodeKind.DEPARTURE, lock.events.single().kind)
+        assertFalse(sm.micOn)
+    }
+
+    @Test fun inwardCrossingWithoutLockSoundIsReportedNotUnlockBased() {
+        armedAtHome()
+        sm.handle(SmInput.DoorOpeningOnset(10_000, "magnetometer"))
+        sm.handle(SmInput.DoorOpeningConfirmed(13_000, "magnetometer", "IN"))
+        val c = sm.handle(SmInput.SoundDetected(14_000, "door_close", 0.9f))
+        assertEquals(listOf(LoggedEventType.DOOR_CLOSED), types(c))
+        val o = sm.handle(SmInput.Tick(24_000))
+        assertEquals(LoggedEventType.DOOR_CLOSED_NO_LOCK_SOUND, o.events.single().type)
+        assertTrue(o.events.single().type.alert)
+        assertEquals(EpisodeKind.ARRIVAL, o.events.single().kind)
+        assertFalse(sm.micOn)
+
+        // Door close not heard: the window ends with "no lock sound", never "no unlock sound".
+        val m = EventStateMachine()
+        m.handle(SmInput.DoorOpeningOnset(10_000, "magnetometer"))
+        m.handle(SmInput.DoorOpeningConfirmed(13_000, "magnetometer", "IN"))
+        val outs = (13_500L..200_000L step 500).map { m.handle(SmInput.Tick(it)) }
+        val ev = outs.flatMap { it.events }.single()
+        assertEquals(LoggedEventType.ARRIVAL_NOT_VERIFIED, ev.type)
+        assertTrue(ev.detail, ev.detail.contains("No lock sound heard after the inward crossing"))
+        assertFalse(ev.detail.contains("unlock"))
+    }
+
+    @Test fun uncertainDirectionIsNeverClassifiedAsArrival() {
+        // Away from home Wi-Fi makes the onset guess ARRIVAL; an UNCERTAIN crossing must not keep/assume IN.
+        sm.handle(SmInput.HomeWifiChanged(0, true)); sm.handle(SmInput.HomeWifiChanged(1_000, false))
+        sm.handle(SmInput.DoorOpeningOnset(10_000, "magnetometer"))
+        assertEquals(EpisodeKind.ARRIVAL, sm.episode!!.kind)
+        val c = sm.handle(SmInput.DoorOpeningConfirmed(13_000, "magnetometer", "UNCERTAIN"))
+        assertEquals(EpisodeKind.DEPARTURE, sm.episode!!.kind)
+        assertEquals("UNCERTAIN", sm.episode!!.direction)
+        assertTrue(c.events.single().detail.contains("uncertain"))
+        assertTrue(sm.micOn)
+        val lock = sm.handle(SmInput.SoundDetected(16_000, "lock", 0.9f))
+        assertEquals(LoggedEventType.LOCK_SOUND_DETECTED, lock.events.single().type)
+    }
+
+    @Test fun detectorWithoutDirectionKeepsOnsetGuess() {
+        sm.handle(SmInput.HomeWifiChanged(0, true)); sm.handle(SmInput.HomeWifiChanged(1_000, false))
+        sm.handle(SmInput.DoorOpeningOnset(10_000, "barometer"))
+        sm.handle(SmInput.DoorOpeningConfirmed(11_000, "barometer", null))
+        assertEquals(EpisodeKind.ARRIVAL, sm.episode!!.kind)
+        assertNull(sm.episode!!.direction)
     }
 
     @Test fun microphoneFailureEndsEpisodeHonestly() {

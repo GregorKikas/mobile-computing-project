@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-12-05 · branch `feature/android-app` · **nothing committed yet** (awaiting approval)
+Last updated: 2026-12-05 · branch `feature/android-app` · the automatic feasibility experiment, door-frame trigger and inward-crossing lock monitoring are committed locally after `489eedc` (not pushed)
 
 Legend:
 - ✅ done and verified
@@ -23,8 +23,19 @@ Legend:
 | 3-minute hard microphone timeout | ✅ | rec 19:12:38 → stop 19:15:38 (physical test) |
 | Event history persisted (Room) | ✅ | `ARRIVAL_NOT_VERIFIED` row read back from the phone's DB |
 | Home, Door sensor, Collect, History, Debug, Settings screens | 🟡 | All compile and Home was verified on device; the other screens were not driven on the phone (keyguard locked) |
-| Barometer feasibility screen (live hPa, Δ, rate, std, crossings, graph, real sample rate, markers, guided protocol, CSV export, report) | 🟡 | Analysis logic unit-tested; **door experiment not yet run** ⏳ |
-| Magnetometer fallback calibration | 🟡 | Logic implemented; not run at a real door ⏳ |
+| **Automatic door-sensor experiment** (no markers; vibration-cued timed stages; ExperimentService microphone FGS + wake lock; pressure, magnetometer, accelerometer, steps, Wi-Fi + calibration audio in private storage) | ✅ | Run twice at the real door by the user (sessions 21:11 and 22:27), exported with audio and analysed on the phone and offline |
+| Audio↔sensor synchronisation (AudioRecord.getTimestamp BOOTTIME, least-squares fit, fallback flagged) | ✅/🟡 | Fit unit-tested; on-device sync quality is shown in the report |
+| Acoustic reference detector (energy, flux, tonality, duration, timing; confidences; UNKNOWN; cue masking) | ✅/🟡 | Synthetic experiment: 5/5 open, close and lock recovered within 60 ms; real-door accuracy unknown |
+| Automatic analysis: per-cycle table, A–E comparison (default and fitted thresholds), recall, false/h, latency, variability, direction accuracy, uncertain cycles, recommendation + Apply | ✅ | `AutoFeasibilityTest` (6 tests); `RealSessionReplayTest` reproduces the on-phone reports of both real sessions |
+| Privacy: consent, recording banner + notification, delete audio/session, export with or without audio, git-ignored pull folder, separate from the CNN dataset | ✅ | |
+| Magnetometer + motion gate in live monitoring (configuration D) | 🟡 | Implemented; enabled only if recommended |
+| **Magnetometer door-frame crossing detector** (`MagneticFrameDetector`, configuration E, strategy MAGNETIC_FRAME; direction OUT / IN / UNCERTAIN with a ±1 µT dead band) | 🟡 | Session 1: 4/4, 0 false. **Session 2: 4/6 with the applied 8.5 µT (all 3 IN, only 1 of 3 OUT), 1 false; the app says NOT RELIABLE.** Inward crossings are reliable (5/5, 15.8–21.7 µT dips). Outward dips (4.8–10.4 µT) overlap ordinary walking (up to 9.5 µT). Not yet tested live. See SENSOR_EVALUATION.md §5 |
+| **Inward crossing starts the microphone and listens for the lock sound** (no Wi-Fi or manual step needed; unlock sound not required; uncertain direction → departure, never IN) | ✅/🟡 | `DoorTriggerPipelineTest` (detector → mapper → state machine, OUT/IN/UNCERTAIN, no Wi-Fi input) + `EventStateMachineTest`; real sessions: mic on 6.1–6.7 s before the auto-lock on all 5 inward crossings (replay). Not yet tested live |
+| Narrowband tone detector for pocket audio (`ToneDetector`: lock melody, keypad) | ✅ | Real audio: all 6 lock melodies found (2.6 + 3.5 kHz signature); keypad only on arrivals |
+| Real feasibility experiment 1 (pocket, 5 cycles) | ✅ analysed | Barometer rejected; magnetometer door-frame crossing recommended (SENSOR_EVALUATION.md §5) |
+| Real feasibility experiment 2 (pocket, protocol v3, 6 cycles) | ✅ analysed | Barometer rejected again; door-frame crossing misses weak outward dips → **NOT RELIABLE** for departures with a dip-only rule; the level step is the next candidate feature (SENSOR_EVALUATION.md §5) |
+| Session import (ZIP) and analysis options (exclude interior, alternating) | ✅ | Used on the phone: session 1 restored and applied before experiment 2 |
+| Legacy manual-marker traces / magnetometer segment calibration | — | Still readable; removed from the UI |
 | Barometer rule-based detector (onset → mic, confirm, closing, closed, hysteresis) | 🟡 | Unit-tested on synthetic signals; thresholds are placeholders until calibrated ⏳ |
 | Home Wi-Fi context (no scans, UNKNOWN_SSID handling, RSSI, timestamps) | 🟡 | Implemented; departure/arrival via real Wi-Fi changes not tested |
 | Step detector (supporting context only) | ✅/🟡 | Registered on the phone; "stationary" displayed; not used as a trigger |
@@ -32,7 +43,7 @@ Legend:
 | Audio pipeline (onset gate, 1 s log-mel, classification per onset; no audio stored while monitoring) | ✅ | Kotlin/Python parity 9.5e-7; onset parity exact; processor unit test |
 | LiteRT inference (int8 quantise/dequantise) | ✅ | `ModelInferenceTest` on the Pixel 7a: matches Python within ±0.01; 1.73 ms median |
 | MODEL NOT AVAILABLE behaviour | ✅ | Shown on device; `classify()` returns null; nothing simulated |
-| Event state machine (departure/arrival, 10 s lock window, 3-min timeout, not-verified states) | ✅ | 17 unit tests |
+| Event state machine (departure/arrival, both ending on the lock sound; 10 s lock window, 3-min timeout, not-verified states) | ✅ | 22 unit tests + 4 pipeline tests |
 | Alerts ("Door closed — no lock sound detected") | 🟡 | Notification code done; not triggered physically (needs a model + a real door) |
 | On-device 1000-run benchmark button | 🟡 | Implemented; enabled once a model is installed |
 
@@ -50,9 +61,16 @@ Legend:
 | **Model trained on real recordings** | ⏳ | **No real clips yet** |
 | **Real model integrated in the APK** | ⏳ | Depends on the above |
 
+## Incident (2026-12-05 21:49)
+A connected-test run uninstalled the app at the end, which **deleted the on-phone calibration session, settings and
+permissions**. All results were preserved in the user's exported ZIPs. Fix: `gradle.properties` now sets
+`android.injected.androidTest.leaveApksInstalledAfterRun=true` (verified: the install time is unchanged after a test run),
+CLAUDE.md has a device-data-safety section, and the app can import exported sessions.
+
 ## Required user actions (in order)
 
-1. **Door sensor tab → Start guided experiment** at the real entrance door (≈6–8 min). Then press *Apply
-   recommended configuration*.
+1. ~~Door sensor experiment~~ done twice. Next: decide on the outward-crossing trigger (level-step feature, see
+   SENSOR_EVALUATION.md §5), then a longer everyday recording to measure false triggers per hour, then live departures
+   and arrivals while monitoring.
 2. **Collect tab**: record the demo targets (10/10/10/10/20) in hand and pocket over ≥3 sessions, then *Export ZIP*.
 3. Plug in the phone and tell Claude; it will pull the data, validate, train, quantise, export and rebuild the APK.
