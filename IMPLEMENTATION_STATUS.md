@@ -41,6 +41,7 @@ Legend:
 | Barometer rule-based detector (onset → mic, confirm, closing, closed, hysteresis) | 🟡 | Unit-tested on synthetic signals; thresholds are placeholders until calibrated ⏳ |
 | Home Wi-Fi context (no scans, UNKNOWN_SSID handling, RSSI, timestamps) | 🟡 | Implemented; departure/arrival via real Wi-Fi changes not tested |
 | Step detector (supporting context only) | ✅/🟡 | Registered on the phone; "stationary" displayed; not used as a trigger |
+| **Four sound classes** `lock, door_open, door_close, other` (`unlock` removed 2026-12-06: unlock melodies and keypad tones are `other`; legacy `unlock` clips kept unchanged, listed as legacy, excluded from training, never auto-relabelled; models with another class order refused in the app and by `export_android.py`; state machine ignores unlock) | 🟡 **uncommitted**, separate from shadow mode | `SoundClassesTest` (Kotlin ↔ Python class order, legacy counts, model refusal), `EventStateMachineTest`, pytest (legacy clips, 4 outputs, export refusal). Test fixture regenerated with 4 outputs; on-device `ModelInferenceTest` 2/2 (2026-12-06). Installed as an update: the Collect screen shows the 4 classes (targets 10/10/10/30) and the `other` hint; the 9 existing `other` clips have the same checksums; production trigger (door-frame 8.5 µT / +1.29 µT) and shadow settings (off, 3/3/11/0.5) unchanged. No `unlock` clips existed, so no migration was needed |
 | Data collection (3 s / 16 kHz / mono / PCM16 WAV, labels, door, position, session, sensor metadata, counters, playback, delete, ZIP + JSON/CSV export) | 🟡 | WAV writer unit-tested (exact 48,000 samples, header verified); the recorder source was verified at 16 kHz mono on device; **a clip has not been recorded through the UI on the phone** ⏳ |
 | Audio pipeline (onset gate, 1 s log-mel, classification per onset; no audio stored while monitoring) | ✅ | Kotlin/Python parity 9.5e-7; onset parity exact; processor unit test |
 | LiteRT inference (int8 quantise/dequantise) | ✅ | `ModelInferenceTest` on the Pixel 7a: matches Python within ±0.01; 1.73 ms median |
@@ -74,5 +75,6 @@ CLAUDE.md has a device-data-safety section, and the app can import exported sess
 1. ~~Door sensor experiment~~ done twice. Next: decide on the outward-crossing trigger (level-step feature, see
    SENSOR_EVALUATION.md §5), then a longer everyday recording to measure false triggers per hour, then live departures
    and arrivals while monitoring.
-2. **Collect tab**: record the demo targets (10/10/10/10/20) in hand and pocket over ≥3 sessions, then *Export ZIP*.
+2. **Collect tab**: record the demo targets (lock 10, door_open 10, door_close 10, other 30 incl. ≥ 10 unlock-melody /
+   keypad clips) in hand and pocket over ≥3 sessions, then *Export ZIP*.
 3. Plug in the phone and tell Claude; it will pull the data, validate, train, quantise, export and rebuild the APK.

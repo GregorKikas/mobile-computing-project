@@ -5,7 +5,7 @@ There are two separate collections. They never mix.
 | | Door-sensor feasibility experiment | CNN audio dataset |
 |---|---|---|
 | Tab | *Door sensor* | *Collect* |
-| Purpose | Decide which sensor triggers the microphone | Train the 5-class sound CNN |
+| Purpose | Decide which sensor triggers the microphone | Train the 4-class sound CNN |
 | Audio | One continuous calibration recording per session, **private storage**, deletable | Labelled 3 s clips |
 | Used for CNN training | **Never** | Yes |
 
@@ -99,10 +99,13 @@ phone position, a session ID and a sensor snapshot (pressure, |B|, Wi-Fi, walkin
 | Class | Demo target | How |
 |---|---|---|
 | `lock` | 10 | Close the door so the lock plays its **locking melody**. Start recording with a 1 s delay so the melody starts ~1 s into the clip. |
-| `unlock` | 10 | Enter the code from outside and record the **unlocking melody**. |
 | `door_open` | 10 | Open the door (handle, hinge, seal release) without the lock melody in the clip. |
 | `door_close` | 10 | Close the door (slam/latch). If your lock auto-locks immediately, use the 0 s delay and stop before the melody. Otherwise record `door_close` and `lock` as separate clips. |
-| `other` | 20 | **Hard negatives**: lift chime, microwave/washing-machine melodies, phone ringtones, keys jingling, footsteps, talking, TV, a neighbour's door if possible. |
+| `other` | 30 | **Negatives**, including **at least 10 unlock melodies and keypad-tone sequences**: type the code from outside, and record the unlocking melody and the keypad tones as `other`. Add other hard negatives: lift chime, microwave or washing-machine melodies, phone ringtones, keys jingling, footsteps, talking, TV, and a neighbour's door if possible. |
+
+There is **no `unlock` class** (removed 2026-12-06); the app only needs to recognise the lock sound. Unlock melodies
+and keypad tones are recorded as `other` so that the model learns not to mistake them for the lock. Any old clips
+labelled `unlock` are kept unchanged and excluded from training (see MODEL_DEVELOPMENT.md).
 
 These are **preliminary demo targets, not a sufficient research dataset.** The proposal's research targets are:
 - 2 doors

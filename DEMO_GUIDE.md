@@ -33,8 +33,8 @@ Device: Google Pixel 7a (Android 17). Install `android/app/build/outputs/apk/rel
 2. Close the door and keep the lock from locking (manual mode). After 10 s, a high-priority notification reads
    **"Door closed — no lock sound detected"**.
 3. **Arrival:** come back so home Wi-Fi reconnects (or tap **Monitor arrival** in the notification) and type the
-   code. The app logs **Unlock sound detected → Arrival detected**, or **Arrival not verified** if the melody
-   played before the microphone started.
+   code and come in. The app ignores the unlock melody and keypad tones (they are `other`) and logs **Door closed →
+   Lock sound detected** when the door locks behind you, or **Arrival — no lock sound heard**.
 4. **Debug → Run 1000-inference benchmark** shows the on-device median and p95 latency.
 
 ## 3. Talking points

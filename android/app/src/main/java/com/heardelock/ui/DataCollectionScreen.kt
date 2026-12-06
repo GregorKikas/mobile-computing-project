@@ -45,7 +45,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-private val targets = mapOf("lock" to 10, "unlock" to 10, "door_open" to 10, "door_close" to 10, "other" to 20)
+private val targets = AudioConfig.DEMO_TARGETS
 
 /** Screen 3: labelled 3 s / 16 kHz / mono / PCM16 WAV collection with sensor metadata. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -80,6 +80,7 @@ fun DataCollectionScreen() {
     }
 
     val counts = AudioConfig.CLASS_LABELS.associateWith { l -> clips.count { it.label == l } }
+    val legacy = com.heardelock.data.DatasetRepository.legacyCounts(clips.map { it.label })
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(8.dp))
         Text("Data Collection", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -91,6 +92,8 @@ fun DataCollectionScreen() {
                     FilterChip(selected = label == l, onClick = { label = l }, label = { Text("$l ${counts[l]}/${targets[l]}") })
                 }
             }
+            if (label == "other") Text("Negatives: include unlock melodies and keypad tones here (there is no unlock class), plus " +
+                "household sounds, ringtones, TV, footsteps, keys and neighbours' doors.", style = MaterialTheme.typography.bodySmall)
         }
         SectionCard("Recording context") {
             OutlinedTextField(doorId, { doorId = it; app.settings.setDoorId(it) }, label = { Text("Door ID") }, singleLine = true)
@@ -130,6 +133,7 @@ fun DataCollectionScreen() {
 
         SectionCard("Progress (preliminary demo targets — not a sufficient research dataset)") {
             AudioConfig.CLASS_LABELS.forEach { l -> StatusRow(l, "${counts[l]} / ${targets[l]}" + if ((counts[l] ?: 0) >= (targets[l] ?: 0)) "  ✓" else "") }
+            legacy.forEach { (l, n) -> StatusRow("$l (legacy)", "$n — kept and exported unchanged; not a current class, excluded from training") }
             StatusRow("Total", "${clips.size} clips, ${clips.map { it.sessionId }.distinct().size} sessions, ${clips.map { it.doorId }.distinct().size} doors")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = {

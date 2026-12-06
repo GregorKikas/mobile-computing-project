@@ -1,4 +1,4 @@
-"""Compact CNN from the proposal: four conv blocks, ~100k parameters, 5 classes.
+"""Compact CNN from the proposal: four conv blocks, ~100k parameters, one output per class in CLASS_LABELS (4).
 Normalisation (training-set scalar mean/variance of log-mel) is a layer INSIDE the model, so the
 phone feeds raw log-mel values and the int8 input quantisation covers the raw range."""
 from __future__ import annotations
@@ -6,10 +6,10 @@ from __future__ import annotations
 import tensorflow as tf
 from tensorflow.keras import layers
 
-from src.preprocessing.features import N_FRAMES, N_MELS
+from src.preprocessing.features import CLASS_LABELS, N_FRAMES, N_MELS
 
 
-def build_model(mean: float, var: float, n_classes: int = 5, channels=(16, 32, 64, 128), dropout=0.3) -> tf.keras.Model:
+def build_model(mean: float, var: float, n_classes: int = len(CLASS_LABELS), channels=(16, 32, 64, 128), dropout=0.3) -> tf.keras.Model:
     inp = layers.Input(shape=(N_FRAMES, N_MELS, 1), name="log_mel")
     x = layers.Normalization(mean=mean, variance=var, name="norm")(inp)
     for i, c in enumerate(channels):

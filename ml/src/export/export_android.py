@@ -14,6 +14,8 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.preprocessing.features import CLASS_LABELS
+
 ASSETS = Path(__file__).resolve().parents[3] / "android" / "app" / "src" / "main" / "assets" / "models"
 
 
@@ -26,6 +28,8 @@ def main():
     cfg = json.loads((d / "config.json").read_text())
     if cfg.get("synthetic_data"):
         raise SystemExit("REFUSED: this run was trained on synthetic smoke-test data and must not be shipped.")
+    if cfg["class_order"] != CLASS_LABELS:
+        raise SystemExit(f"REFUSED: run class order {cfg['class_order']} differs from the app classes {CLASS_LABELS}; retrain.")
     q = json.loads((d / "quantization_report.json").read_text())
     ev = {}
     for tag in ("keras", "int8"):
@@ -40,7 +44,7 @@ def main():
         "input": {"shape": [1, 98, 64, 1], "content": "raw log-mel ln(mel+1e-6), row-major [frame][mel]",
                   "dtype": q["int8_io"]["input"]["dtype"] if a.variant == "int8" else "float32",
                   "quantization": q["int8_io"]["input"] if a.variant == "int8" else None},
-        "output": {"shape": [1, 5], "content": "softmax probabilities in class_order",
+        "output": {"shape": [1, len(cfg["class_order"])], "content": "softmax probabilities in class_order",
                    "quantization": q["int8_io"]["output"] if a.variant == "int8" else None},
         "normalization": {"inside_model": True, "mean": cfg["norm_mean"], "variance": cfg["norm_var"]},
         "feature_spec": cfg["feature_spec"],

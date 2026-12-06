@@ -100,6 +100,11 @@ class TfliteSoundClassifier private constructor(
         const val MODEL_ASSET = "models/heardelock.tflite"
         const val META_ASSET = "models/model_metadata.json"
 
+        /** Non-null if a model's class order differs from the app's classes (e.g. an old 5-class model with `unlock`). */
+        fun classOrderProblem(modelLabels: List<String>): String? =
+            if (modelLabels == AudioConfig.CLASS_LABELS) null
+            else "Model classes $modelLabels do not match the app classes ${AudioConfig.CLASS_LABELS} — retrain and re-export the model"
+
         fun load(context: Context): TfliteSoundClassifier {
             val assets = context.assets
             val present = try { assets.list("models")?.contains("heardelock.tflite") == true } catch (_: Exception) { false }
@@ -108,6 +113,7 @@ class TfliteSoundClassifier private constructor(
                 val meta = JSONObject(assets.open(META_ASSET).bufferedReader().readText())
                 val labelsJson = meta.getJSONArray("class_order")
                 val labels = List(labelsJson.length()) { labelsJson.getString(it) }
+                classOrderProblem(labels)?.let { throw IllegalStateException(it) }
                 val fd = assets.openFd(MODEL_ASSET)
                 val buffer: MappedByteBuffer = FileInputStream(fd.fileDescriptor).channel
                     .map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength)
@@ -116,6 +122,8 @@ class TfliteSoundClassifier private constructor(
                 require(inShape.contentEquals(intArrayOf(1, AudioConfig.N_FRAMES, AudioConfig.N_MELS, 1))) {
                     "Unexpected input shape ${inShape.contentToString()}"
                 }
+                val outShape = interp.getOutputTensor(0).shape()
+                require(outShape.contentEquals(intArrayOf(1, labels.size))) { "Model output ${outShape.contentToString()} does not match ${labels.size} classes" }
                 val status = ModelStatus.Loaded(
                     name = meta.optString("model_name", "heardelock"),
                     inputType = interp.getInputTensor(0).dataType().name,

@@ -23,8 +23,6 @@ def clip(label: str, rng: np.random.Generator) -> np.ndarray:
         x[m] += amp * np.sin(2 * np.pi * f * t[m]) * np.hanning(m.sum())
     if label == "lock":
         for k, f in enumerate([1047, 1319, 1568, 2093]): tone(f * rng.uniform(0.98, 1.02), s + 0.12 * k, 0.11)
-    elif label == "unlock":
-        for k, f in enumerate([2093, 1568, 1319, 1047]): tone(f * rng.uniform(0.98, 1.02), s + 0.12 * k, 0.11)
     elif label == "door_open":
         m = (t >= s) & (t < s + 0.6); x[m] += 0.05 * rng.standard_normal(m.sum()) * np.linspace(0, 1, m.sum())
         tone(180, s, 0.5, 0.1)
@@ -32,7 +30,14 @@ def clip(label: str, rng: np.random.Generator) -> np.ndarray:
         k = int(s * SAMPLE_RATE); n = 1600
         x[k:k + n] += 0.3 * np.exp(-np.arange(n) / 250) * rng.standard_normal(n)
     else:
-        tone(rng.uniform(300, 3000), s, rng.uniform(0.1, 0.8), rng.uniform(0.02, 0.2))
+        kind = rng.integers(3)
+        if kind == 0:    # unlock-like melody (descending): a hard negative, not a class
+            for k, f in enumerate([2093, 1568, 1319, 1047]): tone(f * rng.uniform(0.98, 1.02), s + 0.12 * k, 0.11)
+        elif kind == 1:  # keypad-like repeated tone
+            f = rng.uniform(1400, 1700)
+            for k in range(4): tone(f, s + 0.3 * k, 0.08)
+        else:
+            tone(rng.uniform(300, 3000), s, rng.uniform(0.1, 0.8), rng.uniform(0.02, 0.2))
     return x
 
 

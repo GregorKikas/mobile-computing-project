@@ -90,6 +90,8 @@ def main():
         bad.update(str(x).split(":")[0].split(" ==")[0] for x in v)
     rows = [r for r in load_metadata(Path(a.root)) if r["filename"] not in bad and r.get("label") in CLASS_LABELS and Path(r["_path"]).exists()]
     synthetic = bool(rep["synthetic"])
+    if rep.get("legacy_label_counts"):
+        print(f"excluded clips with legacy labels (not relabelled): {rep['legacy_label_counts']}")
     present = sorted({r["label"] for r in rows}, key=CLASS_LABELS.index)
     if len(rows) < 10 or len(present) < 2:
         raise SystemExit(f"Not enough valid clips to train ({len(rows)} clips, classes {present}).")
@@ -139,7 +141,7 @@ def main():
         "params": int(model.count_params()), "dataset_root": a.root,
         "clips": {"train": len(tr), "val": len(va), "test": len(te)},
         "windows": {"train": int(len(Xtr)), "val": int(len(Xva)), "test": int(len(Xte))},
-        "dataset_counts": rep["class_counts"], "sessions": rep["sessions"],
+        "dataset_counts": rep["class_counts"], "excluded_legacy_labels": rep.get("legacy_label_counts", {}), "sessions": rep["sessions"],
         "feature_spec": "16 kHz, 1 s, 400/160/512, periodic Hann, 64 HTK mel 0-8 kHz, ln(x+1e-6); see MODEL_DEVELOPMENT.md",
     }
     (out / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")

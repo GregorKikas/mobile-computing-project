@@ -30,5 +30,16 @@ object AudioConfig {
     /** Onset-gate frame (non-overlapping), 20 ms. */
     const val ONSET_FRAME = 320
 
-    val CLASS_LABELS = listOf("lock", "unlock", "door_open", "door_close", "other")
+    /**
+     * Sound classes = model output order (must equal ml/src/preprocessing/features.py CLASS_LABELS).
+     * 2026-12-06: `unlock` was removed as a class. Unlock melodies and keypad tones are recorded as `other` (hard
+     * negatives); the event logic only needs the lock sound (door_open / door_close are still used).
+     */
+    val CLASS_LABELS = listOf("lock", "door_open", "door_close", "other")
+
+    /** Labels of earlier class sets. Clips with these labels are kept and exported unchanged, never relabelled, and excluded from training. */
+    val LEGACY_LABELS = setOf("unlock")
+
+    /** Preliminary demo targets per class (not a research dataset); `other` includes ≥ 10 unlock-melody / keypad clips. */
+    val DEMO_TARGETS = mapOf("lock" to 10, "door_open" to 10, "door_close" to 10, "other" to 30)
 }

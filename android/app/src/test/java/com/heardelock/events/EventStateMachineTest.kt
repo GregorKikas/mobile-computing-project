@@ -105,17 +105,25 @@ class EventStateMachineTest {
         assertTrue(o.events.isEmpty())
     }
 
-    @Test fun wifiReconnectionStartsArrivalAndUnlockIsDetected() {
+    @Test fun wifiReconnectionStartsArrivalWhichEndsOnTheLockSoundNotAnUnlockSound() {
         armedAtHome()
         sm.handle(SmInput.HomeWifiChanged(10_000, false))
-        val o = sm.handle(SmInput.HomeWifiChanged(10_000 + 30 * 60_000, true))
+        val start = 10_000L + 30 * 60_000
+        val o = sm.handle(SmInput.HomeWifiChanged(start, true))
         assertNotNull(o.startMic)
         assertEquals(EpisodeKind.ARRIVAL, sm.episode!!.kind)
-        val u = sm.handle(SmInput.SoundDetected(10_000 + 30 * 60_000 + 20_000, "unlock", 0.9f))
-        assertEquals(listOf(LoggedEventType.UNLOCK_SOUND_DETECTED, LoggedEventType.ARRIVAL_DETECTED), types(u))
+        // There is no unlock class any more (2026-12-06): "other" (unlock melody, keypad) and an unknown legacy
+        // "unlock" label are ignored; the episode keeps listening and ends on the lock sound.
+        assertTrue(sm.handle(SmInput.SoundDetected(start + 20_000, "other", 0.9f)).events.isEmpty())
+        assertTrue(sm.handle(SmInput.SoundDetected(start + 21_000, "unlock", 0.9f)).events.isEmpty())
+        assertTrue(sm.micOn)
+        sm.handle(SmInput.SoundDetected(start + 30_000, "door_close", 0.9f))
+        val l = sm.handle(SmInput.SoundDetected(start + 33_000, "lock", 0.9f))
+        assertEquals(listOf(LoggedEventType.LOCK_SOUND_DETECTED), types(l))
+        assertFalse(sm.micOn)
     }
 
-    @Test fun arrivalWithoutUnlockSoundIsNotVerifiedNeverInvented() {
+    @Test fun arrivalWithoutLockSoundIsNotVerifiedNeverInvented() {
         armedAtHome()
         sm.handle(SmInput.HomeWifiChanged(10_000, false))
         val start = 10_000L + 5 * 60_000

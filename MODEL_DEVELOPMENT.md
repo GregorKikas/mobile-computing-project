@@ -33,11 +33,13 @@ the gate is outside its 0.4 s refractory period, and the energy is **≥18 dB ab
 
 ## 2. Architecture
 
-Follows the proposal: four conv blocks, ~100k parameters, five classes.
+Follows the proposal: four conv blocks, ~100k parameters. Four classes (`lock, door_open, door_close, other`). The
+proposal's `unlock` class was removed on 2026-12-06: the event logic only needs the lock sound, and unlock melodies
+and keypad tones are hard negatives in `other`.
 
 ```
 log_mel [98,64,1] → Normalization → 4 × (Conv3×3 [16,32,64,128] → BN → ReLU → MaxPool2 (first 3))
-→ GlobalAveragePooling → Dropout 0.3 → Dense 5 softmax           total 98,517 parameters
+→ GlobalAveragePooling → Dropout 0.3 → Dense 4 softmax           total 98,388 parameters
 ```
 
 Only standard conv, BN, ReLU, pool and dense ops are used, so the model converts cleanly to full-integer int8.
@@ -74,10 +76,21 @@ Android contract (`ml/SoundClassifier.kt`):
 | | |
 |---|---|
 | Input | `[1,98,64,1]`, int8 (scale/zero-point read from the tensor) or float32; raw log-mel |
-| Output | `[1,5]` softmax, int8 dequantised as `(q − zp) × scale` |
-| Class order | `lock, unlock, door_open, door_close, other` (from metadata) |
+| Output | `[1,4]` softmax, int8 dequantised as `(q − zp) × scale`; the output size must equal the class count |
+| Class order | `lock, door_open, door_close, other` (from metadata). A model whose `class_order` differs from `AudioConfig.CLASS_LABELS` (e.g. an old 5-class model) is refused with a model error; `export_android.py` refuses such runs too |
 | Decision | top-1; a class counts as heard if its confidence is ≥ 0.6 (`EventStateMachine.Config.minConfidence`) |
 | No model | status **MODEL NOT AVAILABLE**; `classify()` returns null; nothing is simulated |
 
 The int8 path was verified on a Pixel 7a by the instrumented test `ModelInferenceTest`, which agrees with
-Python TFLite within ±0.01 per class. That test uses a test-APK-only fixture model.
+Python TFLite within ±0.01 per class. That test uses a test-APK-only fixture model (regenerated with four
+outputs on 2026-12-06 from the synthetic smoke run).
+
+### Legacy `unlock` clips (migration)
+- **Phone (2026-12-06):** the dataset held 9 clips, all `other`. No `unlock` clips existed, so no migration was
+  needed.
+- **On the phone:** if older `unlock` clips exist, they stay in `clips/unlock/` with their metadata unchanged.
+  - The Collect screen lists them as "legacy".
+  - The dataset export includes them unchanged.
+- **In the pipeline:** the validator reports them as `legacy_label_excluded` and training excludes them.
+- **To use them as negatives:** relabel them deliberately to `other`. Edit the label in the exported metadata and
+  keep the original as an `original_label` field. Nothing is relabelled automatically.

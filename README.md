@@ -7,7 +7,8 @@ The app does not record continuously. Instead:
 1. Cheap sensors detect a likely door event. The barometer is primary, the magnetometer is the fallback, and home
    Wi-Fi provides departure/arrival context.
 2. Only then does the app switch on the microphone.
-3. An on-device int8 CNN classifies `lock / unlock / door_open / door_close / other`.
+3. An on-device int8 CNN classifies `lock / door_open / door_close / other`. Unlock melodies and keypad tones are
+   negatives (`other`); only the lock sound decides an event.
 4. When you leave, the app logs **LOCK SOUND DETECTED** or alerts **DOOR CLOSED — NO LOCK SOUND DETECTED**.
 
 > Hearing the locking melody does **not** prove that the bolt engaged. The app never claims the door is

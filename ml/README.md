@@ -1,6 +1,8 @@
 # HearDeLock — ML pipeline
 
-Python pipeline for the 5-class door-sound CNN (`lock, unlock, door_open, door_close, other`).
+Python pipeline for the 4-class door-sound CNN (`lock, door_open, door_close, other`). `unlock` was removed as a class
+on 2026-12-06: unlock melodies and keypad tones are recorded as `other`. Clips with the legacy label `unlock` are
+reported by the validator (`legacy_label_excluded`) and excluded from training; they are never relabelled.
 The feature front-end is specified once and mirrored exactly in Kotlin
 (`android/app/src/main/java/com/heardelock/audio/LogMelProcessor.kt`); see `../MODEL_DEVELOPMENT.md`.
 

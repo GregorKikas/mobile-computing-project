@@ -35,7 +35,9 @@ cd ml && .venv/Scripts/python -m pytest -q tests
 ## Invariants
 - The feature spec lives in `audio/AudioConfig.kt` and `ml/src/preprocessing/features.py`. Change both, then run
   `make_parity_vectors` and both test suites.
-- Class order: `lock, unlock, door_open, door_close, other`.
+- Class order: `lock, door_open, door_close, other` (`unlock` removed 2026-12-06; unlock melodies and keypad tones are
+  `other`). `AudioConfig.CLASS_LABELS` and `features.py CLASS_LABELS` must match (checked by `SoundClassesTest`).
+  Legacy `unlock` clips are kept and never relabelled automatically.
 - `EventStateMachine` is pure Kotlin and fully unit-tested; extend the tests whenever transitions change.
 - The test-only model fixture lives in `src/androidTest/assets`; never copy it to `src/main/assets`.
 - `export_android.py` refuses synthetic runs; keep it that way.

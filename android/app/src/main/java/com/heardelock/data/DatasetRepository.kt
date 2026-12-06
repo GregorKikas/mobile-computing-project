@@ -71,6 +71,14 @@ class DatasetRepository(private val context: Context) {
 
     fun counts(): Map<String, Int> = AudioConfig.CLASS_LABELS.associateWith { l -> _clips.value.count { it.label == l } }
 
+    /** Clips whose label is not a current class (e.g. legacy `unlock`): kept and exported unchanged, never relabelled. */
+    fun legacyCounts(): Map<String, Int> = legacyCounts(_clips.value.map { it.label })
+
+    companion object {
+        fun legacyCounts(labels: List<String>): Map<String, Int> =
+            labels.filter { it !in AudioConfig.CLASS_LABELS }.groupingBy { it }.eachCount()
+    }
+
     @Synchronized
     fun save(label: String, samples: ShortArray, doorId: String, position: String, sensors: JSONObject): ClipMeta {
         require(label in AudioConfig.CLASS_LABELS)

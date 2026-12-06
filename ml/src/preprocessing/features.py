@@ -26,7 +26,12 @@ WINDOW_SAMPLES = SAMPLE_RATE
 N_FRAMES = 1 + (WINDOW_SAMPLES - WIN_LENGTH) // HOP_LENGTH  # 98
 PRE_ONSET_SAMPLES = 3_200
 CLIP_SAMPLES = 3 * SAMPLE_RATE
-CLASS_LABELS = ["lock", "unlock", "door_open", "door_close", "other"]
+# Sound classes = model output order (must equal android AudioConfig.CLASS_LABELS). 2026-12-06: `unlock` removed as a
+# class; unlock melodies and keypad tones are recorded as `other` (hard negatives).
+CLASS_LABELS = ["lock", "door_open", "door_close", "other"]
+# Labels of earlier class sets: such clips are kept unchanged, reported by the validator and excluded from training.
+# They are never relabelled automatically.
+LEGACY_LABELS = {"unlock": "removed 2026-12-06 (unlock melodies and keypad tones are now 'other')"}
 
 
 def hz_to_mel(hz):

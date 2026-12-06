@@ -17,10 +17,11 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from src.preprocessing.features import CLASS_LABELS, CLIP_SAMPLES, SAMPLE_RATE
+from src.preprocessing.features import CLASS_LABELS, CLIP_SAMPLES, LEGACY_LABELS, SAMPLE_RATE
 
 PROPOSAL_TARGET = {"doors": 2, "clips_per_class_per_door": 30, "negative_hours": 1.0, "traces": 10}
-DEMO_TARGET = {"lock": 10, "unlock": 10, "door_open": 10, "door_close": 10, "other": 20}
+# 'other' includes >= 10 unlock-melody / keypad clips (hard negatives) since 'unlock' is no longer a class.
+DEMO_TARGET = {"lock": 10, "door_open": 10, "door_close": 10, "other": 30}
 
 
 def load_metadata(root: Path) -> list[dict]:
@@ -49,6 +50,9 @@ def validate(root: Path) -> dict:
     valid, hashes = [], {}
     for path, r in by_path.items():
         name = r["filename"]
+        if r.get("label") in LEGACY_LABELS:
+            # kept on disk and in the metadata, never relabelled; excluded from training (see MODEL_DEVELOPMENT.md)
+            issues["legacy_label_excluded"].append(f"{name}: {r['label']} — {LEGACY_LABELS[r['label']]}"); continue
         if r.get("label") not in CLASS_LABELS:
             issues["bad_label"].append(f"{name}: {r.get('label')}"); continue
         if Path(name).parent.name != r["label"]:
@@ -84,6 +88,7 @@ def validate(root: Path) -> dict:
     report = {
         "root": str(root), "metadata_entries": len(meta), "valid_clips": len(valid),
         "class_counts": {c: counts.get(c, 0) for c in CLASS_LABELS},
+        "legacy_label_counts": dict(Counter(r["label"] for r in meta if r.get("label") in LEGACY_LABELS)),
         "class_fraction": {c: round(counts.get(c, 0) / n, 3) for c in CLASS_LABELS},
         "imbalance_ratio": (max(counts.values()) / max(1, min(counts.get(c, 0) for c in CLASS_LABELS))) if counts else None,
         "per_door": {d: dict(c) for d, c in per_door.items()},
@@ -108,6 +113,9 @@ def to_markdown(r: dict) -> str:
     L.append("| Class | Clips | Fraction | Demo target |\n|---|---|---|---|")
     for c in CLASS_LABELS:
         L.append(f"| {c} | {r['class_counts'][c]} | {r['class_fraction'][c]:.2f} | {DEMO_TARGET[c]} {'✓' if r['demo_target_met'][c] else '✗'} |")
+    if r.get("legacy_label_counts"):
+        L.append("\n**Legacy labels (kept unchanged, excluded from training, not relabelled):** "
+                 + ", ".join(f"{k}: {v}" for k, v in r["legacy_label_counts"].items()))
     L.append(f"\nImbalance ratio (max/min): {r['imbalance_ratio']}")
     L.append(f"\nPer door: `{json.dumps(r['per_door'])}`  \nSessions ({len(r['sessions'])}): `{json.dumps(r['sessions'])}`  \nPhone positions: `{json.dumps(r['phone_positions'])}`")
     L.append(f"\nNegative ('other') audio: {r['negative_audio_minutes']} min (proposal target: 60 min)")
