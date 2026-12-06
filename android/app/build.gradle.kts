@@ -31,7 +31,10 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
-    androidResources { noCompress += "tflite" }
+    androidResources { noCompress += listOf("tflite", "bin") }
+    // EXPERIMENT assets (git-ignored): FP32/INT8 evaluation models, evaluation JSON and the held-out test windows
+    // written by ml/src/export/export_experiment.py. Used only by the Experiments screen, never by monitoring.
+    sourceSets { getByName("main") { assets.srcDirs("src/main/assets", "experiment-assets") } }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 

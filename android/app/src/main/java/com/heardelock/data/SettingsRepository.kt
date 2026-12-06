@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 enum class SensorStrategy(val label: String) {
     BAROMETER("Barometer (primary)"),
-    MAGNETIC_FRAME("Magnetometer door-frame crossing"),
+    MAGNETIC_FRAME("Magnetometer door-frame crossing (dip + level change)"),
     MAGNETOMETER("Magnetometer deviation (legacy)"),
     WIFI_ONLY("Wi-Fi context only (no door sensor)"),
 }

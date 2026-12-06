@@ -65,7 +65,8 @@ fun HomeScreen(onOpenTab: (Int) -> Unit) {
         SectionCard("Monitoring") {
             StatusRow("Monitoring", if (s.armed) "ARMED" else "DISARMED", if (s.armed) green else null)
             StatusRow("Foreground service", if (s.serviceRunning) "running (${s.serviceTypes})" else "not running")
-            StatusRow("Microphone", if (s.micRecording) "RECORDING" else "off", if (s.micRecording) red else null)
+            StatusRow("Microphone", when { s.micRecording && s.micSilenced -> "RECORDING — SILENCED BY ANDROID"; s.micRecording -> "RECORDING"; else -> "off" },
+                if (s.micRecording) red else null)
             if (s.micRecording || s.micReason != null) StatusRow("Mic reason", s.micReason ?: "—")
             StatusRow("Audio classifier", when {
                 s.classifierRunning -> "running"

@@ -21,6 +21,12 @@ class HearDeLockApp : Application() {
     val classifier: TfliteSoundClassifier by lazy { TfliteSoundClassifier.load(this) }
     val experiment: FeasibilityExperiment by lazy { FeasibilityExperiment(this) }
     val shadowLog: com.heardelock.shadow.ShadowLogStore by lazy { com.heardelock.shadow.ShadowLogStore(this) }
+    /** Collect recordings (run inside CollectRecordingService so screen-off capture is never silenced). */
+    val collect: com.heardelock.collect.CollectController by lazy {
+        com.heardelock.collect.CollectController(recorder = { stop, progress, silence ->
+            com.heardelock.audio.ClipRecorder.record(shouldStop = stop, onProgress = progress, onSilence = silence)
+        })
+    }
 
     override fun onCreate() {
         super.onCreate()

@@ -35,9 +35,22 @@ cd ml && .venv/Scripts/python -m pytest -q tests
 ## Invariants
 - The feature spec lives in `audio/AudioConfig.kt` and `ml/src/preprocessing/features.py`. Change both, then run
   `make_parity_vectors` and both test suites.
-- Class order: `lock, door_open, door_close, other` (`unlock` removed 2026-12-06; unlock melodies and keypad tones are
-  `other`). `AudioConfig.CLASS_LABELS` and `features.py CLASS_LABELS` must match (checked by `SoundClassesTest`).
-  Legacy `unlock` clips are kept and never relabelled automatically.
+- Class order: `lock, not_lock` (binary since 2026-12-06: "does the window contain the locking melody?").
+  `AudioConfig.CLASS_LABELS` / `ORIGINAL_LABELS` and `features.py` / `dataset/labels.py` must match (checked by
+  `SoundClassesTest`). Original labels (door_open, door_close, other, unlock) are mapped at load time, never rewritten.
+- Window grid (1 s every 0.5 s) and the lock-event rule live in `AudioEventProcessor`/`LockEventDetector` and
+  `training/windows.py`/`evaluation/session.py`; after changing either side run `make_lock_event_vectors` and both suites.
+- The apartment-door crossing detector (`CombinedCrossingDetector`, dip + level change) is frozen: do not change its
+  thresholds or add Wi-Fi filtering unless an integration test shows a functional problem.
+- Evaluation models live in `android/app/experiment-assets/` (git-ignored; contains the user's audio windows) and
+  are used only by the Experiments screen. Installing a monitoring model needs `export_android.py --approve-production`
+  and the user's approval.
 - `EventStateMachine` is pure Kotlin and fully unit-tested; extend the tests whenever transitions change.
+- Microphone with the screen off: every capture runs inside a `microphone` foreground service started from a visible
+  tap. Collect uses `CollectRecordingService` (per recording); monitoring uses `MonitoringService`, armed with the mic
+  off, and opens `AudioRecord` only from `startMic` after a state-machine trigger. Never record in a screen
+  coroutine, never start a mic FGS from the background, and keep `MicrophoneArchitectureTest` passing. Android
+  silencing (`isClientSilenced` / exact-zero runs) must block Collect saves and turn a monitoring "not detected" into
+  "Verification unavailable".
 - The test-only model fixture lives in `src/androidTest/assets`; never copy it to `src/main/assets`.
 - `export_android.py` refuses synthetic runs; keep it that way.

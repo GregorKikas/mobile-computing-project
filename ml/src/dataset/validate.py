@@ -1,6 +1,7 @@
 """Validates Android-exported datasets (one or more extracted export ZIPs under a root folder).
 
-Checks: sample rate, mono, PCM-16, exact 3 s duration, labels, corrupted/unreadable files, files listed
+Checks: sample rate, mono, PCM-16, duration 1-180 s (legacy clips are exactly 3 s), labels (any original label the app
+has written; see dataset/labels.py for the binary mapping), corrupted/unreadable files, files listed
 in metadata but missing, WAVs without metadata, exact duplicates (audio hash), class balance and
 session/door/position coverage. Writes reports/dataset_report.{md,json}.
 
@@ -17,11 +18,12 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from src.preprocessing.features import CLASS_LABELS, CLIP_SAMPLES, LEGACY_LABELS, SAMPLE_RATE
+from src.dataset.labels import ORIGINAL_LABELS, binary_label
+from src.preprocessing.features import CLASS_LABELS, MAX_RECORDING_SECONDS, SAMPLE_RATE, WINDOW_SAMPLES
 
 PROPOSAL_TARGET = {"doors": 2, "clips_per_class_per_door": 30, "negative_hours": 1.0, "traces": 10}
-# 'other' includes >= 10 unlock-melody / keypad clips (hard negatives) since 'unlock' is no longer a class.
-DEMO_TARGET = {"lock": 10, "door_open": 10, "door_close": 10, "other": 30}
+# Binary targets for the preliminary demonstration model (recordings, not windows).
+DEMO_TARGET = {"lock": 30, "not_lock": 60}
 
 
 def load_metadata(root: Path) -> list[dict]:
@@ -50,10 +52,7 @@ def validate(root: Path) -> dict:
     valid, hashes = [], {}
     for path, r in by_path.items():
         name = r["filename"]
-        if r.get("label") in LEGACY_LABELS:
-            # kept on disk and in the metadata, never relabelled; excluded from training (see MODEL_DEVELOPMENT.md)
-            issues["legacy_label_excluded"].append(f"{name}: {r['label']} — {LEGACY_LABELS[r['label']]}"); continue
-        if r.get("label") not in CLASS_LABELS:
+        if r.get("label") not in ORIGINAL_LABELS:
             issues["bad_label"].append(f"{name}: {r.get('label')}"); continue
         if Path(name).parent.name != r["label"]:
             issues["label_folder_mismatch"].append(name)
@@ -68,7 +67,8 @@ def validate(root: Path) -> dict:
         if sr != SAMPLE_RATE: issues["wrong_sample_rate"].append(f"{name}: {sr}"); ok = False
         if info.channels != 1: issues["not_mono"].append(f"{name}: {info.channels}"); ok = False
         if info.subtype != "PCM_16": issues["not_pcm16"].append(f"{name}: {info.subtype}"); ok = False
-        if data.shape[0] != CLIP_SAMPLES: issues["wrong_duration"].append(f"{name}: {data.shape[0] / sr:.3f} s"); ok = False
+        if not WINDOW_SAMPLES <= data.shape[0] <= MAX_RECORDING_SECONDS * SAMPLE_RATE:
+            issues["wrong_duration"].append(f"{name}: {data.shape[0] / sr:.3f} s (allowed 1-{MAX_RECORDING_SECONDS} s)"); ok = False
         peak = int(np.abs(data).max()) if data.size else 0
         if peak == 0: issues["silent"].append(name); ok = False
         elif peak >= 32767: issues["clipping_warning"].append(name)
@@ -78,17 +78,19 @@ def validate(root: Path) -> dict:
         if ok:
             valid.append({k: v for k, v in r.items()})
 
-    counts = Counter(r["label"] for r in valid)
+    counts = Counter(binary_label(r["label"]) for r in valid)
+    original = Counter(r["label"] for r in valid)
     per_door = defaultdict(Counter)
-    for r in valid: per_door[r.get("door_id", "?")][r["label"]] += 1
+    for r in valid: per_door[r.get("door_id", "?")][binary_label(r["label"])] += 1
     sessions = Counter(r.get("session_id", "?") for r in valid)
     positions = Counter(r.get("phone_position", "?") for r in valid)
-    neg_minutes = counts.get("other", 0) * 3 / 60
+    neg_minutes = sum(r.get("num_samples", 0) for r in valid if binary_label(r["label"]) == "not_lock") / SAMPLE_RATE / 60
     n = max(1, len(valid))
     report = {
         "root": str(root), "metadata_entries": len(meta), "valid_clips": len(valid),
         "class_counts": {c: counts.get(c, 0) for c in CLASS_LABELS},
-        "legacy_label_counts": dict(Counter(r["label"] for r in meta if r.get("label") in LEGACY_LABELS)),
+        "original_label_counts": dict(original),
+        "duration_s": {c: round(sum(r.get("num_samples", 0) for r in valid if binary_label(r["label"]) == c) / SAMPLE_RATE, 1) for c in CLASS_LABELS},
         "class_fraction": {c: round(counts.get(c, 0) / n, 3) for c in CLASS_LABELS},
         "imbalance_ratio": (max(counts.values()) / max(1, min(counts.get(c, 0) for c in CLASS_LABELS))) if counts else None,
         "per_door": {d: dict(c) for d, c in per_door.items()},
@@ -113,12 +115,12 @@ def to_markdown(r: dict) -> str:
     L.append("| Class | Clips | Fraction | Demo target |\n|---|---|---|---|")
     for c in CLASS_LABELS:
         L.append(f"| {c} | {r['class_counts'][c]} | {r['class_fraction'][c]:.2f} | {DEMO_TARGET[c]} {'✓' if r['demo_target_met'][c] else '✗'} |")
-    if r.get("legacy_label_counts"):
-        L.append("\n**Legacy labels (kept unchanged, excluded from training, not relabelled):** "
-                 + ", ".join(f"{k}: {v}" for k, v in r["legacy_label_counts"].items()))
+    L.append("\nOriginal labels (unchanged; mapped to the binary classes at training time): "
+             + ", ".join(f"{k}: {v}" for k, v in r["original_label_counts"].items()))
+    L.append(f"\nAudio duration: " + ", ".join(f"{k} {v} s" for k, v in r["duration_s"].items()))
     L.append(f"\nImbalance ratio (max/min): {r['imbalance_ratio']}")
     L.append(f"\nPer door: `{json.dumps(r['per_door'])}`  \nSessions ({len(r['sessions'])}): `{json.dumps(r['sessions'])}`  \nPhone positions: `{json.dumps(r['phone_positions'])}`")
-    L.append(f"\nNegative ('other') audio: {r['negative_audio_minutes']} min (proposal target: 60 min)")
+    L.append(f"\nNegative (not_lock) audio: {r['negative_audio_minutes']} min (proposal target: 60 min)")
     L.append("\nProposal research targets met: " + ", ".join(f"{k}={'yes' if v else 'NO'}" for k, v in r["proposal_target_met"].items()))
     L.append("\n## Issues")
     if not r["issues"]:

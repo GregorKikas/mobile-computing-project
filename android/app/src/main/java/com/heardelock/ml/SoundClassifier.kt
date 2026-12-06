@@ -41,13 +41,19 @@ interface SoundClassifier {
  * LiteRT (TensorFlow Lite) classifier. Expects assets/models/heardelock.tflite and
  * assets/models/model_metadata.json produced by ml/src/export/export_android.py.
  * Input: [1, 98, 64, 1] float32 or int8 (raw log-mel; normalisation is inside the model).
- * Output: [1, 5] softmax probabilities (float32 or int8, dequantised here).
+ * Output: [1, 2] softmax probabilities in class_order (lock, not_lock), float32 or int8 (dequantised here).
+ * [decision]: the lock-event rule chosen by cross-validation (model_metadata.json "decision").
  */
 class TfliteSoundClassifier private constructor(
     private val interpreter: Interpreter?,
     override val status: ModelStatus,
     override val labels: List<String>,
+    val decision: Decision = Decision(),
 ) : SoundClassifier {
+    /** p(lock) >= [threshold] in [consecutive] consecutive windows confirms a lock event (LockEventDetector). */
+    data class Decision(val threshold: Float = com.heardelock.audio.LockEventDetector.DEFAULT_THRESHOLD,
+                        val consecutive: Int = com.heardelock.audio.LockEventDetector.DEFAULT_CONSECUTIVE,
+                        val fromMetadata: Boolean = false)
 
     private val lock = Any()
 
@@ -105,19 +111,31 @@ class TfliteSoundClassifier private constructor(
             if (modelLabels == AudioConfig.CLASS_LABELS) null
             else "Model classes $modelLabels do not match the app classes ${AudioConfig.CLASS_LABELS} — retrain and re-export the model"
 
-        fun load(context: Context): TfliteSoundClassifier {
+        /** Decision rule from model_metadata.json ("decision": {"threshold", "consecutive"}), or the defaults. */
+        fun decisionOf(meta: JSONObject): Decision = meta.optJSONObject("decision")?.let {
+            Decision(it.optDouble("threshold", LockEventDetectorDefaults.T).toFloat(), it.optInt("consecutive", LockEventDetectorDefaults.K), true)
+        } ?: Decision()
+
+        private object LockEventDetectorDefaults {
+            val T = com.heardelock.audio.LockEventDetector.DEFAULT_THRESHOLD.toDouble()
+            const val K = com.heardelock.audio.LockEventDetector.DEFAULT_CONSECUTIVE
+        }
+
+        /** The monitoring model ([MODEL_ASSET]); experiment models are loaded with explicit asset paths. */
+        fun load(context: Context, modelAsset: String = MODEL_ASSET, metaAsset: String = META_ASSET, threads: Int = 2): TfliteSoundClassifier {
             val assets = context.assets
-            val present = try { assets.list("models")?.contains("heardelock.tflite") == true } catch (_: Exception) { false }
+            val dir = modelAsset.substringBeforeLast('/', "")
+            val present = try { assets.list(dir)?.contains(modelAsset.substringAfterLast('/')) == true } catch (_: Exception) { false }
             if (!present) return TfliteSoundClassifier(null, ModelStatus.NotAvailable, AudioConfig.CLASS_LABELS)
             return try {
-                val meta = JSONObject(assets.open(META_ASSET).bufferedReader().readText())
+                val meta = JSONObject(assets.open(metaAsset).bufferedReader().readText())
                 val labelsJson = meta.getJSONArray("class_order")
                 val labels = List(labelsJson.length()) { labelsJson.getString(it) }
                 classOrderProblem(labels)?.let { throw IllegalStateException(it) }
-                val fd = assets.openFd(MODEL_ASSET)
+                val fd = assets.openFd(modelAsset)
                 val buffer: MappedByteBuffer = FileInputStream(fd.fileDescriptor).channel
                     .map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength)
-                val interp = Interpreter(buffer, Interpreter.Options().setNumThreads(2))
+                val interp = Interpreter(buffer, Interpreter.Options().setNumThreads(threads))
                 val inShape = interp.getInputTensor(0).shape()
                 require(inShape.contentEquals(intArrayOf(1, AudioConfig.N_FRAMES, AudioConfig.N_MELS, 1))) {
                     "Unexpected input shape ${inShape.contentToString()}"
@@ -125,12 +143,12 @@ class TfliteSoundClassifier private constructor(
                 val outShape = interp.getOutputTensor(0).shape()
                 require(outShape.contentEquals(intArrayOf(1, labels.size))) { "Model output ${outShape.contentToString()} does not match ${labels.size} classes" }
                 val status = ModelStatus.Loaded(
-                    name = meta.optString("model_name", "heardelock"),
+                    name = meta.optString("model_name", meta.optString("run", "heardelock")),
                     inputType = interp.getInputTensor(0).dataType().name,
                     sizeBytes = fd.declaredLength,
                     description = meta.optString("description", ""),
                 )
-                TfliteSoundClassifier(interp, status, labels)
+                TfliteSoundClassifier(interp, status, labels, decisionOf(meta))
             } catch (e: Exception) {
                 Log.e("HearDeLock", "Model load failed", e)
                 TfliteSoundClassifier(null, ModelStatus.Error(e.message ?: e.javaClass.simpleName), AudioConfig.CLASS_LABELS)

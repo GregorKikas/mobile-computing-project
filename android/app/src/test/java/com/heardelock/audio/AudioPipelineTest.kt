@@ -49,7 +49,7 @@ class AudioPipelineTest {
         f.delete()
     }
 
-    @Test fun processorClassifiesOneWindowPerOnsetAndReportsMissingModel() {
+    @Test fun processorClassifiesEveryWindowOnTheHalfSecondGridAndReportsMissingModel() {
         val windows = ArrayList<Long>()
         val preds = ArrayList<Prediction?>()
         val noModel = object : SoundClassifier {
@@ -66,7 +66,9 @@ class AudioPipelineTest {
         val all = wav.samples + ShortArray(16000)
         var i = 0
         while (i < all.size) { val n = minOf(1600, all.size - i); proc.accept(all.copyOfRange(i, i + n), n); i += n }
-        assertEquals(listOf(4800L, 11520L), windows)
+        // 1.5 s + 1 s = 40000 samples -> windows start at 0, 0.5, 1.0, 1.5 s (same grid as ml windows.window_starts)
+        assertEquals(listOf(0L, 8000L, 16000L, 24000L), windows)
+        assertEquals(AudioEventProcessor.windowStarts(all.size.toLong()), windows)
         assertTrue(preds.all { it == null })
     }
 

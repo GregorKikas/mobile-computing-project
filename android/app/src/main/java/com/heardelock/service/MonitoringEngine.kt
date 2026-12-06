@@ -45,7 +45,10 @@ class MonitoringEngine(
     private val store = app.statusStore
     private val exec = Executors.newSingleThreadScheduledExecutor { Thread(it, "heardelock-engine") }
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val sm = EventStateMachine()
+    private val sm = EventStateMachine(EventStateMachine.Config(modelAvailable = app.classifier.status is ModelStatus.Loaded))
+    /** Turns per-window p(lock) into lock events with the model's cross-validated decision rule. */
+    private val lockDetector = app.classifier.decision.let { com.heardelock.audio.LockEventDetector(it.threshold, it.consecutive) }
+    @Volatile private var noModelLogged = false
     private var hub: SensorHub? = null
     private var detector: DoorEventDetector? = null
     private val pRate = SensorHub.RateMeter()
@@ -68,13 +71,21 @@ class MonitoringEngine(
         override fun onOnset(sampleIndex: Long, energyDb: Double, flux: Double) {
             store.update { it.copy(onsetCount = it.onsetCount + 1, lastOnsetElapsedMs = SystemClock.elapsedRealtime()) }
         }
-        override fun onWindowClassified(sampleIndex: Long, prediction: Prediction?, logMel: FloatArray) {
-            if (prediction == null) { store.log("Onset window analysed — MODEL NOT AVAILABLE, no classification"); return }
+        override fun onWindowClassified(windowStart: Long, prediction: Prediction?, logMel: FloatArray) {
+            store.update { it.copy(windowsAnalysed = it.windowsAnalysed + 1) }
+            if (prediction == null) {
+                if (!noModelLogged) { noModelLogged = true; store.log("Audio windows analysed — MODEL NOT AVAILABLE, no classification (logged once per episode)") }
+                return
+            }
             val now = SystemClock.elapsedRealtime()
-            store.log("Sound: ${prediction.label} %.2f (%.1f ms) %s".format(prediction.confidence, prediction.latencyMs,
-                prediction.probabilities.entries.joinToString(" ") { "${it.key}=%.2f".format(it.value) }))
+            val p = prediction.probabilities[com.heardelock.audio.AudioConfig.LOCK] ?: 0f
             store.update { it.copy(lastPrediction = prediction, lastPredictionWallMs = System.currentTimeMillis()) }
-            post { handle(SmInput.SoundDetected(now, prediction.label, prediction.confidence, prediction.probabilities)) }
+            val startSec = windowStart.toDouble() / com.heardelock.audio.AudioConfig.SAMPLE_RATE
+            val ev = lockDetector.feed(startSec, p) ?: return
+            store.log("LOCK EVENT: p(lock) %.2f, %d window(s) from %.1f s, confirmed at %.1f s of the episode (%.1f ms inference)"
+                .format(ev.peakP, ev.windows, ev.firstWindowStartSec, ev.decisionSec, prediction.latencyMs))
+            post { handle(SmInput.SoundDetected(now, com.heardelock.audio.AudioConfig.LOCK, ev.peakP, prediction.probabilities,
+                "confirmed by %d window(s) with p(lock) ≥ %.2f".format(ev.windows, lockDetector.threshold))) }
         }
         override fun onLevel(energyDb: Double, floorDb: Double) {
             store.update { it.copy(audioLevelDb = energyDb, audioFloorDb = floorDb) }
@@ -118,7 +129,7 @@ class MonitoringEngine(
         detector = when (strategy) {
             SensorStrategy.BAROMETER -> BarometerDoorDetector(settings.baro)
             SensorStrategy.MAGNETOMETER -> MagneticDoorDetector(settings.mag)
-            SensorStrategy.MAGNETIC_FRAME -> com.heardelock.sensors.MagneticFrameDetector(settings.frame)
+            SensorStrategy.MAGNETIC_FRAME -> com.heardelock.sensors.CombinedCrossingDetector(settings.frame)
             SensorStrategy.WIFI_ONLY -> null
         }
 
@@ -132,7 +143,7 @@ class MonitoringEngine(
             mRate.add(e.timestamp)
             val m = Math.sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())
             store.magneticSeries.add((e.timestamp - t0) / 1e9, m)
-            if (detector is MagneticDoorDetector || detector is com.heardelock.sensors.MagneticFrameDetector) onDetectorEvents(detector!!.onSample(e.timestamp, e.values))
+            if (detector is MagneticDoorDetector || detector is com.heardelock.sensors.CombinedCrossingDetector) onDetectorEvents(detector!!.onSample(e.timestamp, e.values))
             store.update { it.copy(magneticUt = m, magneticRateHz = mRate.hz) }
             shadowSafe { shadowTick(e.timestamp, e.values) }
         }
@@ -153,10 +164,29 @@ class MonitoringEngine(
             )
         }
         productionLabel = strategy.label + when (strategy) {
-            SensorStrategy.MAGNETIC_FRAME -> " (dip ≥ %.1f µT)".format(settings.frame.dipThresholdUt)
+            SensorStrategy.MAGNETIC_FRAME -> " (dip ≥ %.1f µT + level change)".format(settings.frame.dipThresholdUt)
             else -> ""
         }
-        store.log("Monitoring armed: ${strategy.label}${if (note.isNotEmpty()) " ($note)" else ""}; model: ${model.text}")
+        store.log("Monitoring armed: ${strategy.label}${if (note.isNotEmpty()) " ($note)" else ""}; model: ${model.text}" +
+            if (model is ModelStatus.Loaded) "; lock event: p(lock) ≥ %.2f in %d consecutive window(s)".format(lockDetector.threshold, lockDetector.consecutive) else "")
+        // The microphone is captured from this already-running microphone foreground service (started from the visible
+        // Start Monitoring tap), so screen-off capture must not be silenced. If Android silences it anyway, the episode
+        // can no longer report "not detected": EventStateMachine turns it into "Verification unavailable".
+        recorder.onSilenceChanged = { silenced, frame ->
+            post {
+                val atS = frame.toDouble() / com.heardelock.audio.AudioConfig.SAMPLE_RATE
+                store.log(if (silenced) "ANDROID SILENCED THE MICROPHONE at %.1f s of the capture (audio is zeros until unsilenced)".format(atS)
+                          else "Android unsilenced the microphone at %.1f s of the capture".format(atS))
+                store.update { it.copy(micSilenced = silenced) }
+                handle(SmInput.MicrophoneSilenced(SystemClock.elapsedRealtime(), silenced))
+            }
+        }
+        recorder.onReadError = { code ->
+            post {
+                stopMic("AudioRecord read error $code")
+                handle(SmInput.MicrophoneFailed(SystemClock.elapsedRealtime(), "AudioRecord read error $code"))
+            }
+        }
         app.wifi.addListener(wifiListener)
         post { handle(SmInput.HomeWifiChanged(SystemClock.elapsedRealtime(), app.wifi.state.value.isHome)) }
         exec.scheduleWithFixedDelay({ handle(SmInput.Tick(SystemClock.elapsedRealtime())) }, 500, 500, TimeUnit.MILLISECONDS)
@@ -244,7 +274,7 @@ class MonitoringEngine(
 
     private fun startMic(reason: String) {
         micStartRequestedMs = SystemClock.elapsedRealtime(); micLatencyRecorded = false
-        audio.reset()
+        audio.reset(); lockDetector.reset(); noModelLogged = false
         shadowSafe {
             if (shadow != null) {
                 val b = ShadowAudioReference.Buffer(); shadowAudio = b
@@ -275,7 +305,7 @@ class MonitoringEngine(
                 shadowSafe { val (x, n, clock) = b.snapshot(); ShadowAudioReference.analyse(x, n, clock)?.let { m.onAudioAnalysed(it) } }
             }
         }
-        store.update { it.copy(micRecording = false, micReason = "Stopped: $reason", classifierRunning = false) }
+        store.update { it.copy(micRecording = false, micReason = "Stopped: $reason", classifierRunning = false, micSilenced = false) }
         store.log("MICROPHONE OFF — $reason")
     }
 

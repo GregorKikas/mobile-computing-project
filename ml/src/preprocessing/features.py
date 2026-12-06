@@ -25,13 +25,12 @@ LOG_EPS = 1e-6
 WINDOW_SAMPLES = SAMPLE_RATE
 N_FRAMES = 1 + (WINDOW_SAMPLES - WIN_LENGTH) // HOP_LENGTH  # 98
 PRE_ONSET_SAMPLES = 3_200
-CLIP_SAMPLES = 3 * SAMPLE_RATE
-# Sound classes = model output order (must equal android AudioConfig.CLASS_LABELS). 2026-12-06: `unlock` removed as a
-# class; unlock melodies and keypad tones are recorded as `other` (hard negatives).
-CLASS_LABELS = ["lock", "door_open", "door_close", "other"]
-# Labels of earlier class sets: such clips are kept unchanged, reported by the validator and excluded from training.
-# They are never relabelled automatically.
-LEGACY_LABELS = {"unlock": "removed 2026-12-06 (unlock melodies and keypad tones are now 'other')"}
+CLIP_SAMPLES = 3 * SAMPLE_RATE          # legacy fixed-length collection clips (2026-12-05/06)
+# Streaming inference (Android AudioEventProcessor and the Python session replay): 1 s windows every 0.5 s.
+STREAM_HOP_SAMPLES = SAMPLE_RATE // 2
+MAX_RECORDING_SECONDS = 180             # one monitoring episode / the longest collection recording
+# Binary model output order (must equal android AudioConfig.CLASS_LABELS): does the window contain the lock melody?
+CLASS_LABELS = ["lock", "not_lock"]
 
 
 def hz_to_mel(hz):

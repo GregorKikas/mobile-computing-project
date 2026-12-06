@@ -568,3 +568,176 @@ tune is listed separately, so 7 accepted lock melodies remain.
   - The test included handling the phone between crossings.
 - Next step: a long everyday shadow run (several hours, with real departures and arrivals noted) to bound F's false
   rate. Only then should a combined trigger be built, as an opt-in strategy and not the default.
+
+## 10. Second shadow test: two trips out of the building (2026-12-06 12:51–13:16)
+
+Export `shadow_20261206_131652.zip`, kept local and not in Git; the log is cumulative, and this section uses only the
+rows after 12:51:45. The production trigger E (door-frame, dip 8.5 µT, direction +1.29 µT) and the shadow detector
+F (3 / 3 / 11 / 0.5 µT) were unchanged.
+
+**Reconciling the notes.** There are 24 notes.
+- 13:16:26 OUT is an **erroneous duplicate** of the IN crossing noted at 13:16:28; the user confirmed this, so the
+  note is ignored.
+- Between the notes "13:06:27 OUT" and "13:08:03 OUT", the sensor and audio evidence show an **IN crossing that was
+  not noted**: keypad tones at 13:06:36, E onset at 13:06:42 confirmed as IN, and a lock melody at 13:06:51. It is
+  counted as a crossing. A second OUT without an IN in between is impossible, and the user had no ordinary-activity
+  period running.
+- Result: **24 crossings at the home door, 12 OUT and 12 IN**, strictly alternating.
+
+**Trips out of the building.** Wi-Fi times come from Android's own Wi-Fi log (`dumpsys wifi`), because the shadow log
+does not record Wi-Fi.
+
+| Trip | Home-door OUT | Wi-Fi lost | Building-door activations | Wi-Fi back (IP) | Home-door IN |
+|---|---|---|---|---|---|
+| 1 | 12:54:06 (F) | 12:55:00 | E 12:54:55, E 12:55:05, F OUT 12:55:15, E 12:56:13 | 12:57:04 | 12:56:51 (E) |
+| 2 | 13:02:15 (F) | 13:03:09 | E 13:03:08, F OUT 13:03:18, E 13:04:15 | 13:05:13 | 13:04:52 (E) |
+
+- Wi-Fi was lost **about 55 s after the home-door crossing**, at the building door. It came back **13 s and 21 s after
+  the home-door IN crossing**, which is 6 s and 15 s after the lock melody. A Wi-Fi-triggered arrival would therefore
+  start the microphone too late to hear the lock. This confirms that inward crossings must be detected by the
+  magnetometer, as production already does.
+- There was **no Wi-Fi drop** during the other 10 OUT/IN pairs, which stayed inside the building.
+- The building-door activations are real crossings of another door, not of the home door.
+  - Their magnetic reference level was 50.6–56.9 µT, against 38.1–40.5 µT at the home door. A level gate could
+    separate the two doors on this data; this has not been tested.
+  - 5 of the 7 happened while home Wi-Fi was disconnected. However, the home-door IN crossings of both trips also
+    happened before Wi-Fi came back, so **Wi-Fi must not be used to suppress triggers**.
+  - Only 2 of them started the real microphone (≈ 18 s each); the others came while it was already on.
+
+**Detection at the home door:**
+
+| Trigger | OUT (12) | IN (12) | All (24) | Direction | False at home (≈ 6.5 min between crossings) | Building-door activations |
+|---|---|---|---|---|---|---|
+| E existing | **0** | **12** | 12/24 | 12/12 | 0 | 5 |
+| F shadow | **10** | 2 | 12/24 | 12/12 (0 UNCERTAIN) | 0 | 2 (OUT) |
+| E ∪ F (hypothetical) | 10 | 12 | **22/24 (92 %)** | 22/22 | 0 | 5 after merging |
+
+- **Both shadow tests together** (44 crossings): E detected 0/22 OUT and 22/22 IN, F 18/22 OUT, and E ∪ F 40/44
+  (91 %), with every decisive direction correct.
+- **At-home time is short.** No ordinary-activity period was marked. Time at home between crossings is estimated at
+  ≈ 6.5 min (from 15 s after each IN to 10 s before the next OUT). Neither detector fired in that time, so this test
+  adds almost nothing to the false-trigger estimate.
+- **Missed OUT crossings:**
+  - The OUT at ≈ 13:06:00 (lock melody 13:06:04) gave F a weak candidate: dip 3.6 µT, step +2.5, rebound 6.0.
+  - The OUT before the 13:15:48 note produced only a dip of ≥ 7.1 µT lasting more than 2.5 s, which was discarded
+    and is now logged as such. The user may have stopped in the doorway.
+- **Margins are tighter than in the first test.** The weakest outward rebounds caught were 11.8, 12.6 and 12.7 µT,
+  just above the 11 µT threshold; the first test's minimum was 13.9. Three outward dips were only 3.3–3.6 µT, close
+  to the 3 µT gate. One non-crossing candidate on the way to the building door reached rebound 9.9 µT with
+  step +5.9 µT.
+- **F's arrivals:** 2/12. Rejected arrivals had steps of −1.6 to −3.0 µT or rebounds of 10.5–10.7 µT. E covers
+  arrivals.
+
+**Lock-melody references** (from captured audio only):
+- **Coverage:** 18 of the 19 crossings whose audio was analysed have an accepted lock melody, against 7 of 15 in the
+  first test.
+- **The one miss (12:56:58):** a 7-note group (1656 + 2000 + 2625 + 3500 + 4188 Hz, confidence 0.95) was rejected
+  only by the 6-note limit. A limit of 8 would accept it; this is noted, not changed.
+- **Leads before the melody:** E 6.5–9.0 s (median 7.0 s, 9 IN crossings). F 3.2–4.2 s on OUT (median 3.45 s, 8
+  crossings) and 1.9 / 3.6 s on IN.
+- **No reference:** OUT crossings C1 and C7 (microphone off).
+- **Logging bug:** the last three crossings (13:14:54–13:16:28) have no reference. `MonitoringEngine.stop()` stops
+  the shadow monitor before the microphone, so the last microphone window is never analysed. This is shadow-only and
+  not yet fixed: the fix is to stop the microphone and analyse its audio before stopping the monitor.
+- **The 2.4 kHz chime:** a short ≈ 2375 Hz tone or melody (with 1.5–1.85 kHz) follows almost every crossing about
+  1–3 s before the lock melody, in both directions. It is probably the lock's door-closed signal, not the unlock
+  melody.
+
+**Conclusion.**
+- E ∪ F again met both criteria on the home door: 92 % detected, 0 false at home.
+- F's departure detection held: 10/12 with the correct direction.
+- Remaining issues:
+  - The margins on shallow outward crossings are thin.
+  - The building door triggers both detectors.
+  - Real at-home negative time is still under one hour in total (0.73 h + ≈ 0.1 h).
+- Still recommended before any production use: a long everyday run with real departures and arrivals.
+
+## 11. Building entrance door (outermost door), 2026-12-06 19:57–20:00
+
+Export `shadow_20261206_200015.zip` (local), rows after 19:57:42. The user crossed the building's outermost door and
+made 5 notes: IN 19:58:06, OUT 19:58:47, IN 19:59:12, OUT 19:59:46, IN 20:00:05. The user's message mentions 3
+crossings; the result below is the same either way.
+
+| | Crossings caught |
+|---|---|
+| E existing | **0** (no activation at all) |
+| F shadow | **0** (8 dips of 4.5–9.8 µT, all longer than 2.5 s and discarded) |
+| E ∪ F | **0** |
+
+- **Comparison with the earlier trips:** during the two trips of §10, E fired at the same door on all 4 crossings and
+  F on the 2 outward ones. The user was walking briskly then (12–16 steps in 10 s). Here the user was slow or
+  stationary (0–4 steps) and the dips lasted longer than 2.5 s.
+- **Not caught consistently:** in total the combined trigger caught 4 of 9 building-door crossings, so this door is
+  not detected reliably.
+- **Why it can't be tuned yet:** shadow mode does not store the raw magnetometer signal, so a longer dip limit cannot
+  be tested offline. A feasibility recording at that door would be needed.
+- **It may not be wanted:** for a home-lock checker, building-door activations are unwanted microphone starts away
+  from home, so not catching them is not necessarily a problem.
+
+## 12. Raw magnetometer recordings of apartment-door crossings (Sensor Logger, 2026-12-06 11:42 pocket, 11:47 hand)
+
+**Data.** `2026-12-06_11-42-28.zip` (pocket, 312 s) and `2026-12-06_11-47-47.zip` (hand, 133 s). Both are kept
+local and not in Git.
+- **Content:** calibrated and uncalibrated magnetometer at 100 Hz, plus an orientation quaternion. There are no
+  annotations and no audio.
+- **Replay:** `SensorLoggerReplayTest` (opt-in) feeds the calibrated magnetometer to the app's own detectors.
+  - E: production settings, 8.5 µT / +1.29 µT.
+  - F: shadow provisional settings, 3 / 3 / 11 / 0.5 µT.
+  - Rate: 20 Hz, the rate the app actually receives (50 ms in the feasibility traces), and 100 Hz for comparison.
+
+**Reference crossings,** read from the signal.
+- **Signal:** |B| switches between ≈ 36–38 µT and ≈ 42–44 µT at every crossing, with a sharp dip.
+  - Upward switches, with dips of 5–10 µT, are OUT, consistent with the shadow tests; downward switches, with dips of
+    12–28 µT, are IN.
+  - Both recordings start and end at the lower level, inside.
+- **Count:** 12 alternating crossings in the pocket recording and 6 in the hand recording.
+- **Independent direction check:** the heading from the orientation sensor before each crossing is about opposite
+  for OUT and IN. In the pocket, OUT faced 216–256° and IN 81–125°, with one IN at 27°; in the hand, OUT 129–144°
+  and IN 298–303°.
+- **The stumble:** the user reported one stumble on an IN crossing. It is the pocket IN at 120.4 s, whose rotation
+  rate was about twice that of every other crossing (95th percentile 278°/s against 87–170°/s, peak 533°/s).
+
+**Results at 20 Hz (as on the phone):**
+
+| Recording | E existing | F shadow | E ∪ F | Directions | Activations outside crossings |
+|---|---|---|---|---|---|
+| Pocket (12) | 6/12 (all 6 IN, 0/6 OUT) | **11/12** (6/6 OUT, 5/6 IN) | **12/12** | all correct | 0 |
+| Hand (6) | 3/6 (3/3 IN, 0/3 OUT) | **5/6** (3/3 OUT, 2/3 IN) | **6/6** | all correct | 0 |
+
+- **The stumble** (pocket IN at 120.4 s) was caught by both: E fired 0.5 s before the dip minimum with direction IN,
+  and F decided IN at +3.7 s with rebound 18.6 µT.
+- **Timing:** E fires 0.2–0.6 s before the dip minimum, on IN only. F decides 3.3–4.2 s after the dip minimum.
+- **F's misses were both IN** (covered by E). The pocket IN at 71.4 s had a step of only −2.85 µT; the hand IN at
+  117.3 s had a double dip, with step −13.0 µT and rebound 10.6 µT.
+- **Margins in the hand are thin.** The 3 hand OUT crossings were caught with rebounds of only 11.2, 11.2 and
+  11.9 µT, against the 11 µT threshold. At 100 Hz one fell to 10.9 µT and was rejected. Pocket OUT rebounds were
+  12.4–15.0 µT.
+- **No false-trigger information:** neither recording contains non-crossing candidates, since the user only turned
+  around between crossings.
+
+**Conclusion.**
+- With the phone in the hand and in the pocket, including one stumble, the combined trigger caught all 18 crossings
+  with correct directions. E alone again missed every OUT.
+- F's rebound threshold of 11 µT is borderline for hand-held outward crossings. Lowering it would approach the
+  strongest non-crossing candidates seen so far (9.5 µT at home, 9.9 µT in the corridor, §8–10).
+- Any change to the threshold needs a long everyday recording with raw data to measure its false-trigger cost.
+
+## 13. Decision (2026-12-06): combined detector accepted for the apartment door
+
+The user accepted the combined magnetometer detector for the apartment-door prototype, with both algorithms
+unchanged:
+- **Dip detector:** `MagneticFrameDetector`, calibrated 8.5 µT / +1.29 µT.
+- **Level-change detector:** `MagneticStepCrossingDetector`, frozen at 3 / 3 / 11 / 0.5 µT.
+
+It is the production detector `CombinedCrossingDetector` (strategy *Magnetometer door-frame crossing (dip + level
+change)*). The merge rule is the evaluated "combined trigger" of §8–12:
+- the dip detector's events pass through;
+- the level-change detector adds a crossing only when the dip detector did not confirm it with a clear direction.
+
+**Validation of the production class:** the raw Sensor Logger replay at 20 Hz gave 18/18 crossings, all directions
+correct, no duplicate microphone starts (§12, `SensorLoggerReplayTest`).
+
+**Not established:** the false-trigger rate during ordinary daily activity. Only 0.73 h plus about 0.1 h of marked
+ordinary activity exists. A false crossing only starts the microphone; it cannot create a lock event. No Wi-Fi
+filtering was added. No further sensor experiments are planned unless an integration test shows a functional
+problem.

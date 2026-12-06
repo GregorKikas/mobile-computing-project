@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-12-05 · branch `feature/android-app` · the automatic feasibility experiment, door-frame trigger and inward-crossing lock monitoring are committed locally after `489eedc` (not pushed)
+Last updated: 2026-12-06 · branch `feature/android-app` · binary lock / not_lock ML, combined crossing detector, 180 s collection, the Experiments screen and the screen-off microphone fix (Collect foreground service + silencing detection) are **uncommitted** on top of `5ee0370` (nothing pushed)
 
 Legend:
 - ✅ done and verified
@@ -20,49 +20,92 @@ Legend:
 | Armed ≠ recording ≠ classifier shown separately (UI and notification) | ✅ | Home showed ARMED / mic off; the notification switched to "Microphone RECORDING — Reason: …" |
 | Microphone started **from the background** by the armed FGS | ✅ | `dumpsys audio`: `pack:com.heardelock … silenced:false` after a notification action with the app in the background |
 | Screen-off operation (Doze) | ✅ | sensors stayed registered at 50 ms; recording continued; 3-min timeout fired on time |
+| **Microphone with the phone locked / screen off** (see "Microphone capture architecture" below): Collect records inside `CollectRecordingService` (microphone FGS started from the visible Record tap, before the countdown); monitoring keeps capturing only from its armed `MonitoringService`; Android silencing is detected (`isClientSilenced` callback + exact-zero scan) and reported | ✅ code + tests · ✅ installed on the Pixel 7a 2026-12-06 23:16:48 (update; data verified) · 🟡 screen-off recording not yet tested physically (user) | `MicrophoneArchitectureTest` 4, `CollectControllerTest` 7, `CaptureIntegrityTest` 5, `EventStateMachineTest` +6. Incident 2026-12-06 22:22–22:37: 10 of 14 Collect recordings contain 2.8–177 s of Android-inserted exact zeros (screen off, no FGS); the zero-run rule flags exactly those 10 and none of the 4 screen-on recordings |
 | 3-minute hard microphone timeout | ✅ | rec 19:12:38 → stop 19:15:38 (physical test) |
 | Event history persisted (Room) | ✅ | `ARRIVAL_NOT_VERIFIED` row read back from the phone's DB |
-| Home, Door sensor, Collect, History, Debug, Settings screens | 🟡 | All compile and Home was verified on device; the other screens were not driven on the phone (keyguard locked) |
+| Home, Door sensor, Collect, **Experiments**, History, Debug, Settings screens | 🟡 | All compile; Home, Collect and Experiments verified on the phone (Experiments shows the real evaluation and the Pixel benchmark) |
 | **Automatic door-sensor experiment** (no markers; vibration-cued timed stages; ExperimentService microphone FGS + wake lock; pressure, magnetometer, accelerometer, steps, Wi-Fi + calibration audio in private storage) | ✅ | Run twice at the real door by the user (sessions 21:11 and 22:27), exported with audio and analysed on the phone and offline |
 | Audio↔sensor synchronisation (AudioRecord.getTimestamp BOOTTIME, least-squares fit, fallback flagged) | ✅/🟡 | Fit unit-tested; on-device sync quality is shown in the report |
 | Acoustic reference detector (energy, flux, tonality, duration, timing; confidences; UNKNOWN; cue masking) | ✅/🟡 | Synthetic experiment: 5/5 open, close and lock recovered within 60 ms; real-door accuracy unknown |
 | Automatic analysis: per-cycle table, A–E comparison (default and fitted thresholds), recall, false/h, latency, variability, direction accuracy, uncertain cycles, recommendation + Apply | ✅ | `AutoFeasibilityTest` (6 tests); `RealSessionReplayTest` reproduces the on-phone reports of both real sessions |
 | Privacy: consent, recording banner + notification, delete audio/session, export with or without audio, git-ignored pull folder, separate from the CNN dataset | ✅ | |
 | Magnetometer + motion gate in live monitoring (configuration D) | 🟡 | Implemented; enabled only if recommended |
-| **Magnetometer door-frame crossing detector** (`MagneticFrameDetector`, configuration E, strategy MAGNETIC_FRAME; direction OUT / IN / UNCERTAIN with a ±1 µT dead band) | 🟡 | Session 1: 4/4, 0 false. **Session 2: 4/6 with the applied 8.5 µT (all 3 IN, only 1 of 3 OUT), 1 false; the app says NOT RELIABLE.** Inward crossings are reliable (5/5, 15.8–21.7 µT dips). Outward dips (4.8–10.4 µT) overlap ordinary walking (up to 9.5 µT). Not yet tested live. See SENSOR_EVALUATION.md §5 |
+| **Production crossing detector = dip detector ∪ level-change detector** (`CombinedCrossingDetector`, strategy MAGNETIC_FRAME, thresholds frozen: dip 8.5 µT / +1.29 µT and 3 / 3 / 11 / 0.5 µT; no Wi-Fi filtering) | ✅ accepted 2026-12-06 | Raw Sensor Logger replay through the production class at 20 Hz: 18/18 crossings, all directions correct, no duplicates (pocket 12/12, hand 6/6); shadow tests 40/44. **False triggers during ordinary daily activity not fully established** |
 | **Inward crossing starts the microphone and listens for the lock sound** (no Wi-Fi or manual step needed; unlock sound not required; uncertain direction → departure, never IN) | ✅/🟡 | `DoorTriggerPipelineTest` (detector → mapper → state machine, OUT/IN/UNCERTAIN, no Wi-Fi input) + `EventStateMachineTest`; real sessions: mic on 6.1–6.7 s before the auto-lock on all 5 inward crossings (replay). Not yet tested live |
 | Narrowband tone detector for pocket audio (`ToneDetector`: lock melody, keypad) | ✅ | Real audio: all 6 lock melodies found (2.6 + 3.5 kHz signature); keypad only on arrivals |
 | Real feasibility experiment 1 (pocket, 5 cycles) | ✅ analysed | Barometer rejected; magnetometer door-frame crossing recommended (SENSOR_EVALUATION.md §5) |
-| **Shadow mode (opt-in, experimental)**: F runs next to the production trigger and only logs: existing vs shadow vs hypothetical combined activations, candidates with direction, dip, rebound, step, score and whether the existing detector fired; ordinary-activity periods; lock-melody references only from audio the production microphone captured (in memory; 2.6 + 3.5 kHz signature); local CSV log, report and ZIP export; orange banner, notification text and a Stop action; shadow-only thresholds (default 3 / 3 / 11 / 0.5 µT) | 🟡 **uncommitted**, installed on the Pixel 7a (off by default) | `ShadowModeTest` (10) + opt-in `ShadowReplayTest` / `ShadowLogReportTest`; production outputs identical with and without shadow. **One-hour shadow test done (2026-12-06):** 20 noted crossings, E 10/20 (0/10 OUT), F 13/20 (8/10 OUT, 0 false in 0.73 h ordinary), E ∪ F 18/20, 2 false (E's) (SENSOR_EVALUATION.md §9). Report/logging fixes after the test (stricter lock-melody rule, discarded dips, partial audio, note attribution, tone-group diagnostics) are built but **not yet installed** (phone not connected). **Long everyday shadow run pending** ⏳ |
-| **Experimental step-crossing detector F** (dip + persistent level change, mic at decision time; `MagneticStepCrossingDetector`, `CrossingEvaluation`) | 🟡 experimental, **uncommitted** | Offline only; not selectable, not used by monitoring, phone settings unchanged. Calibration→validation: E ∪ F met the criteria on the independent session in both folds (5/6, 1 false; 4/4, 1 false); F rescued a 7.4 µT outward crossing; outward lead 3.0–3.7 s from realistic confirmation. Only 5.9 min of negatives in total (SENSOR_EVALUATION.md §7) |
+| **Shadow mode (opt-in, experimental)**: F runs next to the production trigger and only logs: existing vs shadow vs hypothetical combined activations, candidates with direction, dip, rebound, step, score and whether the existing detector fired; ordinary-activity periods; lock-melody references only from audio the production microphone captured (in memory; 2.6 + 3.5 kHz signature); local CSV log, report and ZIP export; orange banner, notification text and a Stop action; shadow-only thresholds (default 3 / 3 / 11 / 0.5 µT) | 🟡 **uncommitted**, installed on the Pixel 7a (off by default) | `ShadowModeTest` (10) + opt-in `ShadowReplayTest` / `ShadowLogReportTest`; production outputs identical with and without shadow. **One-hour shadow test done (2026-12-06):** 20 noted crossings, E 10/20 (0/10 OUT), F 13/20 (8/10 OUT, 0 false in 0.73 h ordinary), E ∪ F 18/20, 2 false (E's) (SENSOR_EVALUATION.md §9). Report/logging fixes after the test (stricter lock-melody rule, discarded dips, partial audio, note attribution, tone-group diagnostics) are built but **not yet installed** (phone not connected). **Second shadow test (2026-12-06 12:51, two trips out of the building):** 24 home-door crossings (12 OUT / 12 IN after reconciling the notes); E 0/12 OUT, 12/12 IN; F 10/12 OUT; E ∪ F 22/24; 0 false at home (≈ 6.5 min only); 7 building-door activations; Wi-Fi came back 13–21 s after the IN crossing (SENSOR_EVALUATION.md §10). Known shadow-logging bug: the last microphone window is not analysed when monitoring stops (not fixed). **Long everyday shadow run pending** ⏳ |
+| Level-change detector F (`MagneticStepCrossingDetector`) | ✅ part of production | Frozen parameters `CombinedCrossingDetector.FROZEN_STEP_PARAMS` |
 | Real feasibility experiment 2 (pocket, protocol v3, 6 cycles) | ✅ analysed | Barometer rejected again; door-frame crossing misses weak outward dips → **NOT RELIABLE** for departures with a dip-only rule; the level step is the next candidate feature (SENSOR_EVALUATION.md §5) |
 | Session import (ZIP) and analysis options (exclude interior, alternating) | ✅ | Used on the phone: session 1 restored and applied before experiment 2 |
 | Legacy manual-marker traces / magnetometer segment calibration | — | Still readable; removed from the UI |
 | Barometer rule-based detector (onset → mic, confirm, closing, closed, hysteresis) | 🟡 | Unit-tested on synthetic signals; thresholds are placeholders until calibrated ⏳ |
 | Home Wi-Fi context (no scans, UNKNOWN_SSID handling, RSSI, timestamps) | 🟡 | Implemented; departure/arrival via real Wi-Fi changes not tested |
 | Step detector (supporting context only) | ✅/🟡 | Registered on the phone; "stationary" displayed; not used as a trigger |
-| **Four sound classes** `lock, door_open, door_close, other` (`unlock` removed 2026-12-06: unlock melodies and keypad tones are `other`; legacy `unlock` clips kept unchanged, listed as legacy, excluded from training, never auto-relabelled; models with another class order refused in the app and by `export_android.py`; state machine ignores unlock) | 🟡 **uncommitted**, separate from shadow mode | `SoundClassesTest` (Kotlin ↔ Python class order, legacy counts, model refusal), `EventStateMachineTest`, pytest (legacy clips, 4 outputs, export refusal). Test fixture regenerated with 4 outputs; on-device `ModelInferenceTest` 2/2 (2026-12-06). Installed as an update: the Collect screen shows the 4 classes (targets 10/10/10/30) and the `other` hint; the 9 existing `other` clips have the same checksums; production trigger (door-frame 8.5 µT / +1.29 µT) and shadow settings (off, 3/3/11/0.5) unchanged. No `unlock` clips existed, so no migration was needed |
-| Data collection (3 s / 16 kHz / mono / PCM16 WAV, labels, door, position, session, sensor metadata, counters, playback, delete, ZIP + JSON/CSV export) | 🟡 | WAV writer unit-tested (exact 48,000 samples, header verified); the recorder source was verified at 16 kHz mono on device; **a clip has not been recorded through the UI on the phone** ⏳ |
-| Audio pipeline (onset gate, 1 s log-mel, classification per onset; no audio stored while monitoring) | ✅ | Kotlin/Python parity 9.5e-7; onset parity exact; processor unit test |
-| LiteRT inference (int8 quantise/dequantise) | ✅ | `ModelInferenceTest` on the Pixel 7a: matches Python within ±0.01; 1.73 ms median |
+| ~~Four sound classes~~ → **binary `lock` / `not_lock`** (2026-12-06): non-destructive mapping lock→lock, door_open/door_close/other/unlock→not_lock; negative subtypes are metadata only; models with another class order refused in the app and both exports | ✅ | `SoundClassesTest` (Kotlin ↔ Python classes, mapping, window grid), `DatasetModelTest`, pytest binary-mapping tests |
+| **Run `bin2`** (2026-12-07; test = whole occasion 23:22–23:54, never used for selection, threshold or calibration) | ✅ trained and evaluated · EXPERIMENTAL only | CV: linear 0.827, small CNN 0.948, **four-block CNN 1.000** (selected, 17 epochs); rule p(lock) ≥ 0.80, K = 1.
+
+Held-out, FP32 = INT8: precision 1.000, recall 0.591, macro-F1 0.869, CM [[13, 9], [0, 1150]]; sessions 11/15 (pocket 5/9), 0/21 false.
+
+Versus `bin1` on the same inputs: `bin1` has 25 false-positive windows (0.359 precision) and 9 false events; `bin2` has 0. Long audio: `bin2` 9/12 vs `bin1` 11/12, both with 0 false events.
+
+INT8 108,944 B (−72.3 %). Exported to the git-ignored experiment assets (previous `bin1` assets saved in `data/experiment_assets_bin1_snapshot_20261207_002728/`); no monitoring model; Pixel latency not measured (nothing installed) |
+| **Dataset audit for the next run** (`heardelock_dataset_20261206_235403`, exported 23:54, 121 recordings: 85 earlier + 36 new from 23:22–23:54, recorded with the screen-off fix) | ✅ audited 2026-12-07 · not trained | All 121 WAVs valid (16 kHz mono 16-bit, no clipping); the 36 new recordings are continuous (only ~52 ms start-up zeros), pocket included. Sidecars (originals unchanged):
+- `exclusions_20261206_235403.json`: 1 lock clip without a melody + the 10 Android-silenced 22:22–22:37 recordings.
+- `exclusions_review_20261206_235403.json`: the 23:41:04 lock clip, whose interval ends 0.52 s after the last tone (pending review).
+- `annotations_quality_20261206_235403.json`: exact-zero tails of 17 older pocket clips → ambiguous windows.
+
+Eligible: 109 recordings (27 lock: 14 hand / 13 pocket; 82 not_lock), 859 s, 5 occasions; 32 lock / 1475 not_lock / 87 ambiguous windows; every eligible lock clip has an interval (13 of 15 new match the tone detector exactly). Still no unlock-melody negatives; 11.5 min of negative audio. `ml/dataset/raw/reports/dataset_20261206_235403/` (git-ignored) |
+| **Real dataset** (`heardelock_dataset_20261206_200728`: 72 recordings → 11 verified lock + 59 not_lock after 2 exclusions; 3 occasions, 1 door, all 3 s) | ✅ validated · 🟡 small | MODEL_EVALUATION.md §1; tone audit: only 2 keypad and no unlock-melody negatives |
+| Data collection: `lock` / `not_lock` + negative subtype, Start/Stop recording 1–180 s **in a microphone foreground service (screen off / locked allowed; notification Stop action; recordings Android silenced cannot be saved)**, review step (waveform, spectrogram, proposed melody interval to confirm/adjust), later annotation of existing lock clips (annotations.json, metadata never rewritten), counts/durations/subtype distribution, delete with confirmation, ZIP with annotations | 🟡 | Used by the user 2026-12-06 22:22–22:37 with the previous build: 10 of 14 recordings have artificial silence (kept unchanged on the phone, not excluded yet, user decision ⏳); FGS build installed 23:16:48; `DatasetModelTest` (rules, mapping, stats, JSON) |
+| Audio pipeline: every 1 s window on the 0.5 s grid of the microphone episode → log-mel → LiteRT → `LockEventDetector` (p(lock) ≥ T in K windows, merged, 5 s refractory); no audio stored while monitoring | ✅ (logic) / 🟡 (live) | Window grid + event rule parity with Python (`LockEventDetectorTest`, 42 shared cases); `AudioPipelineTest`; not yet run live with a monitoring model (none installed) |
+| LiteRT inference (int8 / fp32, 2 outputs) | ✅ | `ModelInferenceTest` on the Pixel 7a (2-output fixture); experiment models: on-device p(lock) = Python to 4 decimals |
 | MODEL NOT AVAILABLE behaviour | ✅ | Shown on device; `classify()` returns null; nothing simulated |
-| Event state machine (departure/arrival, both ending on the lock sound; 10 s lock window, 3-min timeout, not-verified states) | ✅ | 22 unit tests + 4 pipeline tests |
-| Alerts ("Door closed — no lock sound detected") | 🟡 | Notification code done; not triggered physically (needs a model + a real door) |
-| On-device 1000-run benchmark button | 🟡 | Implemented; enabled once a model is installed |
+| Event state machine (binary): lock event ends the episode; door close never stops the mic; results Lock sound detected / Lock sound not detected within the observation period / Arrival — no lock sound heard / Verification unavailable; late crossing confirmation restores the 3-min window | ✅ | `EventStateMachineTest` 30 (incl. Android silencing → *Verification unavailable*, never *not detected*) + `DoorTriggerPipelineTest` 4 |
+| Alerts ("Lock sound not detected within the observation period", high priority) | 🟡 | Notification code done; not triggered physically (needs a monitoring model + a real door) |
+| On-device benchmark: Debug 1000-run (monitoring model) and **Experiments → FP32 vs INT8** (identical held-out windows, warm-up 20, 300 runs, preprocessing / inference / total) | ✅ | Pixel 7a 2026-12-06 21:57: INT8 inference 1.77 ms vs FP32 3.09 ms median (MODEL_EVALUATION.md §5) |
+
+## Microphone capture architecture (screen off / phone locked)
+
+Android 9+ silences (zero-fills) microphone capture by an app that is not in the foreground and has no microphone
+foreground service (FGS). Android 14+ also requires the microphone FGS to be **started while the app is visible**. A
+background-started service cannot get microphone access. HearDeLock therefore uses two different patterns:
+
+| | Collect recording | Armed monitoring |
+|---|---|---|
+| Service | `CollectRecordingService` (type `microphone`) | `MonitoringService` (type `microphone\|location`) |
+| Started by | the visible **Record** tap, before the countdown | the visible **Start Monitoring** tap |
+| Lifetime | one recording: until Stop (app or notification), cancel or 180 s; then it stops itself | hours: until **Stop monitoring** (app or notification); `START_NOT_STICKY`, no boot receiver, so never re-armed from the background |
+| Microphone | on for the whole Start-to-Stop period (one `AudioRecord`, opened once) | **off while armed**; `AudioRecord` is opened inside the running service only when `EventStateMachine` asks for it (door crossing or manual arrival), and closed after the lock event or the 3-minute timeout. The service stays armed afterwards |
+| Wake lock | partial, 180 s + 30 s | partial, 12 h (sensor delivery with the screen off; existing behaviour, unchanged) |
+| Audio stored | yes (the user's recording, after review) | never |
+| If Android silences the capture anyway | review shows "Android SILENCED the microphone for X s"; Save is disabled | logged ("ANDROID SILENCED THE MICROPHONE"), Home shows it, and the episode can only end as *Lock sound detected* (lock heard in real audio) or *Verification unavailable*, never as *not detected* |
+
+Silencing is detected two ways:
+- **Android's report:** `AudioRecord.registerAudioRecordingCallback` with `AudioRecordingConfiguration.isClientSilenced()`
+  (`AudioRecorder`, `SilenceTracker`).
+- **The audio itself:** a scan for runs of exact-zero samples of 100 ms or more (`DigitalSilence`). The microphone's
+  ~52 ms of start-up zeros is allowed.
+
+Physical verification evidence:
+- **Monitoring:** earlier, `dumpsys audio` showed the armed service capturing with the app in the background,
+  `silenced:false`.
+- **Collect:** the screen-off fix must still be checked on the phone after installing the new build.
 
 ## Machine learning
 
 | Item | Status | Note |
 |---|---|---|
 | Python 3.12 venv, pinned requirements | ✅ | TF 2.20.0, NumPy 2.2.6, scikit-learn 1.9.1 |
-| Dataset validator | ✅ | pytest covers bad/short/stereo/corrupt/missing files |
-| Grouped splits, class weights, augmentation, checkpointing, curves | ✅ | smoke-run |
-| CNN (4 blocks, 98,517 params) | ✅ | |
-| Evaluation (P/R/F1, macro-F1, confusion, FP analysis, FA/h with honesty guard) | ✅ | smoke-run |
-| fp32 / dynamic / int8 quantisation + comparison | ✅ | smoke-run (int8 3.6× smaller) |
-| Export to app assets (refuses synthetic) | ✅ | refusal verified |
-| **Model trained on real recordings** | ⏳ | **No real clips yet** |
-| **Real model integrated in the APK** | ⏳ | Depends on the above |
+| Binary labels, annotations, exclusions (non-destructive) | ✅ | `dataset/labels.py`; pytest |
+| Automatic melody proposals (`annotate_lock`, reviewed) | ✅ | 11/11 lock recordings; 3 door_close ambiguous regions |
+| Window grid + labels (lock / not_lock / ambiguous, no padding, capped negatives) | ✅ | `training/windows.py`; pytest |
+| Model selection: 3 candidates, recording-grouped 5-fold CV, epochs by CV, decision rule by session replay | ✅ | run `bin1`: selected 4-block CNN (CV macro-F1 1.000; linear 0.710, small CNN 0.944) |
+| Held-out evaluation (window + complete session, by subtype/position) | ✅ | 3/3 lock, 0/7 false; tiny test set |
+| Long-audio replay (evaluation only) | ✅ | 804 s feasibility audio: 11/12 melodies, 0 false events |
+| FP32 vs INT8 (full-integer PTQ, identical inputs) | ✅ | −72.3 % size, no measurable accuracy loss, Pixel inference −42.6 % |
+| Experiment export (Experiments screen only) | ✅ | `android/app/experiment-assets/` (git-ignored) |
+| **Monitoring model installed** | ❌ by design | Dataset too small to approve; monitoring shows MODEL NOT AVAILABLE |
 
 ## Incident (2026-12-05 21:49)
 A connected-test run uninstalled the app at the end, which **deleted the on-phone calibration session, settings and
@@ -72,9 +115,14 @@ CLAUDE.md has a device-data-safety section, and the app can import exported sess
 
 ## Required user actions (in order)
 
-1. ~~Door sensor experiment~~ done twice. Next: decide on the outward-crossing trigger (level-step feature, see
-   SENSOR_EVALUATION.md §5), then a longer everyday recording to measure false triggers per hour, then live departures
-   and arrivals while monitoring.
-2. **Collect tab**: record the demo targets (lock 10, door_open 10, door_close 10, other 30 incl. ≥ 10 unlock-melody /
-   keypad clips) in hand and pocket over ≥3 sessions, then *Export ZIP*.
-3. Plug in the phone and tell Claude; it will pull the data, validate, train, quantise, export and rebuild the APK.
+0. ~~Install the new build~~ done 2026-12-06 23:16:48. Backup first: `data/phone_backup_20261206_231555/`, 97 files and
+   checksums. After install: first-install time unchanged, all 97 files identical, 85 recordings listed, monitoring
+   DISARMED, MODEL NOT AVAILABLE. Next: the user's screen-off Collect test, then decide about the 10 Collect recordings from
+   22:22–22:37 that contain artificial silence (keep, delete in the app, or exclude non-destructively via an exclusion
+   file). Re-record them; pocket recordings may now be made with the screen off.
+1. **Collect tab** (new build): ≥ 30 `lock` recordings (hand + pocket, ≥ 3 occasions; confirm the melody interval),
+   ≥ 10 keypad and ≥ 10 unlock-melody `not_lock` recordings, several 60–180 s ordinary-activity `not_lock`
+   recordings and a few complete departure recordings (MODEL_EVALUATION.md §7). Then *Export*.
+2. Claude re-runs annotation review, training, evaluation, INT8 and the Pixel benchmark.
+3. Only after reviewing those results: approve a monitoring model (`export_android.py --approve-production`).
+4. Live departures/arrivals while monitoring, and a long everyday run for the doorway detector's false-trigger rate.

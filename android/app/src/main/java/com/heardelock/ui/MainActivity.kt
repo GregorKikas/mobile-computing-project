@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val tabs = listOf("Home", "Door sensor", "Collect", "History", "Debug", "Settings")
+private val tabs = listOf("Home", "Door sensor", "Collect", "Experiments", "History", "Debug", "Settings")
 
 @Composable
 fun AppRoot() {
@@ -48,9 +48,10 @@ fun AppRoot() {
                     0 -> HomeScreen(onOpenTab = { tab = it })
                     1 -> DoorSensorScreen()
                     2 -> DataCollectionScreen()
-                    3 -> HistoryScreen()
-                    4 -> DebugScreen()
-                    5 -> SettingsScreen()
+                    3 -> ExperimentsScreen()
+                    4 -> HistoryScreen()
+                    5 -> DebugScreen()
+                    6 -> SettingsScreen()
                 }
             }
         }

@@ -3,7 +3,7 @@
 | # | Milestone | Status |
 |---|---|---|
 | P1 | Branch `feature/android-app`, JDK 21, Gradle project in `android/`, first APK | ✅ 2026-12-05 |
-| P2 | Four-class audio collection tool (3 s, 16 kHz, mono WAV + metadata + ZIP; `unlock` removed 2026-12-06) | ✅ built · ⏳ real recordings |
+| P2 | Binary lock / not_lock audio collection (1–180 s, 16 kHz mono WAV, melody annotation, negative sources, ZIP) | ✅ built · ⏳ real recordings |
 | P3 | Barometer feasibility screen + analysis + magnetometer fallback calibration | ✅ built · ⏳ door experiment |
 | P4 | Foreground service, context engine, event state machine, history, debug | ✅ (verified on the Pixel 7a) |
 | P5 | Python ML pipeline (validation, grouped training, evaluation, int8, export) | ✅ (smoke-run) |
@@ -16,7 +16,7 @@
    - Door-sensor guided experiment (8 min), then *Apply recommended configuration*.
    - Optional: magnetometer segments.
 2. **Morning (user, ~45–60 min):**
-   - Record the demo dataset: 10 lock, 10 door_open, 10 door_close and 30 other (incl. ≥ 10 unlock-melody / keypad clips), in hand and pocket,
+   - Record the demo dataset: ≥ 30 lock and ≥ 60 not_lock recordings (incl. ≥ 10 keypad and ≥ 10 unlock-melody clips; see MODEL_EVALUATION.md §7), in hand and pocket,
      over ≥3 sessions.
    - Export the ZIP.
 3. **Midday (Claude, ~1 h):**

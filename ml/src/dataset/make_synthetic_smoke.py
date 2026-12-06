@@ -1,8 +1,11 @@
-"""Creates a SYNTHETIC smoke-test dataset in the Android export format, ONLY to check that the
-pipeline runs end to end. Every metadata row carries "synthetic": true; train.py propagates the flag,
-evaluation reports are stamped as smoke tests and export_android.py refuses to ship such models.
+"""Creates a SYNTHETIC smoke-test dataset in the Android export format, ONLY to check that the pipeline runs end to
+end. Every metadata row carries "synthetic": true; train.py flags the run, evaluation reports are stamped as smoke
+tests and both export scripts refuse such models.
 
-Usage: python -m src.dataset.make_synthetic_smoke --out dataset/synthetic_smoke
+Binary labels as written by the current app: ``lock`` (with a melody interval, annotation_source "synthetic") and
+``not_lock`` with a negative subtype; negatives have varied durations (3-20 s), positives are 3 s, so a model can
+only succeed by recognising the melody, not the duration.
+Usage: python -m src.dataset.make_synthetic_smoke --out dataset/synthetic_smoke [--n 12]
 """
 import argparse
 import json
@@ -11,51 +14,58 @@ from pathlib import Path
 import numpy as np
 
 from src.preprocessing.audio_io import write_wav
-from src.preprocessing.features import CLASS_LABELS, CLIP_SAMPLES, SAMPLE_RATE
+from src.preprocessing.features import SAMPLE_RATE
+
+SUBTYPES = ["keypad", "unlock_melody", "door_open", "door_close", "background"]
 
 
-def clip(label: str, rng: np.random.Generator) -> np.ndarray:
-    t = np.arange(CLIP_SAMPLES) / SAMPLE_RATE
-    x = 0.005 * rng.standard_normal(CLIP_SAMPLES)
-    s = rng.uniform(0.5, 1.5)
+def clip(label: str, sub: str | None, seconds: float, rng: np.random.Generator):
+    n = int(seconds * SAMPLE_RATE)
+    t = np.arange(n) / SAMPLE_RATE
+    x = 0.005 * rng.standard_normal(n)
+    s = rng.uniform(0.5, max(0.6, seconds - 1.5))
     def tone(f, start, dur, amp=0.2):
         m = (t >= start) & (t < start + dur)
         x[m] += amp * np.sin(2 * np.pi * f * t[m]) * np.hanning(m.sum())
+    melody = None
     if label == "lock":
-        for k, f in enumerate([1047, 1319, 1568, 2093]): tone(f * rng.uniform(0.98, 1.02), s + 0.12 * k, 0.11)
-    elif label == "door_open":
+        for k, f in enumerate([2093, 2637, 3520, 4186]): tone(f * rng.uniform(0.99, 1.01), s + 0.12 * k, 0.11)
+        melody = (round(s, 3), round(s + 0.47, 3))
+    elif sub == "unlock_melody":
+        for k, f in enumerate([4186, 3520, 2637, 2093]): tone(f, s + 0.12 * k, 0.11)
+    elif sub == "keypad":
+        f = rng.uniform(1450, 1700)
+        for k in range(4): tone(f, s + 0.3 * k, 0.08)
+    elif sub == "door_open":
         m = (t >= s) & (t < s + 0.6); x[m] += 0.05 * rng.standard_normal(m.sum()) * np.linspace(0, 1, m.sum())
-        tone(180, s, 0.5, 0.1)
-    elif label == "door_close":
-        k = int(s * SAMPLE_RATE); n = 1600
-        x[k:k + n] += 0.3 * np.exp(-np.arange(n) / 250) * rng.standard_normal(n)
+    elif sub == "door_close":
+        k = int(s * SAMPLE_RATE); m = 1600
+        x[k:k + m] += 0.3 * np.exp(-np.arange(m) / 250) * rng.standard_normal(m)
     else:
-        kind = rng.integers(3)
-        if kind == 0:    # unlock-like melody (descending): a hard negative, not a class
-            for k, f in enumerate([2093, 1568, 1319, 1047]): tone(f * rng.uniform(0.98, 1.02), s + 0.12 * k, 0.11)
-        elif kind == 1:  # keypad-like repeated tone
-            f = rng.uniform(1400, 1700)
-            for k in range(4): tone(f, s + 0.3 * k, 0.08)
-        else:
-            tone(rng.uniform(300, 3000), s, rng.uniform(0.1, 0.8), rng.uniform(0.02, 0.2))
-    return x
+        tone(rng.uniform(300, 1200), s, rng.uniform(0.1, 0.8), rng.uniform(0.02, 0.2))
+    return x, melody
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", default="dataset/synthetic_smoke"); ap.add_argument("--n", type=int, default=12)
     a = ap.parse_args()
     out = Path(a.out); rng = np.random.default_rng(0); meta = []
-    for label in CLASS_LABELS:
-        for i in range(a.n * (2 if label == "other" else 1)):
-            sess = f"synthetic_s{i % 4}"
-            rel = f"clips/{label}/{label}_synthetic_{i:03d}.wav"
-            (out / rel).parent.mkdir(parents=True, exist_ok=True)
-            write_wav(out / rel, clip(label, rng))
-            meta.append({"id": f"{label}{i:03d}", "filename": rel, "label": label, "timestamp_ms": 0, "door_id": "synthetic",
-                         "phone_position": "none", "session_id": sess, "sample_rate": SAMPLE_RATE, "num_samples": CLIP_SAMPLES,
-                         "synthetic": True, "sensors": {}})
+    plan = [("lock", None, 3.0)] * a.n + [("not_lock", SUBTYPES[i % len(SUBTYPES)], float(rng.choice([3, 8, 20]))) for i in range(2 * a.n)]
+    for i, (label, sub, sec) in enumerate(plan):
+        x, melody = clip(label, sub, sec, rng)
+        rel = f"clips/{label}/{label}_synthetic_{i:03d}.wav"
+        (out / rel).parent.mkdir(parents=True, exist_ok=True)
+        write_wav(out / rel, x)
+        row = {"id": f"syn{i:03d}", "filename": rel, "label": label, "timestamp_ms": 1_000_000 * i, "door_id": "synthetic",
+               "phone_position": ["hand", "pocket"][i % 2], "session_id": f"synthetic_s{i % 4}", "sample_rate": SAMPLE_RATE,
+               "num_samples": len(x), "synthetic": True, "sensors": {}}
+        if sub:
+            row["negative_subtype"] = sub
+        if melody:
+            row.update({"melody_start_s": melody[0], "melody_end_s": melody[1], "annotation_source": "synthetic"})
+        meta.append(row)
     (out / "metadata.json").write_text(json.dumps(meta, indent=1))
-    print(f"wrote {len(meta)} synthetic clips to {out}")
+    print(f"wrote {len(meta)} synthetic recordings to {out}")
 
 
 if __name__ == "__main__":

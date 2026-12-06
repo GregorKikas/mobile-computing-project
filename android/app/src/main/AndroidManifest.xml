@@ -55,6 +55,12 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- Collect: one user-started recording; started from the visible Record button so screen-off capture is not silenced -->
+        <service
+            android:name=".service.CollectRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="com.heardelock.files"

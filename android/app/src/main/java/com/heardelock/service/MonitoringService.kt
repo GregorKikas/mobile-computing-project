@@ -65,7 +65,7 @@ class MonitoringService : Service() {
     private fun onEvent(e: LoggedEvent) {
         val nm = getSystemService(NotificationManager::class.java)
         val important = e.type.alert || e.type == LoggedEventType.DEPARTURE_NOT_VERIFIED || e.type == LoggedEventType.ARRIVAL_NOT_VERIFIED ||
-            e.type == LoggedEventType.LOCK_SOUND_DETECTED
+            e.type == LoggedEventType.LOCK_SOUND_DETECTED || e.type == LoggedEventType.VERIFICATION_UNAVAILABLE
         if (!important) return
         val n = NotificationCompat.Builder(this, if (e.type.alert) HearDeLockApp.CH_ALERT else HearDeLockApp.CH_MONITOR)
             .setSmallIcon(R.drawable.ic_stat_lock)

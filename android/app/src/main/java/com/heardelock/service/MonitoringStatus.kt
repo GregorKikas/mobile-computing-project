@@ -41,9 +41,13 @@ data class MonitoringStatus(
     val micReason: String? = null,
     val micSource: String? = null,
     val micStartLatencyMs: Double? = null,
+    /** Android is currently silencing (zero-filling) the capture; should never happen from the microphone FGS. */
+    val micSilenced: Boolean = false,
     val classifierRunning: Boolean = false,
     val modelStatus: String = "",
     val onsetCount: Int = 0,
+    /** 1 s audio windows classified (or analysed without a model) since monitoring started. */
+    val windowsAnalysed: Int = 0,
     val lastOnsetElapsedMs: Long? = null,
     val audioLevelDb: Double? = null,
     val audioFloorDb: Double? = null,

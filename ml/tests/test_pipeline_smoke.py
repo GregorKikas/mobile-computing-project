@@ -1,79 +1,262 @@
-"""End-to-end smoke test on synthetic data: validate -> windows -> model build. (Training is run
-separately by `python -m src.training.train --root dataset/synthetic_smoke --run smoke`.)"""
+"""Binary lock / not_lock pipeline tests (synthetic fixtures only; no real recordings are needed)."""
+import json
 import subprocess
 import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
+import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[1]
+PARITY = ROOT.parent / "android" / "app" / "src" / "test" / "resources" / "parity"
 
 
+def _wav(path: Path, seconds: float, seed: int = 0):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    x = (np.random.default_rng(seed).standard_normal(int(seconds * 16000)) * 800).astype(np.int16)
+    sf.write(path, x, 16000, subtype="PCM_16")
+    return len(x)
+
+
+def _dataset(tmp_path, rows):
+    meta = []
+    for i, (label, sec, extra) in enumerate(rows):
+        fn = f"clips/{label}/{label}_{i}.wav"
+        n = _wav(tmp_path / fn, sec, i)
+        meta.append({"id": f"r{i}", "filename": fn, "label": label, "num_samples": n, "timestamp_ms": 1000 * i,
+                     "phone_position": "pocket", "session_id": "s", **extra})
+    (tmp_path / "metadata.json").write_text(json.dumps(meta))
+    return meta
+
+
+# ---------------------------------------------------------------- binary label mapping
+def test_binary_classes_and_mapping():
+    from src.dataset.labels import NEGATIVE_SUBTYPES, ORIGINAL_LABELS, binary_label
+    from src.preprocessing.features import CLASS_LABELS
+    assert CLASS_LABELS == ["lock", "not_lock"]
+    assert binary_label("lock") == "lock"
+    for orig in ("door_open", "door_close", "other", "unlock", "not_lock"):
+        assert binary_label(orig) == "not_lock"
+    assert binary_label("whatever") is None
+    assert ORIGINAL_LABELS["unlock"][1] == "unlock_melody" and ORIGINAL_LABELS["door_close"][1] == "door_close"
+    assert set(NEGATIVE_SUBTYPES) == {"keypad", "unlock_melody", "door_open", "door_close", "background"}
+    assert not set(NEGATIVE_SUBTYPES) & set(CLASS_LABELS)          # subtypes are metadata, never classes
+
+
+def test_loading_is_non_destructive_and_maps_labels(tmp_path):
+    from src.dataset.labels import load_recordings
+    _dataset(tmp_path, [("lock", 3, {"melody_start_s": 1.0, "melody_end_s": 1.5}), ("door_open", 3, {}), ("door_close", 3, {}),
+                        ("other", 3, {}), ("unlock", 3, {}), ("not_lock", 3, {"negative_subtype": "keypad"})])
+    before = (tmp_path / "metadata.json").read_text()
+    recs = {r.id: r for r in load_recordings(tmp_path)}
+    assert [recs[f"r{i}"].label for i in range(6)] == ["lock"] + ["not_lock"] * 5
+    assert [recs[f"r{i}"].original_label for i in range(6)] == ["lock", "door_open", "door_close", "other", "unlock", "not_lock"]
+    assert [recs[f"r{i}"].subtype for i in range(1, 6)] == ["door_open", "door_close", None, "unlock_melody", "keypad"]
+    assert recs["r0"].melody == (1.0, 1.5)
+    assert (tmp_path / "metadata.json").read_text() == before
+
+
+def test_annotations_exclusions_and_unknown_labels(tmp_path):
+    from src.dataset.labels import load_recordings
+    _dataset(tmp_path, [("lock", 3, {}), ("other", 3, {}), ("door_close", 3, {})])
+    ann = tmp_path / "ann.json"
+    ann.write_text(json.dumps({"clips/lock/lock_0.wav": {"melody_start_s": 0.5, "melody_end_s": 1.0, "melody_source": "manual"},
+                               "clips/other/other_1.wav": {"negative_subtype": "keypad"},
+                               "clips/door_close/door_close_2.wav": {"melody_start_s": 2.7, "melody_end_s": 3.0}}))
+    exc = tmp_path / "exc.json"; exc.write_text(json.dumps({"clips/other/other_1.wav": "ambiguous recording"}))
+    recs = {r.id: r for r in load_recordings(tmp_path, [exc], [ann])}
+    assert recs["r0"].melody == (0.5, 1.0) and recs["r0"].melody_source == "manual"
+    assert recs["r1"].subtype == "keypad" and recs["r1"].excluded == "ambiguous recording"
+    # a lock-melody interval inside a negative recording never becomes positive windows: it is an ambiguous region
+    assert recs["r2"].melody is None and recs["r2"].ambiguous and recs["r2"].label == "not_lock"
+    bad = tmp_path / "bad.json"; bad.write_text(json.dumps({"clips/nope.wav": "x"}))
+    with pytest.raises(ValueError):
+        load_recordings(tmp_path, [bad])
+    meta = json.loads((tmp_path / "metadata.json").read_text()); meta[0]["label"] = "mystery"
+    (tmp_path / "metadata.json").write_text(json.dumps(meta))
+    with pytest.raises(ValueError):
+        load_recordings(tmp_path)
+
+
+# ---------------------------------------------------------------- windows
+def test_window_grid_matches_android_and_never_pads():
+    from src.training.windows import window_starts
+    assert window_starts(15999) == []
+    assert window_starts(16000) == [0]
+    assert window_starts(48000) == [0, 8000, 16000, 24000, 32000]
+    doc = json.loads((PARITY / "lock_event_vectors.json").read_text())
+    for n, starts in doc["window_starts"].items():
+        assert window_starts(int(n)) == starts
+
+
+def test_window_labels_lock_boundary_and_background():
+    from src.training.windows import AMBIGUOUS, LOCK, NOT_LOCK, window_label
+    m = (1.8, 2.34)                                   # a real melody length (0.54 s)
+    assert window_label(int(1.5 * 16000), m) == LOCK  # [1.5, 2.5) contains the whole melody
+    assert window_label(int(2.0 * 16000), m) == AMBIGUOUS   # only 63 % of it
+    assert window_label(0, m) == NOT_LOCK             # [0, 1) ends > 0.25 s before the melody
+    assert window_label(int(0.5 * 16000), m) == NOT_LOCK    # [0.5, 1.5) ends 0.3 s before it (guard 0.25 s)
+    assert window_label(int(1.0 * 16000), m) == AMBIGUOUS   # [1.0, 2.0) holds only 0.2 s of it
+    assert window_label(0, None) == NOT_LOCK
+    assert window_label(0, None, [(0.9, 1.0, "x")]) == AMBIGUOUS
+
+
+def test_negative_windows_are_capped_per_recording():
+    from src.dataset.labels import Recording
+    from src.training.windows import labelled_windows
+    r = Recording("a", "f", "p", "other", "not_lock", None, "pocket", "s", 0, 180 * 16000)
+    assert len(labelled_windows(r)) == 359
+    assert len(labelled_windows(r, cap_negatives=40)) == 40
+    assert len(labelled_windows(r, cap_negatives=40, rng=np.random.default_rng(0))) == 40
+
+
+def test_occasion_split_keeps_recordings_and_occasions_apart(tmp_path):
+    from src.dataset.labels import load_recordings
+    from src.training.train import split_dev_test, usable
+    rows = [("lock", 3, {"melody_start_s": 1, "melody_end_s": 1.5}), ("other", 3, {}), ("lock", 3, {"melody_start_s": 1, "melody_end_s": 1.5}), ("other", 3, {})]
+    meta = _dataset(tmp_path, rows)
+    for i, m in enumerate(meta):
+        m["timestamp_ms"] = 0 if i < 2 else 3 * 3600 * 1000     # two occasions 3 h apart
+    (tmp_path / "metadata.json").write_text(json.dumps(meta))
+    recs = usable(load_recordings(tmp_path))
+    dev, test, kind = split_dev_test(recs)
+    assert {r.occasion for r in dev}.isdisjoint({r.occasion for r in test})
+    assert {r.id for r in dev}.isdisjoint({r.id for r in test}) and len(dev) + len(test) == 4
+    assert "occ1" in kind
+
+
+def test_lock_recording_without_melody_is_not_used(tmp_path):
+    from src.dataset.labels import load_recordings
+    from src.training.train import usable
+    _dataset(tmp_path, [("lock", 3, {}), ("other", 0.5, {}), ("other", 3, {})])
+    recs = load_recordings(tmp_path)
+    assert [r.id for r in usable(recs)] == ["r2"]
+    assert "needs annotation" in recs[0].excluded and "shorter" in recs[1].excluded
+
+
+# ---------------------------------------------------------------- session replay / lock events
+def test_lock_event_rule_dedup_stop_and_timeout():
+    from src.evaluation.session import replay
+    st = np.arange(8) * 0.5
+    p = np.array([0.1, 0.9, 0.95, 0.9, 0.1, 0.9, 0.9, 0.1])
+    ev = replay(st, p, 0.8, 1, stop_after_lock=False)
+    assert len(ev) == 1 and ev[0].decision_s == 1.5 and ev[0].windows == 3    # one run = one event; second run in refractory
+    assert len(replay(st, p, 0.8, 2, stop_after_lock=True)) == 1
+    assert replay(st, p, 0.8, 2)[0].decision_s == 2.0
+    assert replay(st, p, 0.99, 1) == []
+    late = np.arange(400) * 0.5; pl = np.zeros(400); pl[370] = 1.0             # window at 185 s: after the 180 s timeout
+    assert replay(late, pl, 0.5, 1) == []
+
+
+def test_session_evaluation_outcomes():
+    from src.evaluation.session import evaluate_sessions
+    recs = [{"id": "p", "label": "lock", "melody": [2.0, 2.5], "duration_s": 3.0},
+            {"id": "early", "label": "lock", "melody": [2.0, 2.5], "duration_s": 3.0},
+            {"id": "n", "label": "not_lock", "melody": None, "duration_s": 180.0, "subtype": "keypad"}]
+    st = np.arange(5) * 0.5
+    probs = {"p": (st, np.array([0, 0, 0, 0.9, 0.1])), "early": (st, np.array([0.9, 0, 0, 0, 0])),
+             "n": (np.arange(359) * 0.5, np.r_[np.zeros(100), 0.9, np.zeros(150), 0.9, np.zeros(107)])}
+    ev = evaluate_sessions(recs, probs, 0.8, 1)
+    assert ev["detected"] == 1 and ev["false_early_events"] == 1 and ev["negative_recordings_with_false_event"] == 1
+    assert ev["false_events_continuing_mode"] == 2 and abs(ev["false_alarms_per_hour"] - 40.0) < 1e-6
+    assert ev["recordings"][0]["delay_s"] == 0.5 and ev["by_subtype"]["keypad"]["false_lock_events"] == 1
+
+
+def test_lock_event_parity_vectors_are_current():
+    from src.evaluation.session import replay
+    doc = json.loads((PARITY / "lock_event_vectors.json").read_text())
+    for c in doc["cases"]:
+        ev = replay(np.array(c["starts_s"]), np.array(c["p_lock"]), c["threshold"], c["consecutive"], c["stop_after_lock"])
+        assert [{"decision_s": e.decision_s, "first_window_start_s": e.first_window_start_s} for e in ev] == c["events"], c["name"]
+
+
+# ---------------------------------------------------------------- models, INT8, metrics, export
+def test_model_candidates_output_two_classes():
+    from src.training.model import CANDIDATES, build_model
+    sizes = {k: build_model(0.0, 1.0, k).count_params() for k in CANDIDATES}
+    assert all(build_model(0.0, 1.0, k).output_shape == (None, 2) for k in CANDIDATES)
+    assert sizes["linear"] < 1000 < sizes["cnn_small"] < 20_000 < sizes["cnn"] < 120_000
+
+
+def test_int8_conversion_and_inference(tmp_path):
+    import tensorflow as tf
+    from src.evaluation.evaluate import predict_tflite
+    from src.quantization.quantize import convert
+    from src.training.model import build_model
+    rng = np.random.default_rng(0)
+    X = rng.normal(-8, 2, (64, 98, 64, 1)).astype(np.float32); X[:32, :, 40:50] += 6        # "tone" vs no tone
+    y = np.r_[np.zeros(32, int), np.ones(32, int)]
+    m = build_model(float(X.mean()), float(X.var()), "linear")
+    m.compile(optimizer=tf.keras.optimizers.Adam(1e-2), loss="sparse_categorical_crossentropy")
+    m.fit(X, y, epochs=30, verbose=0)
+    for mode in ("fp32", "int8"):
+        p = tmp_path / f"{mode}.tflite"; p.write_bytes(convert(m, mode, X[:40]))
+        probs = predict_tflite(str(p), X)
+        assert probs.shape == (64, 2) and np.allclose(probs.sum(1), 1, atol=0.05)
+        assert (probs.argmax(1) == m.predict(X, verbose=0).argmax(1)).mean() > 0.9
+    it = tf.lite.Interpreter(model_path=str(tmp_path / "int8.tflite")); it.allocate_tensors()
+    assert it.get_input_details()[0]["dtype"] == np.int8 and it.get_output_details()[0]["dtype"] == np.int8
+    assert (tmp_path / "int8.tflite").stat().st_size < (tmp_path / "fp32.tflite").stat().st_size
+
+
+def test_window_metrics_counts():
+    from src.evaluation.evaluate import window_metrics
+    y = np.array([0, 0, 1, 1, 1]); p = np.array([0.9, 0.2, 0.7, 0.1, 0.1])
+    r = window_metrics(p, y, 0.5, subtype=np.array(["", "", "keypad", "keypad", "door_open"]))
+    assert r["confusion_matrix"] == [[1, 1], [1, 2]] and r["false_positives"] == 1 and r["false_negatives"] == 1
+    assert r["precision"] == 0.5 and r["recall"] == 0.5 and r["by_subtype"]["keypad"]["false_positives"] == 1
+
+
+@pytest.mark.parametrize("cfg,args,msg", [
+    ({"synthetic_data": True, "class_order": ["lock", "not_lock"]}, ["--approve-production"], "synthetic"),
+    ({"synthetic_data": False, "class_order": ["lock", "door_open", "door_close", "other"]}, ["--approve-production"], "class order"),
+    ({"synthetic_data": False, "class_order": ["lock", "not_lock"]}, [], "approve-production"),
+])
+def test_monitoring_export_refusals(tmp_path, monkeypatch, cfg, args, msg):
+    run = tmp_path / "models" / "x"; run.mkdir(parents=True)
+    (run / "config.json").write_text(json.dumps(cfg))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["export_android", "--run", "x", *args])
+    from src.export import export_android
+    with pytest.raises(SystemExit, match=msg):
+        export_android.main()
+
+
+def test_experiment_export_refuses_synthetic(tmp_path, monkeypatch):
+    run = tmp_path / "models" / "x"; run.mkdir(parents=True)
+    (run / "config.json").write_text(json.dumps({"synthetic_data": True}))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["export_experiment", "--run", "x"])
+    from src.export import export_experiment
+    with pytest.raises(SystemExit, match="synthetic"):
+        export_experiment.main()
+
+
+# ---------------------------------------------------------------- dataset validation
 def test_synthetic_dataset_validates_and_builds_windows(tmp_path):
     subprocess.check_call([sys.executable, "-m", "src.dataset.make_synthetic_smoke", "--out", str(tmp_path), "--n", "3"], cwd=ROOT)
-    from src.dataset.validate import validate, load_metadata
-    rep = validate(tmp_path)
-    assert rep["valid_clips"] == 15 and rep["synthetic"] and not rep["issues"]   # 3 x (lock, door_open, door_close) + 6 other
+    from src.dataset.labels import load_recordings
+    from src.dataset.validate import validate
     from src.training.prepare import build_windows, load_audio
-    rows = load_metadata(tmp_path)
-    X, y, g, ids = build_windows(rows, load_audio(rows), np.random.default_rng(0), train=True, n_aug=1)
-    assert X.shape[1:] == (98, 64, 1) and len(X) == len(y)
+    rep = validate(tmp_path)
+    assert rep["valid_clips"] == 9 and rep["synthetic"] and not rep["issues"]
+    recs = load_recordings(tmp_path)
+    w = build_windows(recs, load_audio(recs), np.random.default_rng(0), train=True, n_aug=1)
+    assert w.X.shape[1:] == (98, 64, 1) and len(w.X) == len(w.y) and (w.y == 0).any() and (w.y == 1).any()
+    assert set(np.unique(w.rec)) <= {r.id for r in recs}
 
 
-def test_model_size():
-    from src.training.model import build_model
-    assert 80_000 <= build_model(0.0, 1.0).count_params() <= 120_000
-
-
-def test_validator_flags_bad_files(tmp_path):
-    import json, soundfile as sf
+def test_validator_flags_bad_files_and_durations(tmp_path):
     (tmp_path / "clips" / "lock").mkdir(parents=True)
-    sf.write(tmp_path / "clips/lock/a.wav", np.zeros(8000, np.int16) + 5, 16000, subtype="PCM_16")      # too short
+    sf.write(tmp_path / "clips/lock/a.wav", np.zeros(8000, np.int16) + 5, 16000, subtype="PCM_16")       # 0.5 s: too short
     sf.write(tmp_path / "clips/lock/b.wav", np.zeros((48000, 2), np.int16) + 5, 16000, subtype="PCM_16")  # stereo
     (tmp_path / "clips/lock/c.wav").write_bytes(b"not a wav")
-    meta = [{"id": k, "filename": f"clips/lock/{k}.wav", "label": "lock"} for k in "abcd"]
+    _wav(tmp_path / "clips/lock/e.wav", 120)                                                                # 120 s: allowed
+    meta = [{"id": k, "filename": f"clips/lock/{k}.wav", "label": "lock"} for k in "abcde"]
     (tmp_path / "metadata.json").write_text(json.dumps(meta))
     from src.dataset.validate import validate
-    iss = validate(tmp_path)["issues"]
-    assert "wrong_duration" in iss and "not_mono" in iss and "corrupted" in iss and "missing_file" in iss
-
-
-def test_four_classes_without_unlock():
-    from src.preprocessing.features import CLASS_LABELS, LEGACY_LABELS
-    from src.training.model import build_model
-    assert CLASS_LABELS == ["lock", "door_open", "door_close", "other"]
-    assert "unlock" in LEGACY_LABELS and "unlock" not in CLASS_LABELS
-    assert build_model(0.0, 1.0).output_shape == (None, 4)
-
-
-def test_legacy_unlock_clips_are_reported_excluded_and_not_relabelled(tmp_path):
-    import json, soundfile as sf
-    rng = np.random.default_rng(1)
-    meta = []
-    for i, lab in enumerate(["unlock", "other"]):
-        (tmp_path / "clips" / lab).mkdir(parents=True)
-        sf.write(tmp_path / f"clips/{lab}/{lab}{i}.wav", (rng.standard_normal(48000) * 1000).astype(np.int16), 16000, subtype="PCM_16")
-        meta.append({"id": f"{lab}{i}", "filename": f"clips/{lab}/{lab}{i}.wav", "label": lab})
-    (tmp_path / "metadata.json").write_text(json.dumps(meta))
-    before = (tmp_path / "metadata.json").read_text()
-    from src.dataset.validate import validate, to_markdown
     rep = validate(tmp_path)
-    assert rep["valid_clips"] == 1 and rep["class_counts"]["other"] == 1
-    assert rep["legacy_label_counts"] == {"unlock": 1}
-    assert len(rep["issues"]["legacy_label_excluded"]) == 1 and "bad_label" not in rep["issues"]
-    assert "Legacy labels" in to_markdown(rep)
-    assert (tmp_path / "metadata.json").read_text() == before            # nothing relabelled or rewritten
-    assert (tmp_path / "clips/unlock/unlock0.wav").exists()
-
-
-def test_export_refuses_a_run_with_the_old_class_order(tmp_path, monkeypatch):
-    import json, sys
-    import pytest
-    run = tmp_path / "models" / "old5"
-    run.mkdir(parents=True)
-    (run / "config.json").write_text(json.dumps({"synthetic_data": False, "class_order": ["lock", "unlock", "door_open", "door_close", "other"]}))
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["export_android", "--run", "old5"])
-    from src.export import export_android
-    with pytest.raises(SystemExit, match="class order"):
-        export_android.main()
+    iss = rep["issues"]
+    assert "wrong_duration" in iss and "not_mono" in iss and "corrupted" in iss and "missing_file" in iss
+    assert rep["valid_clips"] == 1 and not any("e.wav" in s for s in iss["wrong_duration"])

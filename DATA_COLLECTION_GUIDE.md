@@ -5,7 +5,7 @@ There are two separate collections. They never mix.
 | | Door-sensor feasibility experiment | CNN audio dataset |
 |---|---|---|
 | Tab | *Door sensor* | *Collect* |
-| Purpose | Decide which sensor triggers the microphone | Train the 4-class sound CNN |
+| Purpose | Decide which sensor triggers the microphone | Train the binary lock / not_lock sound model |
 | Audio | One continuous calibration recording per session, **private storage**, deletable | Labelled 3 s clips |
 | Used for CNN training | **Never** | Yes |
 
@@ -89,29 +89,32 @@ activity.
 3. Optionally mark long stretches at home as ordinary-activity periods. End a period before you use the door.
 4. In the evening: **View report**, then **Export log**, then switch shadow logging off.
 
-## B. CNN audio dataset
+## B. Audio dataset for the binary lock / not_lock model
 
 ## What to record (Collect tab)
 
-Every clip is **exactly 3 s, 16 kHz, mono, 16-bit PCM WAV**. The app stores it with the label, timestamp, door ID,
-phone position, a session ID and a sensor snapshot (pressure, |B|, Wi-Fi, walking).
+The model answers one question: **does the audio contain the locking melody?**
 
-| Class | Demo target | How |
+**Recording format:** 1–180 s (press **Record**, then **Stop**; it stops automatically at 180 s), 16 kHz, mono,
+16-bit PCM WAV. Every recording is stored with:
+- the label and, for negatives, an optional negative source;
+- the melody interval (lock recordings, confirmed by you);
+- the duration, timestamp, door ID, phone position, session ID and a sensor snapshot.
+
+| Label | Target | How |
 |---|---|---|
-| `lock` | 10 | Close the door so the lock plays its **locking melody**. Start recording with a 1 s delay so the melody starts ~1 s into the clip. |
-| `door_open` | 10 | Open the door (handle, hinge, seal release) without the lock melody in the clip. |
-| `door_close` | 10 | Close the door (slam/latch). If your lock auto-locks immediately, use the 0 s delay and stop before the melody. Otherwise record `door_close` and `lock` as separate clips. |
-| `other` | 30 | **Negatives**, including **at least 10 unlock melodies and keypad-tone sequences**: type the code from outside, and record the unlocking melody and the keypad tones as `other`. Add other hard negatives: lift chime, microwave or washing-machine melodies, phone ringtones, keys jingling, footsteps, talking, TV, and a neighbour's door if possible. |
+| `lock` | ≥ 30 | Start recording, let the door lock, keep recording 2–3 s after the melody, then press **Stop**. In the review step, check the proposed **melody interval** (shaded on the waveform); adjust it with the slider if needed, then **Confirm melody & save**. Longer recordings (e.g. a whole departure: walk out, close, wait for the lock) are welcome: the audio before the melody automatically becomes negative windows. |
+| `not_lock` · keypad | ≥ 10 | Type the code at the keypad; the tones must be clearly audible. |
+| `not_lock` · unlock_melody | ≥ 10 | Record the **unlocking** melody (from outside after the code, and from inside if the lock plays one). |
+| `not_lock` · door_open / door_close | ≥ 10 each | Door sounds **without** the locking melody (stop before the lock plays). |
+| `not_lock` · background | several, 60–180 s | Ordinary activity near the door: walking, talking, TV, kitchen, interior doors. Long recordings make a per-hour false-alarm rate possible. |
 
-There is **no `unlock` class** (removed 2026-12-06); the app only needs to recognise the lock sound. Unlock melodies
-and keypad tones are recorded as `other` so that the model learns not to mistake them for the lock. Any old clips
-labelled `unlock` are kept unchanged and excluded from training (see MODEL_DEVELOPMENT.md).
+Older recordings keep their original labels; the app and the training map them without rewriting anything:
+lock → lock, and door_open / door_close / other / unlock → not_lock. To annotate an old `lock` recording, use
+**Annotate** in the recordings list. Annotations go to `annotations.json` and the original metadata is unchanged.
 
-These are **preliminary demo targets, not a sufficient research dataset.** The proposal's research targets are:
-- 2 doors
-- ≥30 clips per class per door
-- ≥1 h of negatives
-- ≥10 real departure/arrival traces
+These are **preliminary demonstration targets, not a sufficient research dataset.** The proposal's research targets
+are 2 doors, ≥ 30 recordings per class per door, ≥ 1 h of negatives, and ≥ 10 real departure/arrival traces.
 
 ## Protocol
 
@@ -123,13 +126,22 @@ These are **preliminary demo targets, not a sufficient research dataset.** The p
 3. Vary the conditions across sessions: time of day, door speed, standing distance (0.5–2 m) and background noise.
 4. Make **at least 3 sessions**, for example on different occasions. With fewer, the trainer falls back to a
    clip-level split and labels every result as OPTIMISTIC.
-5. After each clip, use **Play** to check it. **Delete** wrong or empty clips straight away.
+5. After each recording, check the review step (waveform, spectrogram, melody interval) and use **Play** in the list.
+   **Discard** or **Delete** wrong or empty recordings straight away; deletion asks for confirmation.
 6. Stop monitoring first: the Collect tab cannot record while monitoring holds the microphone.
+7. **Screen off / phone locked is fine** (since 2026-12-06 23:00):
+   - **Record** starts a microphone foreground service before the countdown. The notification reads "Microphone
+     RECORDING — data collection" and has a **Stop recording** action, so you can lock the phone and put it in your
+     pocket.
+   - If Android still silences the microphone, the review step shows "Android SILENCED the microphone …" (or "exact
+     digital silence") in red and **Save is disabled**. Discard the recording and record again.
+   - Recordings made with the earlier build at 22:22–22:37 on 2026-12-06 with the screen off contain artificial
+     silence: 10 of 14, from about 3 s after the start until the screen was woken. Do not use them for training.
 
 ## Export and transfer
 
-**Export ZIP + metadata** writes `heardelock_dataset_<stamp>.zip`, containing `clips/<label>/*.wav`,
-`metadata.json` and `metadata.csv`, to `Android/data/com.heardelock/files/exports/` and opens the share sheet.
+**Export ZIP + metadata + annotations** writes `heardelock_dataset_<stamp>.zip`, containing `clips/<label>/*.wav`,
+`metadata.json`, `metadata.csv` and `annotations.json` (if any), to `Android/data/com.heardelock/files/exports/` and opens the share sheet.
 To copy it over USB:
 
 ```powershell
@@ -139,8 +151,8 @@ Expand-Archive ml\dataset\exports\exports\heardelock_dataset_<stamp>.zip ml\data
 cd ml; .venv\Scripts\python -m src.dataset.validate --root dataset/raw
 ```
 
-The validator checks the sample rate, mono, PCM-16, the exact 3 s duration, labels, corrupt or missing files,
-duplicates, class balance and session coverage.
+The validator checks the sample rate, mono, PCM-16, the duration (1–180 s), labels, corrupt or missing files,
+duplicates, class balance and session coverage. Next steps: MODEL_DEVELOPMENT.md §8.
 
 ## Privacy
 

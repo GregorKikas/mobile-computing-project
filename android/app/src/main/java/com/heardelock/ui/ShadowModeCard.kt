@@ -67,8 +67,9 @@ fun ShadowModeCard() {
     val orange = Color(0xFFE65100)
 
     SectionCard("Shadow mode (experimental)") {
-        Text("Runs the experimental \"dip + persistent level change\" detector next to the current door trigger and only LOGS what it " +
-            "would have done. It never starts the microphone, never changes events or alerts, and never changes the production settings. " +
+        Text("Since 2026-12-06 the level-change detector is PART of the production trigger (dip detector + level-change detector, " +
+            "frozen thresholds). Shadow logging remains available for comparisons: it runs a second copy with the shadow thresholds below and only " +
+            "LOGS; it never starts the microphone, never changes events or alerts, and never changes the production settings. " +
             "Lock-melody times come only from audio the current trigger already captured (analysed in memory, never stored).",
             style = MaterialTheme.typography.bodySmall)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -81,7 +82,7 @@ fun ShadowModeCard() {
             s.shadowActive -> "LOGGING (experimental)"
             else -> "starting…"
         }, if (s.shadowActive) orange else null)
-        StatusRow("Production trigger", "${settings.strategy.label} — unchanged")
+        StatusRow("Production trigger", settings.strategy.label)
         s.shadowCounts?.takeIf { s.shadowActive }?.let { c ->
             StatusRow("Existing activations", "${c.existing}")
             StatusRow("Shadow crossings", "OUT ${c.out} · IN ${c.inward} · UNCERTAIN ${c.uncertain} (candidates ${c.candidates})")
