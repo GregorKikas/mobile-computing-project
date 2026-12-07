@@ -298,7 +298,7 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
         <rect x="24" y="76" width="424" height="104" rx="12" fill="#fff" stroke="#2563EB" stroke-width="1.5"/>
         <use href="#i-magnet" x="48" y="106" width="42" height="42" style="color:#2563EB"/>
         <text x="110" y="122" font-size="25" font-weight="630">Magnetometer</text>
-        <text x="110" y="155" font-size="19" class="mu">steel door frame → crossing</text>
+        <text x="110" y="155" font-size="19" class="mu">dip + level change → crossing</text>
         <rect x="350" y="92" width="84" height="28" rx="6" fill="#EFF6FF"/><text x="392" y="111" font-size="14" font-weight="700" class="bl" text-anchor="middle" letter-spacing="1">TRIGGER</text>
       </g>
       <g>
@@ -338,9 +338,9 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
         <text x="972" y="172" font-size="21" font-weight="620" text-anchor="middle">Microphone</text>
         <text x="972" y="198" font-size="17" class="mu" text-anchor="middle">16 kHz</text>
         <rect x="1080" y="76" width="168" height="140" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
-        <use href="#i-zap" x="1144" y="96" width="40" height="40" style="color:#2563EB"/>
-        <text x="1164" y="172" font-size="21" font-weight="620" text-anchor="middle">Onset gate</text>
-        <text x="1164" y="198" font-size="17" class="mu" text-anchor="middle">sudden sounds only</text>
+        <use href="#i-clock" x="1144" y="96" width="40" height="40" style="color:#2563EB"/>
+        <text x="1164" y="172" font-size="21" font-weight="620" text-anchor="middle">1 s windows</text>
+        <text x="1164" y="198" font-size="17" class="mu" text-anchor="middle">every 0.5 s</text>
         <rect x="1272" y="76" width="168" height="140" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
         <use href="#i-wave" x="1336" y="96" width="40" height="40" style="color:#2563EB"/>
         <text x="1356" y="172" font-size="21" font-weight="620" text-anchor="middle">Log-mel</text>
@@ -348,14 +348,14 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
         <rect x="1464" y="76" width="168" height="140" rx="12" fill="#2563EB"/>
         <use href="#i-cpu" x="1528" y="96" width="40" height="40" style="color:#fff"/>
         <text x="1548" y="172" font-size="21" font-weight="620" text-anchor="middle" fill="#fff">int8 CNN</text>
-        <text x="1548" y="198" font-size="17" text-anchor="middle" fill="#BFDBFE">on device</text>
+        <text x="1548" y="198" font-size="17" text-anchor="middle" fill="#BFDBFE">lock / not lock</text>
         <g stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"><line x1="1058" y1="146" x2="1076" y2="146"/><line x1="1250" y1="146" x2="1268" y2="146"/><line x1="1442" y1="146" x2="1460" y2="146"/></g>
       </g>
       <g class="a" data-step="3">
         <path d="M1548 218 V256" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
         <rect x="1272" y="262" width="360" height="110" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
         <text x="1296" y="306" font-size="22" font-weight="620">Event state machine</text>
-        <text x="1296" y="338" font-size="18" class="mu">door close → lock within 10 s?</text>
+        <text x="1296" y="338" font-size="18" class="mu">p(lock) ≥ 0.5 → lock event</text>
         <path d="M1270 317 H1080" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
         <rect x="888" y="262" width="188" height="110" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/>
         <use href="#i-bell" x="910" y="284" width="32" height="32" style="color:#2563EB"/>
@@ -482,12 +482,38 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
 
 <!-- ======================================================= 9 SHADOW TEST -->
 <section class="slide" data-title="Live shadow test">
-  <h2 class="t a" style="--d:120ms">A first live hour: <em>18 of 20</em> crossings</h2>
+  <h2 class="t a" style="--d:120ms">Two live tests: <em>40 of 44</em> crossings</h2>
   <svg id="shadowSvg" viewBox="0 0 1664 520" style="position:absolute;left:128px;top:300px;width:1664px;height:520px"></svg>
   <div class="a" data-step="4" style="position:absolute;left:128px;top:850px;display:flex;gap:14px;align-items:center">
-    <span class="chip"><svg style="color:var(--red)"><use href="#i-alert"/></svg>false triggers in 44 min of daily life: old 2 · F 0</span>
-    <span class="chip blue"><svg><use href="#i-check"/></svg>direction right 18 / 18</span>
-    <span class="cap" style="margin-left:14px">Small test: one phone, one door · F only logged · thresholds chosen after seeing earlier data</span>
+    <span class="chip"><svg style="color:var(--red)"><use href="#i-alert"/></svg>false triggers in ≈ 50 min marked at home: old 2 · F 0</span>
+    <span class="chip blue"><svg><use href="#i-check"/></svg>direction right 40 / 40</span>
+    <span class="cap" style="margin-left:14px">One phone, one door · now the app’s trigger</span>
+  </div>
+</section>
+
+<!-- ======================================================= TRIGGER LIMITS -->
+<section class="slide" data-title="Where the trigger breaks">
+  <h2 class="t a" style="--d:120ms">Where the trigger still breaks</h2>
+  <div style="position:absolute;left:128px;top:280px;width:1664px;display:grid;grid-template-columns:1fr 1fr;gap:24px">
+    <div class="card a" data-step="1" style="--d:0ms;padding:28px 30px 30px;display:flex;gap:20px">
+      <svg class="ic" style="color:var(--blue);width:32px;height:32px;flex:none"><use href="#i-wifi"/></svg>
+      <div><div style="font-size:26px;font-weight:640">Wi-Fi comes back too late</div>
+      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">Home Wi-Fi reconnected 13–21 s after walking in, after the lock melody. Arrivals must come from the magnetometer.</div></div></div>
+    <div class="card a" data-step="1" style="--d:150ms;padding:28px 30px 30px;display:flex;gap:20px">
+      <svg class="ic" style="color:var(--blue);width:32px;height:32px;flex:none"><use href="#i-door"/></svg>
+      <div><div style="font-size:26px;font-weight:640">The building’s front door</div>
+      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">Caught 4 of 9 crossings, depending on walking speed. Probably unwanted anyway: it is away from home.</div></div></div>
+    <div class="card a" data-step="2" style="--d:0ms;padding:28px 30px 30px;display:flex;gap:20px">
+      <svg class="ic" style="color:var(--blue);width:32px;height:32px;flex:none"><use href="#i-phone"/></svg>
+      <div><div style="font-size:26px;font-weight:640">The second door showed no dips</div>
+      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">Recorded on an iPhone: the field changes smoothly, so the trigger fired 0 times. Door or phone? Needs a Pixel recording.</div></div></div>
+    <div class="card a" data-step="2" style="--d:150ms;padding:28px 30px 30px;display:flex;gap:20px">
+      <svg class="ic" style="color:var(--blue);width:32px;height:32px;flex:none"><use href="#i-flask"/></svg>
+      <div><div style="font-size:26px;font-weight:640">Thin margins in the hand</div>
+      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">Hand-held departures rebounded 11.2–11.9 µT against the 11 µT threshold.</div></div></div>
+  </div>
+  <div class="a" data-step="2" style="--d:300ms;position:absolute;left:128px;top:880px;display:flex;align-items:center">
+    <span class="chip blue"><svg><use href="#i-check"/></svg>raw replay at the home door: 18 / 18, pocket and hand</span><span class="cap" style="margin-left:14px">crossings in that replay were read from the signal itself, not annotated live</span>
   </div>
 </section>
 
@@ -530,10 +556,14 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
     </div>
     <div class="stage-card a" data-step="1" style="left:341px">
       <div class="box"><svg viewBox="0 0 300 240" style="width:300px;height:240px">
-        <path id="wavB" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
-        <line x1="0" y1="76" x2="300" y2="76" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 5"/>
-        <g id="onsetMarks"></g></svg></div>
-      <div class="lbl">Onset gate</div><div class="sub">energy + spectral flux</div>
+        <path id="wavB" fill="none" stroke="#94A3B8" stroke-width="1.5"/>
+        <g fill="none" stroke-width="2">
+          <rect x="14" y="40" width="130" height="160" rx="6" stroke="#2563EB" fill="rgba(37,99,235,.06)"/>
+          <rect x="79" y="52" width="130" height="136" rx="6" stroke="#60A5FA"/>
+          <rect x="144" y="64" width="130" height="112" rx="6" stroke="#BFDBFE"/></g>
+        <text x="79" y="226" font-size="15" class="mono mu" text-anchor="middle">1 s</text><text x="111" y="34" font-size="15" class="mono mu" text-anchor="middle">+0.5 s</text>
+      </svg></div>
+      <div class="lbl">Sliding windows</div><div class="sub">1 s, every 0.5 s</div>
     </div>
     <div class="stage-card a" data-step="2" style="left:682px">
       <div class="box" style="display:grid;place-items:center"><canvas id="specSmall" width="98" height="64" style="width:270px;height:190px;image-rendering:pixelated;border-radius:6px"></canvas></div>
@@ -546,18 +576,17 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
           <rect x="156" y="78" width="46" height="80" rx="4"/><rect x="228" y="94" width="48" height="48" rx="4"/></g>
         <g font-size="15" text-anchor="middle" class="mono mu"><text x="47" y="226">16</text><text x="110" y="226">32</text><text x="179" y="226">64</text><text x="252" y="226">128</text></g>
       </svg></div>
-      <div class="lbl">CNN · 4 conv blocks</div><div class="sub">98 k parameters · int8</div>
+      <div class="lbl">CNN · 4 conv blocks</div><div class="sub">98,130 parameters · int8</div>
     </div>
     <div class="stage-card a" data-step="4" style="left:1364px">
       <div class="box" style="padding:24px">
         <div style="display:flex;flex-direction:column;gap:10px;font-size:23px">
           <div style="display:flex;gap:12px;align-items:center;color:#fff;background:var(--blue);border-radius:10px;padding:8px 12px;font-weight:620"><svg class="ic"><use href="#i-lock"/></svg>lock</div>
-          <div style="display:flex;gap:12px;align-items:center;padding:8px 12px"><svg class="ic" style="color:var(--muted)"><use href="#i-door"/></svg>door open</div>
-          <div style="display:flex;gap:12px;align-items:center;padding:8px 12px"><svg class="ic" style="color:var(--muted)"><use href="#i-door"/></svg>door close</div>
-          <div style="display:flex;gap:12px;align-items:center;padding:8px 12px;color:var(--muted)"><svg class="ic"><use href="#i-volx"/></svg>other</div>
+          <div style="display:flex;gap:12px;align-items:center;padding:8px 12px;font-weight:620"><svg class="ic" style="color:var(--muted)"><use href="#i-volx"/></svg>not lock</div>
+          <div style="padding:0 12px 0 50px;font-size:18px;color:var(--muted);line-height:1.5">door sounds<br>keypad + unlock tune<br>speech, background</div>
         </div>
       </div>
-      <div class="lbl">4 classes</div><div class="sub">unlock tune + keypad → other</div>
+      <div class="lbl">2 classes</div><div class="sub">lock event: p(lock) ≥ 0.5</div>
     </div>
     <svg viewBox="0 0 1664 240" style="position:absolute;left:0;top:0;width:1664px;height:240px;pointer-events:none">
       <g stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)">
@@ -570,36 +599,36 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
   </div>
   <div class="a" data-step="4" style="--d:300ms;position:absolute;left:128px;top:810px;display:flex;gap:14px;align-items:center">
     <span class="cap" style="margin-right:10px;letter-spacing:.1em">TRAINING</span>
-    <span class="chip"><svg><use href="#i-phone"/></svg>pocket low-pass 1.5–4 kHz</span>
-    <span class="chip"><svg><use href="#i-wave"/></svg>noise at 0–20 dB SNR</span>
-    <span class="chip"><svg><use href="#i-db"/></svg>split by session, never by clip</span>
+    <span class="chip"><svg><use href="#i-db"/></svg>164 recordings, 2 doors</span>
+    <span class="chip"><svg><use href="#i-wave"/></svg>±6 dB gain augmentation</span>
+    <span class="chip"><svg><use href="#i-flask"/></svg>chosen by leave-one-session-out</span>
   </div>
 </section>
 
 <!-- ======================================================= 12 MODEL ON DEVICE -->
 <section class="slide" data-title="On-device model">
-  <h2 class="t a" style="--d:120ms">One second of audio, classified in <em>1.75 ms</em></h2>
+  <h2 class="t a" style="--d:120ms">One second of audio, classified in <em>1.76 ms</em></h2>
   <div class="a" data-step="1" style="position:absolute;left:128px;top:300px;width:480px">
     <div class="col-h">Model size</div>
     <div style="margin-top:34px">
-      <div style="display:flex;justify-content:space-between;font-size:22px"><span>float32</span><span class="mono muted">386.2 KiB</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:22px"><span>float32</span><span class="mono muted">384.7 KiB</span></div>
       <div class="grow-x" data-step="1" style="--d:200ms;height:36px;border-radius:6px;background:#CBD5E1;margin-top:10px;width:480px"></div>
-      <div style="display:flex;justify-content:space-between;font-size:22px;margin-top:30px"><span style="color:var(--blue);font-weight:620">int8</span><span class="mono" style="color:var(--blue)">106.8 KiB</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:22px;margin-top:30px"><span style="color:var(--blue);font-weight:620">int8</span><span class="mono" style="color:var(--blue)">106.4 KiB</span></div>
       <div class="grow-x" data-step="1" style="--d:700ms;height:36px;border-radius:6px;background:var(--blue);margin-top:10px;width:133px"></div>
     </div>
     <div class="big-n" style="margin-top:46px"><span class="count" data-to="3.6" data-dec="1" data-step="1">3.6</span>× <span style="font-size:28px;font-weight:500;color:var(--muted);letter-spacing:0">smaller</span></div>
   </div>
   <div class="a" data-step="2" style="position:absolute;left:700px;top:300px;width:580px">
     <div class="col-h">Latency · Pixel 7a</div>
-    <svg viewBox="0 0 580 330" style="width:580px;height:330px;margin-top:34px">
+    <svg viewBox="0 0 580 340" style="width:580px;height:340px;margin-top:34px">
       <rect x=".75" y="0.75" width="578" height="48" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
       <text x="16" y="31" font-size="19" class="mu">1 s of audio</text>
       <rect x="0" y="0" width="2" height="50" fill="#2563EB"/>
       <path d="M1 50 L40 118 M2 50 L300 118" stroke="#BFDBFE" stroke-width="1.5" fill="none"/>
       <rect x="40" y="118" width="260" height="48" rx="6" fill="#2563EB" class="grow-x" data-step="2" style="--d:400ms"/>
       <text x="56" y="149" font-size="19" fill="#fff" font-weight="620">inference, zoomed 300×</text>
-      <text x="0" y="236" font-size="21" class="mu">median</text><text x="0" y="290" font-size="46" font-weight="700" class="bl">1.75 ms</text>
-      <text x="260" y="236" font-size="21" class="mu">p95</text><text x="260" y="290" font-size="46" font-weight="700">1.80 ms</text>
+      <text x="0" y="236" font-size="21" class="mu">median</text><text x="0" y="290" font-size="46" font-weight="700" class="bl">1.76 ms</text>
+      <text x="260" y="236" font-size="21" class="mu">p95</text><text x="260" y="290" font-size="46" font-weight="700">1.87 ms</text><text x="0" y="326" font-size="19" class="mu">with log-mel: 6.25 ms, about 1.3 % of real time</text>
     </svg>
   </div>
   <div class="a" data-step="3" style="position:absolute;left:1380px;top:300px;width:412px">
@@ -610,11 +639,31 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
       <g font-size="18"><rect x="0" y="202" width="22" height="8" rx="4" fill="#BFDBFE"/><text x="32" y="211" class="mu">Python</text>
         <rect x="120" y="205" width="22" height="2.5" fill="#1D4ED8"/><text x="152" y="211" class="mu">Kotlin</text></g>
     </svg>
-    <div style="font-size:22px;margin-top:26px;color:var(--muted)">features differ by at most</div>
-    <div style="font-size:44px;font-weight:700;color:var(--ink);margin-top:6px;letter-spacing:-.02em">9.5 × 10<sup style="font-size:24px">−7</sup></div>
+    <div style="font-size:22px;margin-top:26px;color:var(--muted)">p(lock) on the phone vs. Python</div>
+    <div style="font-size:44px;font-weight:700;color:var(--ink);margin-top:6px;letter-spacing:-.02em">≤ 5 × 10<sup style="font-size:24px">−7</sup></div>
   </div>
   <div class="a" data-step="3" style="--d:400ms;position:absolute;left:128px;top:880px">
-    <span class="chip amber"><svg><use href="#i-flask"/></svg>Size and speed don’t depend on the weights. Training on our real recordings is in progress.</span>
+    <span class="chip blue"><svg><use href="#i-check"/></svg>Measured on the Pixel 7a with the trained E0 model, 200 real test windows</span>
+  </div>
+</section>
+
+<!-- ======================================================= RESULTS 1 -->
+<section class="slide" data-title="Final test">
+  <h2 class="t a" style="--d:120ms">On new sessions: <em>11 of 11</em> locks, but 3 false alarms</h2>
+  <svg viewBox="0 0 1664 470" style="position:absolute;left:128px;top:290px;width:1664px;height:470px"><text x="300" y="20" font-size="17" class="mu">lock recordings found (of 11)</text><text x="1020" y="20" font-size="17" class="mu">false lock events in 33.5 min</text><g class="a fade" data-step="1"><text x="0" y="100" font-size="27" font-weight="650" class="bl">E0</text><text x="0" y="128" font-size="18" class="mu">in the app</text><rect class="grow-x" data-step="1" x="300" y="80" width="560" height="38" rx="4" fill="#2563EB"/><text x="874" y="108" font-size="22" font-weight="650" class="mono">11/11</text><rect class="grow-x" data-step="1" style="--d:200ms" x="1020" y="80" width="150" height="38" rx="4" fill="#DC2626"/><text x="1184" y="108" font-size="22" font-weight="650" class="mono">3</text></g><g class="a fade" data-step="2"><text x="0" y="220" font-size="27" font-weight="650">E3</text><text x="0" y="248" font-size="18" class="mu">+ real background mixing</text><rect class="grow-x" data-step="2" x="300" y="200" width="560" height="38" rx="4" fill="#94A3B8"/><text x="874" y="228" font-size="22" font-weight="650" class="mono">11/11</text><rect class="grow-x" data-step="2" style="--d:200ms" x="1020" y="200" width="500" height="38" rx="4" fill="#DC2626"/><text x="1534" y="228" font-size="22" font-weight="650" class="mono">10</text></g><g class="a fade" data-step="2"><text x="0" y="340" font-size="27" font-weight="650">bin2</text><text x="0" y="368" font-size="18" class="mu">earlier model</text><rect class="grow-x" data-step="2" x="300" y="320" width="407" height="38" rx="4" fill="#CBD5E1"/><text x="721" y="348" font-size="22" font-weight="650" class="mono">8/11</text><rect class="grow-x" data-step="2" style="--d:200ms" x="1020" y="320" width="3" height="38" rx="4" fill="#CBD5E1"/><text x="1037" y="348" font-size="22" font-weight="650" class="mono">0</text></g><text x="0" y="440" font-size="19" class="mu a fade" data-step="2">E3 caught the same locks with 3× the false alarms. bin2 had none, but missed 3 of 11.</text></svg>
+  <div class="a" data-step="3" style="position:absolute;left:128px;top:860px;display:flex;gap:14px;align-items:center">
+    <span class="chip red"><svg><use href="#i-alert"/></svg>proposal goal: ≤ 1 false alert per day · E0: ≈ 5 per hour</span>
+    <span class="cap" style="margin-left:6px">All 11 locks: pocket, Door 1, Pixel · no hand-held locks · test sessions never used before</span>
+  </div>
+</section>
+
+<!-- ======================================================= RESULTS 2 -->
+<section class="slide" data-title="What the results taught us">
+  <h2 class="t a" style="--d:120ms">Better in development ≠ better on new data</h2>
+  <svg viewBox="0 0 900 470" style="position:absolute;left:128px;top:290px;width:900px;height:470px"><text x="0" y="20" font-size="17" class="mu">E3 (background mixing) vs. E0</text><g class="a fade" data-step="1" style="--d:0ms"><text x="0" y="84" font-size="23" font-weight="630">Development (leave-one-session-out)</text><text x="0" y="112" font-size="18" class="mu">pocket locks found</text><rect x="440" y="60" width="150" height="64" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/><text x="515" y="88" font-size="15" class="mu" text-anchor="middle">E0</text><text x="515" y="114" font-size="24" font-weight="700" class="mono bl" text-anchor="middle">8/14</text><rect x="610" y="60" width="150" height="64" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/><text x="685" y="88" font-size="15" class="mu" text-anchor="middle">E3</text><text x="685" y="114" font-size="24" font-weight="700" class="mono" text-anchor="middle">13/14</text><text x="780" y="100" font-size="19" font-weight="650" class="bl">E3 better</text></g><g class="a fade" data-step="1" style="--d:200ms"><text x="0" y="214" font-size="23" font-weight="630">Development</text><text x="0" y="242" font-size="18" class="mu">false lock events</text><rect x="440" y="190" width="150" height="64" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/><text x="515" y="218" font-size="15" class="mu" text-anchor="middle">E0</text><text x="515" y="244" font-size="24" font-weight="700" class="mono bl" text-anchor="middle">0</text><rect x="610" y="190" width="150" height="64" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/><text x="685" y="218" font-size="15" class="mu" text-anchor="middle">E3</text><text x="685" y="244" font-size="24" font-weight="700" class="mono" text-anchor="middle">3</text><text x="780" y="230" font-size="19" font-weight="650" class="rd">E3 worse</text></g><g class="a fade" data-step="1" style="--d:400ms"><text x="0" y="344" font-size="23" font-weight="630">Final test, new sessions</text><text x="0" y="372" font-size="18" class="mu">false lock events</text><rect x="440" y="320" width="150" height="64" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/><text x="515" y="348" font-size="15" class="mu" text-anchor="middle">E0</text><text x="515" y="374" font-size="24" font-weight="700" class="mono bl" text-anchor="middle">3</text><rect x="610" y="320" width="150" height="64" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/><text x="685" y="348" font-size="15" class="mu" text-anchor="middle">E3</text><text x="685" y="374" font-size="24" font-weight="700" class="mono" text-anchor="middle">10</text><text x="780" y="360" font-size="19" font-weight="650" class="rd">E3 worse</text></g><text x="0" y="450" font-size="19" class="mu a fade" data-step="1" style="--d:700ms">We kept E0. The development gain came from one session the methods were designed around.</text></svg>
+  <div style="position:absolute;left:1110px;top:290px;width:682px">
+    <div class="item a" data-step="2"><svg style="color:var(--blue)"><use href="#i-phone"/></svg><span>Missed pocket melodies were weak<span class="s">5–20 dB quieter relative to a louder background; the model is sensitive to level</span></span></div>
+    <div class="item a" data-step="3"><svg style="color:var(--red)"><use href="#i-door"/></svg><span>A second door is not covered<span class="s">trained without Door 2, it found 0 of 10 Door 2 locks. Same three notes, tuned 0.3–1 % lower, and recorded on another phone</span></span></div>
   </div>
 </section>
 
@@ -630,24 +679,24 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
       <use href="#i-mic" x="278" y="275" width="38" height="38" style="color:#2563EB"/><text x="330" y="290" font-size="21" font-weight="620">Mic on</text><text x="330" y="317" font-size="19" class="mu">≤ 3 min</text>
       <line x1="458" y1="295" x2="506" y2="295" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
       <rect x="512" y="240" width="210" height="110" rx="14" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
-      <use href="#i-door" x="534" y="275" width="38" height="38" style="color:#2563EB"/><text x="586" y="290" font-size="21" font-weight="620">Door close</text><text x="586" y="317" font-size="19" class="mu">heard</text>
+      <use href="#i-cpu" x="534" y="275" width="38" height="38" style="color:#2563EB"/><text x="586" y="290" font-size="21" font-weight="620">Score each</text><text x="586" y="317" font-size="19" class="mu">1 s window</text>
     </g>
     <g class="a left" data-step="1">
       <path d="M724 280 C770 280 760 90 806 90" fill="none" stroke="#2563EB" stroke-width="1.75" marker-end="url(#arrB)"/>
-      <text x="756" y="160" font-size="18" class="bl" text-anchor="end">lock ≤ 10 s</text>
+      <text x="756" y="160" font-size="18" class="bl" text-anchor="end">p(lock) ≥ 0.5</text>
       <rect x="812" y="36" width="348" height="110" rx="14" fill="#2563EB"/>
-      <use href="#i-check" x="834" y="72" width="38" height="38" style="color:#fff"/><text x="886" y="86" font-size="22" font-weight="650" fill="#fff">Lock sound detected</text><text x="886" y="116" font-size="18" fill="#BFDBFE">logged with the time</text>
+      <use href="#i-check" x="834" y="72" width="38" height="38" style="color:#fff"/><text x="886" y="86" font-size="22" font-weight="650" fill="#fff">Lock sound detected</text><text x="886" y="116" font-size="18" fill="#BFDBFE">mic stops, logged with time</text>
     </g>
     <g class="a left" data-step="2">
       <path d="M724 295 H806" fill="none" stroke="#DC2626" stroke-width="1.75" marker-end="url(#arrR)"/>
       <rect x="812.75" y="240" width="346" height="110" rx="14" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
-      <use href="#i-alert" x="834" y="276" width="38" height="38" style="color:#DC2626"/><text x="886" y="290" font-size="22" font-weight="650">Door closed,</text><text x="886" y="319" font-size="22" font-weight="650">no lock sound → alert</text>
+      <use href="#i-alert" x="834" y="276" width="38" height="38" style="color:#DC2626"/><text x="886" y="290" font-size="22" font-weight="650">Lock sound not detected</text><text x="886" y="319" font-size="18" class="mu">alert after the 3-min window</text>
     </g>
     <g class="a left" data-step="3">
       <path d="M724 310 C770 310 760 500 806 500" fill="none" stroke="#94A3B8" stroke-width="1.75" stroke-dasharray="5 6" marker-end="url(#arr)"/>
-      <text x="756" y="440" font-size="18" class="mu" text-anchor="end">nothing clear</text>
+      <text x="756" y="440" font-size="18" class="mu" text-anchor="end">no model / mic silenced</text>
       <rect x="812.75" y="444" width="346" height="110" rx="14" fill="#fff" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 6"/>
-      <use href="#i-help" x="834" y="480" width="38" height="38" style="color:#64748B"/><text x="886" y="494" font-size="22" font-weight="650">Not verified</text><text x="886" y="523" font-size="18" class="mu">never “unlocked”</text>
+      <use href="#i-help" x="834" y="480" width="38" height="38" style="color:#64748B"/><text x="886" y="494" font-size="22" font-weight="650">Verification unavailable</text><text x="886" y="523" font-size="18" class="mu">never “unlocked”</text>
     </g>
   </svg>
   <div class="phone a right" style="--d:350ms;left:1400px;top:200px;height:740px">
@@ -656,7 +705,7 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
     <div style="margin-top:56px">
       <div class="notif a down" data-step="2">
         <div class="app red"><svg><use href="#i-alert"/></svg></div>
-        <div style="flex:1"><div class="meta"><span>HearDeLock</span><span>now</span></div><div class="ttl">Door closed</div><div class="sub">No lock sound detected</div></div>
+        <div style="flex:1"><div class="meta"><span>HearDeLock</span><span>now</span></div><div class="ttl">Lock sound not detected</div><div class="sub">within the observation period</div></div>
       </div>
       <div class="notif a down" data-step="1">
         <div class="app"><svg><use href="#i-lock"/></svg></div>
@@ -664,7 +713,7 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
       </div>
     </div>
   </div>
-  <div class="a" data-step="3" style="--d:300ms;position:absolute;left:128px;top:910px"><span class="cap">We report the sound we heard, never that the bolt is engaged. The alert path is unit-tested, not yet tried at a real door.</span></div>
+  <div class="a" data-step="3" style="--d:300ms;position:absolute;left:128px;top:910px"><span class="cap">We report the sound we heard, never that the bolt is engaged. The logic has 30 unit tests.</span></div>
 </section>
 
 <!-- ======================================================= 14 ANDROID -->
@@ -672,9 +721,9 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
   <h2 class="t a" style="--d:120ms">Working within Android’s background rules</h2>
   <svg id="lifeSvg" viewBox="0 0 1664 360" style="position:absolute;left:128px;top:300px;width:1664px;height:360px"></svg>
   <div class="a" data-step="4" style="position:absolute;left:128px;top:740px;width:1664px;display:flex;gap:90px;align-items:flex-end;border-top:1px solid var(--line);padding-top:40px">
-    <div><div class="big-n"><span class="count" data-to="63" data-step="4">63</span></div><div class="muted" style="font-size:22px;margin-top:8px">JVM unit tests</div></div>
-    <div><div class="big-n"><span class="count" data-to="11" data-step="4">11</span></div><div class="muted" style="font-size:22px;margin-top:8px">Python tests</div></div>
-    <div><div class="big-n"><span class="count" data-to="2" data-step="4">2</span></div><div class="muted" style="font-size:22px;margin-top:8px">on-device inference tests</div></div>
+    <div><div class="big-n"><span class="count" data-to="108" data-step="4">108</span></div><div class="muted" style="font-size:22px;margin-top:8px">JVM unit tests</div></div>
+    <div><div class="big-n"><span class="count" data-to="31" data-step="4">31</span></div><div class="muted" style="font-size:22px;margin-top:8px">Python tests</div></div>
+    <div><div class="big-n"><span class="count" data-to="3" data-step="4">3</span></div><div class="muted" style="font-size:22px;margin-top:8px">tests on the phone itself</div></div>
     <div style="margin-left:auto;padding-bottom:8px"><span class="chip"><svg><use href="#i-phone"/></svg>Pixel 7a · Android 17 · Kotlin · LiteRT</span></div>
   </div>
 </section>
@@ -711,7 +760,7 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
   <div class="card a right" data-step="2" style="position:absolute;left:1330px;top:270px;width:462px;padding:28px 30px">
     <div class="col-h">Data used</div>
     <div class="item"><svg style="color:var(--blue)"><use href="#i-moon"/></svg><span>Midnight session<span class="s">10 lock · 10 unlock · 5 door · 9.1 min ambient</span></span></div>
-    <div class="item"><svg style="color:var(--blue)"><use href="#i-hand"/></svg><span>Next-day departures<span class="s">5 in hand · 5 in pocket · 9.8 min ambient</span></span></div>
+    <div class="item"><svg style="color:var(--blue)"><use href="#i-hand"/></svg><span>Next-day departures<span class="s">5 in hand · 5 in pocket · 9.8 min ambient · labels disputed</span></span></div>
     <div class="item"><svg style="color:var(--blue)"><use href="#i-db"/></svg><span>Public ESC-50<span class="s">240 clips: doors, alarms, bells, household</span></span></div>
   </div>
   <div class="a" data-step="2" style="position:absolute;left:128px;top:880px;display:flex;align-items:center">
@@ -734,7 +783,7 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
     <div class="a" data-step="3" style="margin-top:24px;font-size:24px;line-height:1.4">With one pocket clip in the enrolment, the best reached <b>0.43</b>, catching 20 % at 0 false alarms.</div>
   </div>
   <div class="a" data-step="3" style="position:absolute;left:128px;top:880px;display:flex;align-items:center">
-    <span class="chip red"><svg><use href="#i-alert"/></svg>Not good enough to ship</span><span class="cap" style="margin-left:14px">Only 5 pocket clips · the night result is the easy case</span>
+    <span class="chip red"><svg><use href="#i-alert"/></svg>Labels disputed</span><span class="cap" style="margin-left:14px">Gregor’s later audit found no lock melody in these 10 next-day files; this result needs re-checking</span>
   </div>
 </section>
 
@@ -773,20 +822,20 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
   <div style="position:absolute;left:128px;top:280px;width:1664px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px">
     <div class="card a" style="--d:320ms;padding:28px 30px 30px">
       <svg class="ic" style="color:var(--blue);width:30px;height:30px"><use href="#i-cpu"/></svg>
-      <div style="font-size:26px;font-weight:640;margin-top:16px">No accuracy numbers yet</div>
-      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">The CNN isn’t trained on real recordings yet. The one-shot numbers come from 35 clips at one door.</div></div>
+      <div style="font-size:26px;font-weight:640;margin-top:16px">A small final test</div>
+      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">11 lock recordings, all pocket, one door, one phone. No hand-held locks in the test.</div></div>
     <div class="card a" style="--d:440ms;padding:28px 30px 30px">
-      <svg class="ic" style="color:var(--blue);width:30px;height:30px"><use href="#i-door"/></svg>
-      <div style="font-size:26px;font-weight:640;margin-top:16px">One phone, one door</div>
-      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">One pocket position, two sessions and one live hour. Other doors and phones are untested.</div></div>
-    <div class="card a" style="--d:560ms;padding:28px 30px 30px">
-      <svg class="ic" style="color:var(--blue);width:30px;height:30px"><use href="#i-flask"/></svg>
-      <div style="font-size:26px;font-weight:640;margin-top:16px">Thresholds fitted on our data</div>
-      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">F’s thresholds were picked after seeing the sessions. The live hour is the only independent check.</div></div>
-    <div class="card a" style="--d:680ms;padding:28px 30px 30px">
       <svg class="ic" style="color:var(--blue);width:30px;height:30px"><use href="#i-alert"/></svg>
-      <div style="font-size:26px;font-weight:640;margin-top:16px">False-trigger rate unknown</div>
-      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">0 false in 44 min only bounds it at ≈ 4 per hour. Departures: still 2 of 10 missed.</div></div>
+      <div style="font-size:26px;font-weight:640;margin-top:16px">Too many false alarms</div>
+      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">3 false lock events in 33.5 min (≈ 5 per hour). The goal was at most 1 per day.</div></div>
+    <div class="card a" style="--d:560ms;padding:28px 30px 30px">
+      <svg class="ic" style="color:var(--blue);width:30px;height:30px"><use href="#i-door"/></svg>
+      <div style="font-size:26px;font-weight:640;margin-top:16px">The second door isn’t covered</div>
+      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">Trained without it: 0 of 10 locks. Its trigger recordings showed no dips. Only iPhone data.</div></div>
+    <div class="card a" style="--d:680ms;padding:28px 30px 30px">
+      <svg class="ic" style="color:var(--blue);width:30px;height:30px"><use href="#i-flask"/></svg>
+      <div style="font-size:26px;font-weight:640;margin-top:16px">Trigger’s everyday false rate</div>
+      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">Under 1 hour of marked home life. The thresholds were picked after seeing earlier sessions.</div></div>
     <div class="card a" style="--d:800ms;padding:28px 30px 30px">
       <svg class="ic" style="color:var(--blue);width:30px;height:30px"><use href="#i-lock"/></svg>
       <div style="font-size:26px;font-weight:640;margin-top:16px">A sound is not a bolt</div>
@@ -794,35 +843,35 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
     <div class="card a" style="--d:920ms;padding:28px 30px 30px">
       <svg class="ic" style="color:var(--blue);width:30px;height:30px"><use href="#i-battery"/></svg>
       <div style="font-size:26px;font-weight:640;margin-top:16px">Not measured yet</div>
-      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">Battery use, Wi-Fi reconnection delay, and the end-to-end alert at a real door.</div></div>
+      <div style="font-size:20px;color:var(--muted);margin-top:8px;line-height:1.45">Battery use, microphone time vs. always-on, and full live departures with E0.</div></div>
   </div>
 </section>
 
 <!-- ======================================================= 15 STATUS -->
 <section class="slide" data-title="Status and next steps">
-  <h2 class="t a" style="--d:120ms">Where we are, and how we’ll judge it</h2>
+  <h2 class="t a" style="--d:120ms">Where we are, against our own targets</h2>
   <div style="position:absolute;left:128px;top:290px;width:1664px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px">
     <div class="card a" style="--d:250ms;padding:30px 32px 34px;border-top:4px solid var(--blue)">
       <div class="col-h" style="color:var(--blue)"><svg><use href="#i-check"/></svg>Done</div>
       <div class="item"><svg style="color:var(--blue)"><use href="#i-phone"/></svg><span>Android app + service<span class="s">armed, background mic, Doze</span></span></div>
-      <div class="item"><svg style="color:var(--blue)"><use href="#i-magnet"/></svg><span>Door-crossing trigger<span class="s">2 sessions + 1 live hour</span></span></div>
-      <div class="item"><svg style="color:var(--blue)"><use href="#i-cpu"/></svg><span>Audio + int8 path<span class="s">parity-tested, 1.75 ms</span></span></div>
+      <div class="item"><svg style="color:var(--blue)"><use href="#i-magnet"/></svg><span>Door-crossing trigger<span class="s">40 / 44 live crossings</span></span></div>
+      <div class="item"><svg style="color:var(--blue)"><use href="#i-cpu"/></svg><span>Lock model E0 in the app<span class="s">int8, 1.76 ms on the Pixel</span></span></div>
     </div>
     <div class="card a" data-step="1" style="padding:30px 32px 34px;border-top:4px solid var(--amber)">
       <div class="col-h" style="color:var(--amber)"><svg class="pulse"><use href="#i-clock"/></svg>In progress</div>
-      <div class="item"><svg style="color:var(--amber)"><use href="#i-mic"/></svg><span>Real door recordings<span class="s">in hand and in pocket</span></span></div>
-      <div class="item"><svg style="color:var(--amber)"><use href="#i-cpu"/></svg><span>Train the CNN on them<span class="s">grouped split, then int8</span></span></div>
-      <div class="item"><svg style="color:var(--amber)"><use href="#i-flask"/></svg><span>CNN vs. one-shot enrolment<span class="s">exploration in PR #1</span></span></div>
+      <div class="item"><svg style="color:var(--amber)"><use href="#i-mic"/></svg><span>A new recording session<span class="s">to decide E0 vs. E3 fairly</span></span></div>
+      <div class="item"><svg style="color:var(--amber)"><use href="#i-door"/></svg><span>Pixel recordings at Door 2<span class="s">trigger and lock sound</span></span></div>
+      <div class="item"><svg style="color:var(--amber)"><use href="#i-flask"/></svg><span>One-shot enrolment<span class="s">exploration in PR #1</span></span></div>
     </div>
     <div class="card a" data-step="2" style="padding:30px 32px 34px;border-top:4px solid var(--line2)">
       <div class="col-h"><svg><use href="#i-pulse"/></svg>Next</div>
       <div class="item"><svg style="color:var(--muted)"><use href="#i-clock"/></svg><span>Long everyday run<span class="s">false triggers per hour</span></span></div>
       <div class="item"><svg style="color:var(--muted)"><use href="#i-out"/></svg><span>Live departures + arrivals</span></div>
-      <div class="item"><svg style="color:var(--muted)"><use href="#i-battery"/></svg><span>Battery · a second door</span></div>
+      <div class="item"><svg style="color:var(--muted)"><use href="#i-battery"/></svg><span>Battery · mic-on time</span></div>
     </div>
   </div>
   <div class="a" data-step="3" style="position:absolute;left:128px;top:790px;width:1664px">
-    <div class="cap" style="letter-spacing:.1em;text-transform:uppercase">Targets from our proposal</div>
+    <div class="cap" style="letter-spacing:.1em;text-transform:uppercase">Proposal target → where we are</div>
     <div style="display:flex;gap:24px;margin-top:16px" id="targets"></div>
   </div>
 </section>
@@ -968,16 +1017,16 @@ const pathOf = pts => pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixe
   s.insertBefore(t, s.children[3]);
 })();
 
-/* slide 9: live shadow test (counts; grouped by direction) */
+/* slide 9: two live shadow tests (counts; grouped by direction) */
 (() => {
   const s = document.getElementById('shadowSvg');
-  const rows = [['Old dip detector','E',[0,0],[10,0],'10 / 20',1],['New shape detector','F',[8,0],[4,1],'13 / 20',2],['Both combined','E + F',[8,0],[10,0],'18 / 20',3]];
+  const rows = [['Old dip detector','E',[0,0],[22,0],'22 / 44',1],['New shape detector','F',[18,0],[6,1],'25 / 44',2],['Both combined','E + F',[18,0],[22,0],'40 / 44',3]];
   el('rect',{x:-4,y:120+2*140-52,width:1672,height:104,rx:14,fill:C.blue0,class:'a fade','data-step':3},s);
   const hdr = el('g',{class:'a fade'},s);
-  const u1 = el('use',{href:'#i-out',x:440,y:10,width:28,height:28},hdr); u1.style.color=C.blue;
-  txt(hdr, 478, 32, '10 departures', {'font-size':21,'font-weight':640,class:'bl'});
-  const u2 = el('use',{href:'#i-in',x:970,y:10,width:28,height:28},hdr); u2.style.color=C.ink;
-  txt(hdr, 1008, 32, '10 arrivals', {'font-size':21,'font-weight':640});
+  const u1 = el('use',{href:'#i-out',x:445,y:10,width:28,height:28},hdr); u1.style.color=C.blue;
+  txt(hdr, 483, 32, '22 departures', {'font-size':21,'font-weight':640,class:'bl'});
+  const u2 = el('use',{href:'#i-in',x:975,y:10,width:28,height:28},hdr); u2.style.color=C.ink;
+  txt(hdr, 1013, 32, '22 arrivals', {'font-size':21,'font-weight':640});
   el('line',{x1:0,y1:60,x2:1664,y2:60,stroke:C.line,'stroke-width':1.5},hdr);
   rows.forEach(([name,code,out,inn,res,step],r)=>{
     const y = 120 + r*140;
@@ -985,13 +1034,13 @@ const pathOf = pts => pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixe
     txt(g, 24, y-4, name, {'font-size':26,'font-weight':640});
     txt(g, 24, y+26, code, {'font-size':19,class:'mono mu'});
     const dot = (cx, kind, d) => {
-      const c = el('circle',{cx, cy:y, r:15, class:'a zoom','data-step':step, style:`--d:${d}ms`},s);
+      const c = el('circle',{cx, cy:y, r:9, class:'a zoom','data-step':step, style:`--d:${d}ms`},s);
       if (kind==='hit') c.setAttribute('fill',C.blue);
       else if (kind==='unc') c.setAttribute('fill',C.amber);
       else { c.setAttribute('fill','#fff'); c.setAttribute('stroke',C.line2); c.setAttribute('stroke-width','1.75'); }
     };
-    for (let i=0;i<10;i++) dot(455+i*46, i<out[0]?'hit':'miss', 150+i*45);
-    for (let i=0;i<10;i++) dot(985+i*46, i<inn[0]?'hit':(i<inn[0]+inn[1]?'unc':'miss'), 600+i*45);
+    for (let i=0;i<22;i++) dot(455+i*21, i<out[0]?'hit':'miss', 150+i*20);
+    for (let i=0;i<22;i++) dot(985+i*21, i<inn[0]?'hit':(i<inn[0]+inn[1]?'unc':'miss'), 600+i*20);
     txt(s, 1640, y+14, res, {'font-size':r===2?48:38,'font-weight':700,'text-anchor':'end',class:(r===2?'bl ':'')+'a fade','data-step':step,style:'--d:1100ms'});
   });
   const lg = el('g',{class:'a fade','data-step':2,style:'--d:1200ms'},s);
@@ -1045,11 +1094,8 @@ spectro(document.getElementById('specSmall'), {dur:1, mel:true, notes: melody(0.
       for (const [c,w,a] of bursts){ const d=x-c; if (d>0 && d<w) v += gauss()*a*Math.exp(-d/(w/3)); } pts.push([x,120+v]); } return pts; };
   const one = [[40,60,50],[190,40,34]];
   document.getElementById('wavA').setAttribute('d', pathOf(wave(600, [...one, ...one.map(([c,w,a])=>[c+300,w,a])])));
-  const pts = wave(300,[[60,60,50],[200,50,44]]);
+  const pts = wave(300,[[60,60,50],[200,50,44]]).map(p=>[p[0],p[1]]);
   document.getElementById('wavB').setAttribute('d', pathOf(pts));
-  const om = document.getElementById('onsetMarks');
-  [[60,60],[200,50]].forEach(([c,w])=>{ el('path',{d:pathOf(pts.filter(p=>p[0]>=c-2 && p[0]<=c+w)),fill:'none',stroke:C.blue,'stroke-width':1.75},om);
-    el('path',{d:`M${c} 28 l-7 -11 h14z`,fill:C.amber},om); });
 })();
 
 /* slide 12: parity curves */
@@ -1077,15 +1123,17 @@ spectro(document.getElementById('specSmall'), {dur:1, mel:true, notes: melody(0.
   });
 })();
 
-/* slide 15: proposal targets */
+/* targets vs now */
 (() => {
   const box = document.getElementById('targets');
-  [[95,'≥ 95 %','lock recall, own door'],[90,'≥ 90 %','lock recall, unseen door'],[100,'≤ 1 / day','false alerts'],[80,'−80 %','mic-on time vs always-on']].forEach(([p,big,sub],i)=>{
-    const d = document.createElement('div'); d.className='card'; d.style.cssText='flex:1;display:flex;gap:20px;align-items:center;padding:20px 24px';
-    d.innerHTML = `<svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#E2E8F0" stroke-width="6"/>
-      <circle cx="32" cy="32" r="26" fill="none" stroke="#2563EB" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32 32)"
-       class="ring" data-step="3" pathLength="1" style="--d:${200+i*150}ms;--p:${p/100}"/></svg>
-      <div><div style="font-size:32px;font-weight:700;letter-spacing:-.02em">${big}</div><div style="font-size:18px;color:var(--muted);margin-top:2px">${sub}</div></div>`;
+  [['Lock recall, own door','≥ 95 %','11 / 11','pocket only, n = 11','#2563EB'],
+   ['Lock recall, unseen door','≥ 90 %','0 / 10','trained without Door 2','#DC2626'],
+   ['False alerts','≤ 1 / day','3 in 33.5 min','≈ 5 per hour','#DC2626'],
+   ['Mic-on time vs always-on','−80 %','not measured','','#94A3B8']].forEach(([t,goal,now,sub,col])=>{
+    const d = document.createElement('div'); d.className='card'; d.style.cssText=`flex:1;padding:18px 22px;border-left:4px solid ${col}`;
+    d.innerHTML = `<div style="font-size:18px;color:var(--muted)">${t} · goal ${goal}</div>
+      <div style="font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:4px;color:${col==='#94A3B8'?'var(--muted)':'var(--ink)'}">${now}</div>
+      <div style="font-size:17px;color:var(--muted);margin-top:2px;min-height:20px">${sub}</div>`;
     box.appendChild(d);
   });
 })();
