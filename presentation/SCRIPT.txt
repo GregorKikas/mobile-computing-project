@@ -1,0 +1,374 @@
+HearDeLock: speaker script
+==========================
+
+Deck:     presentation/dist/HearDeLock.html  (open in Chrome, press F for full screen)
+Controls: Right arrow / Space / click = next build step,  Left arrow = back,  Home / End
+Length:   about 18 minutes at a calm pace. Andrii: slides 1-4, 10-12, 15-21. Gregor: slides 5-9, 13-14.
+Cues:     [click] means advance once. Every click reveals the next piece of the slide, so say the
+          sentence after the cue while it animates in.
+Short on time? Skip slide 5 (the method), slide 14 (Android) and slides 17-18 (exploration
+          details), and trim slide 3 to one sentence. Don't skip slide 19 (limitations).
+
+
+------------------------------------------------------------------
+01  Title                                       ANDRII   ~0:30
+------------------------------------------------------------------
+Hi everyone, I'm Andrii, and this is Gregor. Our project is HearDeLock.
+
+It's about a question most of us ask on the way to class: did I lock the door?
+Your phone was in your pocket when the door closed, so maybe it could have heard the lock.
+That's the question we're testing. This is an early prototype, and we'll be clear about
+what works and what doesn't yet.
+
+
+------------------------------------------------------------------
+02  Problem                                     ANDRII   ~1:00
+------------------------------------------------------------------
+In Korea most apartments have electronic keypad locks. You close the door, it locks
+itself and plays a short tune. So in theory you can't forget.
+
+[click]  In practice it can fail without you noticing. The lock may be in manual mode,
+[click]  the door may not have fully latched, so the bolt has nowhere to go,
+[click]  or the battery is dead.
+         You're already walking to the elevator, so you don't notice the tune is missing.
+
+[click]  And this is common: more than half of Korean households already had a digital
+         lock in 2011. The usual fix is to buy a smart lock or install sensors.
+         We wanted to use only the phone you already carry.
+
+
+------------------------------------------------------------------
+03  Related work                                ANDRII   ~1:00
+------------------------------------------------------------------
+Here's how prior work fits. Left to right: does it need a device at the door, or only
+your own phone? Bottom to top: does it detect that a door opened or closed, or does it
+know whether the door locked?
+
+[click]  Several systems detect door events, but need a phone or device mounted at the door.
+[click]  Phone-only methods use the magnetometer or barometer, but they only see door events.
+         The magnetometer alone gets 60 to 87 percent.
+[click]  Closest to us: Android and iOS can learn a custom sound, and there's a TinyML
+         lock-sound detector. So listening for a lock sound is not new. These either listen
+         all the time and alert per sound, or need a board next to the door.
+[click]  Our angle is narrower: use only your own phone, switch the microphone on only at
+         the door, and measure what that costs and gains. That's the contribution we're
+         aiming for, not lock detection itself.
+
+
+------------------------------------------------------------------
+04  Idea: two tiers                             ANDRII   ~1:00
+------------------------------------------------------------------
+The core idea has two tiers. Tier 1 is always on but uses no audio: the magnetometer,
+the step detector and your home Wi-Fi. The barometer was in our proposal. Gregor will
+show why we dropped it.
+
+[click]  When Tier 1 sees a door crossing, it turns the microphone on.
+[click]  Tier 2: an onset gate passes only sudden sounds, we compute a one-second
+         log-mel spectrogram, and an int8 CNN classifies it on the phone.
+[click]  A small state machine turns these sounds into an answer: a log entry or an alert.
+         The microphone is never on for more than three minutes, and no audio is stored.
+
+Gregor, over to you.
+
+
+------------------------------------------------------------------
+05  Trigger: method                             GREGOR   ~0:50
+------------------------------------------------------------------
+Our first question was which cheap sensor can actually see a door crossing. Instead of
+guessing, we built an automatic experiment into the app. The phone stays in your pocket,
+and vibration cues tell you what to do: stand still, go out and back in through the door
+six times, walk around, sit down.
+
+[click]  Meanwhile the app records pressure, magnetic field, acceleration, steps, Wi-Fi
+         and audio. These lines are a sketch of what each stream looks like.
+[click]  Everything runs on one clock: audio and sensors line up to about two milliseconds.
+         The audio is our reference, because the lock's melody tells us exactly when a
+         real door cycle happened. We ran this twice at a real door.
+
+
+------------------------------------------------------------------
+06  Trigger: result                             GREGOR   ~1:00
+------------------------------------------------------------------
+[click]  The barometer was our first choice from the literature. But in a pocket, a door
+         cycle changed the pressure by only 0.03 to 0.06 hectopascal, while just sitting
+         down gave 0.2, because the pocket gets squeezed.
+[click]  So the barometer is rejected for this door.
+[click]  The magnetometer was the surprise. The steel door frame bends the Earth's magnetic
+         field, so each crossing we recorded gave a sharp V-shaped dip,
+[click]  followed by a level step. The sign of that step gives the direction: going out the
+         level rises, coming in it falls.
+         Wi-Fi, by the way, had the same signal strength on both sides of the door, so it
+         only tells us "home or not home".
+
+
+------------------------------------------------------------------
+07  Departures are the hard case                GREGOR   ~0:45
+------------------------------------------------------------------
+Here are the dip depths from our second session. Coming in, the dips are deep, 16 to 20
+microtesla. Going out, they're much shallower. We think the phone sits differently in
+the pocket in each direction, but we haven't verified that.
+
+[click]  And ordinary walking and sitting in the flat gives dips of up to 9.5.
+[click]  So a single threshold either misses departures or fires while you walk around.
+         With ours we caught all three arrivals but only one of three departures, and
+         departures are the case we care about most.
+
+
+------------------------------------------------------------------
+08  Look at the shape                           GREGOR   ~0:50
+------------------------------------------------------------------
+So we looked at the shape of the signal, not just how deep the dip is.
+
+[click]  Our new detector, F, waits three seconds after the dip and measures two things:
+         the step, meaning did the field settle at a new level, and the rebound, how sharply
+         it came back up from the bottom of the dip.
+[click]  If we plot every candidate from both sessions, departures sit top right, arrivals
+         top left, and ordinary movement sits low. Arrivals are fine anyway, because the
+         old detector already catches their deep dips.
+[click]  A rebound of at least 11 and a step of at least 3 microtesla separate departures
+         from everything else. We picked these thresholds by looking at this data, so they
+         needed a test on new data.
+
+
+------------------------------------------------------------------
+09  Live test                                   GREGOR   ~1:00
+------------------------------------------------------------------
+Then we tested it live, in shadow mode: F only logs what it would have done, next to the
+existing detector. One hour: 20 real crossings, then 44 minutes of normal life at home.
+
+[click]  The old dip detector caught all 10 arrivals but none of the 10 departures.
+[click]  F caught 8 of the 10 departures.
+[click]  Combined, 18 of 20, so 90 percent, and the direction was right every time.
+[click]  F had no false triggers; both false ones came from the old detector.
+         Please read this as a first check, not a result. F only logged what it would do;
+         we never ran the combined trigger live. We chose F's thresholds after looking at
+         the earlier sessions. And it's one phone, one door, one pocket, under an hour,
+         with 2 of 10 departures still missed.
+
+Andrii continues with the audio.
+
+
+------------------------------------------------------------------
+10  What the pocket hears                       ANDRII   ~1:00
+------------------------------------------------------------------
+Once the microphone is on, what does it hear? This is a sketch of a pocket recording as
+a spectrogram: time to the right, frequency up.
+
+[click]  Most of the energy is low rumble below 400 hertz, from fabric and movement.
+[click]  But the lock's melody is made of narrow electronic tones, around 2.6 and 3.5
+         kilohertz, 19 to 33 dB above the background. They survive the pocket.
+[click]  The timing works too. The melody plays 6 to 8 seconds after the crossing.
+         On arrivals our trigger turns the microphone on about 6 seconds before it,
+         on departures 2 to 4 seconds before.
+[click]  A hand-written tone rule found only 7 of 15 melodies in the live test, so
+         recognising the lock is a job for a learned model.
+
+
+------------------------------------------------------------------
+11  Audio pipeline                              ANDRII   ~1:00
+------------------------------------------------------------------
+This is the on-device pipeline. Audio streams in at 16 kilohertz.
+
+[click]  An onset gate, using energy and spectral flux, passes only sudden sounds, so the
+         CNN runs only a few times per door event.
+[click]  Each onset becomes a one-second log-mel spectrogram: 98 frames by 64 mel bands.
+[click]  Then a compact CNN: four conv blocks, about 98 thousand parameters.
+[click]  It outputs four classes: lock, door open, door close and other. We dropped
+         "unlock" from the proposal: we only need the lock sound, so the unlock tune and
+         keypad beeps become hard negatives in "other".
+         In training we add low-pass filtering to imitate the pocket, plus background noise,
+         and we split by recording session so the test set is honest.
+
+
+------------------------------------------------------------------
+12  On-device model                             ANDRII   ~0:50
+------------------------------------------------------------------
+Does it fit on a phone?
+
+[click]  Full-integer int8 quantisation makes the model 3.6 times smaller, from 386 to
+         107 kilobytes.
+[click]  On our Pixel 7a one inference takes 1.75 milliseconds at the median, for a whole
+         second of audio. That's this thin line, here zoomed 300 times.
+[click]  And the features computed in Kotlin on the phone match our Python training code
+         to within one in a million, so the model sees the same input on the phone as in
+         training.
+         To be transparent: size and speed don't depend on the trained weights. Training on
+         our real door recordings is what we're doing right now.
+
+Gregor, the last piece is what the user sees.
+
+
+------------------------------------------------------------------
+13  Answer                                      GREGOR   ~0:45
+------------------------------------------------------------------
+The state machine turns sounds into an answer. A crossing turns the microphone on, for at
+most three minutes, and we wait for the door to close.
+
+[click]  If the lock melody follows within 10 seconds, we log "Lock sound detected" with
+         the time.
+[click]  If the door closes and no lock sound comes within 10 seconds, you get a
+         high-priority alert: door closed, no lock sound detected.
+[click]  If nothing clear is heard, we say "not verified", never "unlocked". And we only
+         ever report the sound. We don't claim the bolt actually engaged.
+         This logic is unit-tested, but we haven't yet triggered the alert at a real door,
+         because that needs the trained model.
+
+
+------------------------------------------------------------------
+14  Android constraints                         GREGOR   ~0:50
+------------------------------------------------------------------
+Android doesn't make this easy: an app in the background can't simply start the
+microphone. Our answer: you arm monitoring once with a tap. That starts a foreground
+service with the microphone and location types, and the microphone stays off.
+
+[click]  When a crossing happens, the armed service starts the microphone from the
+         background. We checked this works on Android 17.
+[click]  With the screen off, in Doze, the sensors kept delivering every 50 milliseconds.
+[click]  And the three-minute hard limit switched the microphone off on time.
+[click]  Behind this are 63 unit tests on the JVM, 11 Python tests, and inference tests
+         that run on the phone itself.
+
+Andrii has one more thing we tried.
+
+
+------------------------------------------------------------------
+15  Exploration: one-shot enrolment             ANDRII   ~1:00
+------------------------------------------------------------------
+One more thing we tried, as a side exploration. It's an open pull request, not part of
+the app. Our CNN needs many recordings of each door. Could you instead enrol your own lock
+from one to three examples, with no training at all?
+
+The idea: a large pretrained audio model, AST, turns the enrolment clips into one
+embedding, a prototype.
+[click]  At the door, we compare each tenth of a second of audio with that prototype,
+         after subtracting the room's average sound, and fire above a threshold set from
+         30 seconds of ambient noise. Because nothing is trained per door, it shouldn't
+         memorise one lock.
+[click]  The data is small: one door, a midnight session, five departures in hand and five
+         in a pocket the next day, plus 240 public clips. And it was recorded on an iPhone,
+         while our app runs on a Pixel.
+
+
+------------------------------------------------------------------
+16  Exploration: the realistic case             ANDRII   ~1:00
+------------------------------------------------------------------
+[click]  Enrolled and tested the same night, the frozen encoders are perfect, while our CNN
+         trained on the same three clips reaches about 0.5. But that's the easy case: same
+         room, same night, phone in hand.
+[click]  The realistic case is the next day, in a pocket. Enrolled only at night, neither
+         encoder caught a single pocket lock.
+[click]  Adding one pocket clip to the enrolment helps: the best combination reached 0.43,
+         catching 20 percent of locks with no false alarms. That's progress, but with five
+         pocket clips it's far from good enough to ship.
+
+
+------------------------------------------------------------------
+17  Exploration: other doors                    ANDRII   ~0:45
+------------------------------------------------------------------
+We also wanted to check we hadn't tuned everything to our own door, so we used the public
+ESC-50 dataset.
+[click]  Hand-made audio templates score only 0.22 to 0.34 on doors and alarms they
+         haven't heard.
+[click]  The frozen encoders match new doors and alarms from three examples, and AST raised
+         zero false alarms on 240 household sounds. But these are clean five-second clips,
+         not pocket audio, so this shows generality, not that it works in a pocket.
+
+
+------------------------------------------------------------------
+18  Exploration: cost and lessons               ANDRII   ~0:45
+------------------------------------------------------------------
+[click]  The catch is size. AST is about 86 megabytes in int8, roughly 800 times our CNN.
+         We only measured its speed on a laptop, not yet on a phone. It could be acceptable
+         because the microphone runs for about ten seconds per crossing, but that's
+         unproven.
+[click]  The exploration still paid off. It found a bug in our onset gate: iPhone
+         recordings start with digital silence, which made the gate fire about 30 times per
+         clip instead of 5. It showed real pockets muffle less than our augmentation
+         assumed. And it showed that enrolment must happen on the target phone, in the
+         pocket.
+
+
+
+------------------------------------------------------------------
+19  Limitations                                 ANDRII   ~1:00
+------------------------------------------------------------------
+Before the plan, here is what we can't claim yet.
+
+First, we have no accuracy numbers for the sound model in the app. It hasn't been trained
+on real recordings yet, and the one-shot numbers you just saw come from 35 clips at one door.
+
+Second, everything is one phone, one door, one pocket position: two calibration sessions
+and one live hour. Other doors, phones and carrying positions are untested.
+
+Third, the departure thresholds were chosen after seeing our data. The live hour is the
+only independent check, and it's small.
+
+Fourth, the false-trigger rate is unknown. Zero false triggers in 44 minutes only tells
+us it's below about four per hour. And departures still miss 2 of 10.
+
+Fifth, hearing the lock melody doesn't prove the door is locked. A jammed bolt can still
+play the tune.
+
+And finally, we haven't measured battery use or Wi-Fi reconnection, or run the full alert
+at a real door.
+
+
+------------------------------------------------------------------
+20  Status and targets                          ANDRII   ~0:50
+------------------------------------------------------------------
+So where are we? Done: the Android app and service, the door-crossing trigger with two
+calibration sessions and one live hour, and the full audio and int8 path.
+
+[click]  In progress: we've been recording real door sounds, in hand and in pocket, and
+         we're training the CNN on them, and comparing it with one-shot enrolment.
+[click]  Next: a long everyday run to measure false triggers per hour, live departures and
+         arrivals, battery use, and a second door.
+[click]  We'll judge the result against the targets from our proposal: at least 95 percent
+         of lock sounds caught at our own door and 90 percent at a door the model has never
+         heard, at most one false alert per day, and at least 80 percent less microphone
+         time than always listening.
+
+
+------------------------------------------------------------------
+21  Questions                                   BOTH     ~0:15
+------------------------------------------------------------------
+To sum up: no new hardware, and the microphone is on only at the door. The trigger works
+in a first small test; the sound model is the next big step. Thank you, we're happy to
+take questions.
+
+
+==================================================================
+Likely questions (short answers)
+==================================================================
+Q: Does "lock sound detected" mean the door is locked?
+A: No, and we say so on purpose. It means we heard the lock's melody. A jammed bolt could
+   still play it. That's why the app never says "locked".
+
+Q: Why not just use Wi-Fi to know when I leave?
+A: Our Wi-Fi had the same signal on both sides of the door (-64 dBm), and the phone often
+   reconnects only once you're already inside. It's useful context, not a door trigger.
+
+Q: Why was the barometer rejected when papers use it?
+A: Those papers need a pressure difference across the door. In a pocket, a door cycle
+   changed pressure by only 0.03-0.06 hPa, and sitting down changed it by 0.2 hPa.
+
+Q: How many false triggers per day?
+A: Not known yet. F had 0 false triggers in 44 minutes, which only bounds it at about
+   4 per hour (95 %). A long everyday run is our next step.
+
+Q: Does it work with other lock brands?
+A: The CNN is trained on our doors. Brands play different melodies, so we plan a test on a
+   second door the model hasn't heard, plus few-shot enrolment of your own lock.
+
+Q: Privacy?
+A: The microphone runs only after a door crossing, for at most three minutes. Audio is
+   processed in memory on the phone and never stored or uploaded during monitoring.
+
+Q: What about battery?
+A: Tier 1 uses sensors that are already running at low power; the microphone and CNN run
+   for seconds per door event. We haven't measured battery drain yet. It's on the list.
+
+Q: Which numbers are measured vs. planned?
+A: Measured: the sensor sessions, the live hour (18/20), model size (3.6x), latency
+   (1.75 ms), Kotlin/Python parity. Planned: CNN accuracy on real recordings, false alerts
+   per day, battery.
