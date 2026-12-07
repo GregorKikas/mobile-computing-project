@@ -30,7 +30,7 @@
         android:name=".HearDeLockApp"
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
-        android:label="HearDeLock"
+        android:label="${appLabel}"
         android:supportsRtl="true"
         android:theme="@style/Theme.HearDeLock">
 
@@ -63,7 +63,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.heardelock.files"
+            android:authorities="${applicationId}.files"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

@@ -330,3 +330,30 @@ def test_an_already_used_evaluation_occasion_is_refused_as_final_test(tmp_path):
     check_test_not_used([], h)                                                         # no test set: allowed
     with pytest.raises(SystemExit):
         check_test_not_used([SimpleNamespace(filename="clips/lock/a.wav"), SimpleNamespace(filename="clips/lock/b.wav")], h)
+
+
+def test_iphone_import_resamples_properly_splits_long_recordings_and_skips_unknown_folders(tmp_path, monkeypatch):
+    import json, sys
+    import numpy as np
+    from scipy.io import wavfile
+    from src.dataset import import_iphone
+    src = tmp_path / "src"
+    for folder in ("background noise", "in pocket"):
+        (src / folder).mkdir(parents=True)
+    sr = 22050; t = np.arange(int(sr * 200.0)) / sr                     # 200 s at 22.05 kHz, 3 kHz tone
+    wavfile.write(src / "background noise" / "20261207-120000.wav", sr, (0.1 * np.sin(2 * np.pi * 3000 * t) * 32767).astype(np.int16))
+    wavfile.write(src / "in pocket" / "20261207-120500.wav", sr, np.zeros(sr * 5, np.int16))
+    out = tmp_path / "out"
+    monkeypatch.setattr(sys, "argv", ["x", "--src", str(src), "--out", str(out), "--door", "door_B"])
+    import_iphone.main()
+    rows = json.loads((out / "metadata.json").read_text())
+    rep = json.loads((out / "import_report.json").read_text())
+    assert [r["duration_s"] for r in rows] == [180.0, 20.0]                   # non-overlapping pieces <= 180 s
+    assert [r["source_offset_s"] for r in rows] == [0.0, 180.0]
+    assert all(r["label"] == "not_lock" and r["negative_subtype"] == "background" for r in rows)
+    assert len(rep["skipped"]) == 1 and "in pocket" in rep["skipped"][0]["file"]  # unidentified content is never labelled
+    fs, y = wavfile.read(out / rows[0]["filename"])
+    assert fs == 16000 and y.dtype == np.int16
+    spec = np.abs(np.fft.rfft(y[:16000].astype(float))); f = np.fft.rfftfreq(16000, 1 / 16000)
+    assert abs(f[spec.argmax()] - 3000) <= 1.0                                 # pitch preserved by real resampling
+    assert abs(np.sqrt(np.mean((y[:16000] / 32768.0) ** 2)) - 0.1 / np.sqrt(2)) < 0.005   # level kept as recorded

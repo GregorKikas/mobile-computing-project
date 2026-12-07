@@ -16,9 +16,16 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["appLabel"] = "HearDeLock"
     }
 
     buildTypes {
+        // Debug / benchmark build: its own application id, so it installs ALONGSIDE the production (release) app and
+        // can never replace it or touch its data (separate private and external storage).
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "HearDeLock DEBUG"
+        }
         release {
             isMinifyEnabled = false
             // Signed with the debug key so the release APK is installable for the demo.
@@ -34,7 +41,12 @@ android {
     androidResources { noCompress += listOf("tflite", "bin") }
     // EXPERIMENT assets (git-ignored): FP32/INT8 evaluation models, evaluation JSON and the held-out test windows
     // written by ml/src/export/export_experiment.py. Used only by the Experiments screen, never by monitoring.
-    sourceSets { getByName("main") { assets.srcDirs("src/main/assets", "experiment-assets") } }
+    sourceSets {
+        getByName("main") { assets.srcDirs("src/main/assets", "experiment-assets") }
+        // DEBUG-only benchmark assets (git-ignored; ml/src/export/export_benchmark.py): override assets/experiments/
+        // with the monitoring model's FP32/INT8 pair and identical test windows for ExperimentBenchmarkTest.
+        getByName("debug") { assets.srcDirs("benchmark-assets") }
+    }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 

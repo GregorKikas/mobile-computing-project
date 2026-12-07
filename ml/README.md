@@ -37,6 +37,8 @@ All commands run from `ml/` with the venv's python (`.venv\Scripts\python -m ...
 | `python -m src.sensors.analyze_trace <trace.csv>` | Plots a door-sensor trace exported from the app |
 | `python -m src.dataset.make_synthetic_smoke` | SYNTHETIC smoke-test data (pipeline check only; flagged, never exportable) |
 | `python -m src.export.make_instrumented_fixture --run smoke` | Test-APK-only model fixture for the on-device inference test |
+| `python -m src.dataset.import_iphone --src <folder> --out dataset/raw/<name> --door door_B` | Imports folder-labelled iPhone WAVs (22.05 kHz → 16 kHz, pieces ≤ 180 s, metadata as the app's export; unknown folders skipped) |
+| `python -m src.experiments.final_combined --config E0` / `E3` / `--report` | Final combined (Door 1 Pixel + Door 2 iPhone) training: selection by leave-one-session-out on development data, one final test on new sessions, FP32/INT8 export to `models/final_combined_20261207/` |
 | `python -m src.experiments.loso --config E3_bgsnr` / `--report` | Controlled leave-one-session-out experiments (volume, background mixing, normalisation); results in `models/exp_loso_20261207/` |
 | `python -m src.evaluation.compare_runs --base bin1 --target bin2` | Compares two runs on the target's held-out inputs (refuses if they overlap) |
 | `python -m src.evaluation.make_lock_event_vectors` | Regenerates the window-grid / lock-event parity vectors shared with Kotlin |

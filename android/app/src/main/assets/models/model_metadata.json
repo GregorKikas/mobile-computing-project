@@ -1,0 +1,166 @@
+{
+  "model_name": "heardelock_cnn_final_combined_20261207_E0_int8",
+  "description": "binary lock/not_lock cnn, 98130 params; final test = new sessions iphone_occ1, pixel_occ5, pixel_occ6 (frozen epoch 26 and decision from leave-one-session-out development data)",
+  "exported_utc": "2026-12-07T06:28:18+00:00",
+  "class_order": [
+    "lock",
+    "not_lock"
+  ],
+  "decision": {
+    "threshold": 0.5,
+    "consecutive": 1,
+    "selected_on": "pooled leave-one-session-out development predictions"
+  },
+  "window": {
+    "samples": 16000,
+    "hop_samples": 8000,
+    "sample_rate": 16000
+  },
+  "input": {
+    "shape": [
+      1,
+      98,
+      64,
+      1
+    ],
+    "content": "raw log-mel ln(mel+1e-6), row-major [frame][mel]",
+    "quantization": {
+      "scale": 0.0739508867263794,
+      "zero_point": 59
+    }
+  },
+  "output": {
+    "shape": [
+      1,
+      2
+    ],
+    "content": "softmax probabilities in class_order",
+    "quantization": {
+      "scale": 0.00390625,
+      "zero_point": -128
+    }
+  },
+  "feature_spec": "log-mel 400/160/512, 64 HTK mel 0-8 kHz, ln(x+1e-6)",
+  "evaluation": {
+    "window": {
+      "accuracy": 0.998829861923707,
+      "precision": 0.782608695652174,
+      "recall": 1.0,
+      "f1": 0.8780487804878049,
+      "macro_f1": 0.9387304455055132,
+      "confusion_matrix": [
+        [
+          18,
+          0
+        ],
+        [
+          5,
+          4250
+        ]
+      ],
+      "false_positives": 5,
+      "false_negatives": 0,
+      "n_lock": 18,
+      "n_not_lock": 4255,
+      "by_subtype": {
+        "": {
+          "windows": 275,
+          "false_positives": 0,
+          "false_negatives": 0
+        },
+        "background": {
+          "windows": 3689,
+          "false_positives": 5,
+          "false_negatives": 0
+        },
+        "keypad": {
+          "windows": 39,
+          "false_positives": 0,
+          "false_negatives": 0
+        },
+        "unspecified": {
+          "windows": 270,
+          "false_positives": 0,
+          "false_negatives": 0
+        }
+      }
+    },
+    "session": {
+      "threshold": 0.5,
+      "consecutive": 1,
+      "refractory_s": 5.0,
+      "late_tolerance_s": 3.0,
+      "positive_recordings": 11,
+      "detected": 11,
+      "missed": 0,
+      "false_early_events": 0,
+      "late_events": 0,
+      "negative_recordings": 14,
+      "negative_recordings_with_false_event": 3,
+      "negative_audio_s": 2007.0,
+      "false_events_continuing_mode": 3,
+      "false_alarms_per_hour": 5.381047446420508,
+      "false_alarms_per_hour_note": null,
+      "event_precision": 0.7857142857142857,
+      "event_recall": 1.0,
+      "event_f1": 0.88,
+      "delay_s": {
+        "median": 0.528,
+        "max": 0.614,
+        "min": 0.204
+      },
+      "by_subtype": {
+        "None": {
+          "recordings": 12,
+          "false_lock_events": 0,
+          "detected": 11,
+          "positives": 11
+        },
+        "background": {
+          "recordings": 11,
+          "false_lock_events": 3,
+          "detected": 0,
+          "positives": 0
+        },
+        "keypad": {
+          "recordings": 2,
+          "false_lock_events": 0,
+          "detected": 0,
+          "positives": 0
+        }
+      },
+      "by_position": {
+        "hand": {
+          "recordings": 1,
+          "false_lock_events": 0,
+          "detected": 0,
+          "positives": 0
+        },
+        "pocket": {
+          "recordings": 20,
+          "false_lock_events": 2,
+          "detected": 11,
+          "positives": 11
+        },
+        "unknown": {
+          "recordings": 4,
+          "false_lock_events": 1,
+          "detected": 0,
+          "positives": 0
+        }
+      }
+    }
+  },
+  "preliminary": true,
+  "training_data": {
+    "pixel/not_lock": 82,
+    "pixel/lock": 28,
+    "iphone/not_lock": 19,
+    "iphone/lock": 10
+  },
+  "limitations": [
+    "final test: Door 1 / Pixel pocket locks only (11 recordings); 3 false lock events in 33.5 min of negative audio",
+    "Door 2 lock detection not independently validated (one iPhone session, used for training)",
+    "no hand-held lock recordings in the final test"
+  ]
+}

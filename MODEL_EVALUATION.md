@@ -95,6 +95,107 @@ So `bin2` is more conservative: it removes the false alarms, at the cost of pock
 
 **Not production-ready.**
 
+## Final combined training (2026-12-07): Door 1 / Pixel + Door 2 / iPhone, E0 vs E3
+
+**MONITORING MODEL (approved by the user 2026-12-07): E0 INT8.**
+- **Export:** `export_android.py --run final_combined_20261207/E0 --variant int8 --approve-production`.
+- **Files:** `android/app/src/main/assets/models/heardelock.tflite` (108,944 B, byte-identical to the evaluated
+  model) and `model_metadata.json`.
+- **Decision rule:** p(lock) ≥ 0.50 in 1 window, frozen from development data.
+- **Final test:** 11/11 lock recordings, 3 false lock events in 33.5 min.
+- **Installed:** on the Pixel 2026-12-07 15:37:25.
+
+**Pixel 7a benchmark of E0** (2026-12-07 15:59:10; existing `ExperimentBenchmarkTest`):
+- **Setup:** debug build `com.heardelock.debug`, installed alongside production. 2 threads, 20 warm-up runs, 300
+  timed runs per model.
+- **Inputs:** 200 identical final-test windows (18 lock, 182 not_lock) from `ml/src/export/export_benchmark.py`.
+- **Source:** `ml/models/final_combined_20261207/E0/device_benchmark_pixel7a.json`.
+
+| | FP32 (393,920 B) | INT8 (108,944 B; the monitoring model) |
+|---|---|---|
+| Inference, median / p95 | 3.04 / 3.26 ms | **1.76 / 1.87 ms** (−42 %) |
+| Log-mel preprocessing, median / p95 | 4.53 / 4.65 ms | 4.47 / 4.60 ms |
+| Total, median / p95 | 7.60 / 7.85 ms | **6.25 / 6.48 ms** |
+| Confusion matrix on the 200 windows | [[18, 0], [1, 181]] | [[18, 0], [1, 181]] |
+| On-device p(lock) vs Python | max difference 5e-7 | max difference 5e-7 |
+
+FP32 and INT8 make the same decision on all 200 windows (max |Δp| 0.012). At one window every 0.5 s, INT8 uses about
+1.3 % of the real-time budget.
+
+**Known limits** (also stored in the model metadata): no independent Door 2 validation; no hand-held locks in the
+final test; the false-alarm rate is far above the proposal's goal of at most 1 per day.
+
+**Code and outputs:**
+- `ml/src/dataset/import_iphone.py`: iPhone import.
+- `ml/src/experiments/final_combined.py`: training and evaluation.
+- `ml/models/final_combined_20261207/` (git-ignored): `report.md`, `results.json`, the models, and
+  `bin2_on_final_test.json`.
+
+**Nothing is installed for monitoring.** MODEL NOT AVAILABLE stays.
+
+### Combined dataset (originals unchanged)
+| Source | Device / door | Eligible recordings | lock | not_lock | Audio |
+|---|---|---|---|---|---|
+| Pixel export `heardelock_dataset_20261207_134029` (142 rows; the 11 earlier exclusions applied) | Pixel 7a / Door 1 | 131 | 39 | 92 | lock 276 s, not_lock about 47 min |
+| iPhone `door-audio-2026-12-07` + `hand-pocket-audio-2026-12-07`, resampled 22.05 → 16 kHz (polyphase), split into pieces ≤ 180 s | iPhone / Door 2 (12:48 background: door not verified) | 33 | 10 | 23 | lock 154 s, not_lock 21 min |
+
+**Notes on the iPhone data:**
+- **Skipped:** the 10 iPhone "in hand"/"in pocket" files contain no lock melody from either door. They have a
+  ≈ 2375 Hz double beep, so their content is unidentified and they need the user's description.
+- **Mapping:** "opening the door" (keypad beeps + unlock melody) → `door_open` / subtype keypad, i.e. not_lock.
+  "door sounds" → other. Background → not_lock.
+- **Door 2 lock intervals:** from the tone rule, checked against the three-note sequence; not drawn by hand.
+
+**Device levels** (not normalised away):
+
+| | Background (median) | Lock melody | Peak |
+|---|---|---|---|
+| Pixel | −68.9 dBFS | −70.3 dBFS | −34 dBFS |
+| iPhone | −44.7 dBFS | −38.2 dBFS | −12 dBFS |
+
+The iPhone is about 24–32 dB louder.
+
+### Protocol
+- **Sessions:** collection occasions per device.
+- **Final test:** only sessions never used before: Pixel 10:42–11:06 (8 lock pocket, 2 × 180 s background), Pixel
+  12:50–13:27 (3 lock pocket, 2 keypad, 1 hand 136 s, 5 × 180 s background), and the iPhone 12:48 background
+  (9.8 min). There is no hand lock and no Door 2 lock recording in the final test.
+- **Development:** the Pixel sessions 02:22 … 23:22–23:54 and the Door 2 iPhone session.
+- **Selection:** leave-one-session-out with identical folds and seeds for both configurations. The epoch and decision
+  rule are frozen first; then each configuration is retrained on all development data and evaluated once.
+- **Augmentation sources:** background for mixing comes from development sessions only.
+- **The only difference between E0 and E3 is real-background mixing.**
+- **After use:** the final-test sessions are now marked as used in `evaluation_history.json`.
+
+### Results
+| | E0 (26 epochs, p ≥ 0.50) | E3 (18 epochs, p ≥ 0.95) | bin2 (frozen, p ≥ 0.80; context only) |
+|---|---|---|---|
+| **Final test: lock recordings** (Pixel / Door 1, all pocket) | **11/11** | **11/11** | 8/11 |
+| Final test: window precision / recall / F1 | 0.783 / 1.000 / 0.878 | 0.367 / 1.000 / 0.537 | 1.000 / 0.444 / 0.615 |
+| Final test: confusion matrix | [[18, 0], [5, 4250]] | [[18, 0], [31, 4224]] | [[8, 10], [0, 4255]] |
+| Final test: false lock events in 33.5 min of negative audio | **3** (5.4/h): 2 Pixel background, 1 iPhone background | **10** (17.9/h): 7 in the 136 s hand recording 13:13:08, 3 Pixel background | **0** |
+| Final test: keypad (2 recordings, 39 windows) | 0 false positives | 0 false positives | 0 false positives |
+| Final test: detection delay, median | 0.53 s | 0.53 s | 0.55 s |
+| Development (LOSO): lock recordings, Door 1 / Pixel | 18/28 (pocket 8/14, hand 10/14), 8 false events in 11.5 min | 22/28 (pocket 8/14, hand 14/14), 2 false events | – |
+| Development (LOSO): Door 2 / iPhone fold (model trained without Door 2) | 0/10 | 0/10 | 0/10 (earlier) |
+| FP32 / INT8 size; INT8 decision agreement | 393,920 / 108,944 B; 1.000 | 393,920 / 108,944 B; 0.999 (max Δp 0.14) | 393,920 / 108,944 B |
+
+### Findings and limitations
+- **E3 is not the better model on independent data.** It finds the same 11/11 lock recordings as E0 but produces
+  3× the false lock events. In the 13:13:08 hand recording, repeated tones at 2.0–2.4 kHz (no lock melody) drive E3
+  to p ≈ 1.0 for about 50 s; E0 stays below 0.2. E3 was better only in leave-one-session-out on development data.
+- **False alarms are the safety-critical error here** ("lock sound detected" when the door did not lock).
+  - E0: 3 events in 33.5 min.
+  - bin2: 0 events, but it misses 3/11.
+  - None reaches the proposal's ≤ 1 false alert per day.
+- **Door 2 lock detection is NOT validated.**
+  - All Door 2 lock audio comes from one iPhone session, and it was used for training.
+  - Models trained without it detect 0/10.
+  - There is no Pixel recording of Door 2.
+- **Gaps in the final test:** no hand-held lock recordings, a single door, and 11 positives.
+- **Pixel 7a latency:** not measured for these models; nothing was installed. The architecture is identical to bin2
+  (INT8 1.77 ms on the phone).
+
 ### Controlled experiments (2026-12-07): volume, background mixing, normalisation; leave-one-session-out
 
 **EXPERIMENTAL; no model is selected or exported.**

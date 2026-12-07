@@ -4,6 +4,7 @@ android/build/
 android/app/build/
 # Experiment assets: evaluation models + the user's own held-out test audio windows (never commit)
 android/app/experiment-assets/
+android/app/benchmark-assets/
 android/local.properties
 android/.idea/
 android/.kotlin/

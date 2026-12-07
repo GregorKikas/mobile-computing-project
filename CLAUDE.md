@@ -53,4 +53,10 @@ cd ml && .venv/Scripts/python -m pytest -q tests
   silencing (`isClientSilenced` / exact-zero runs) must block Collect saves and turn a monitoring "not detected" into
   "Verification unavailable".
 - The test-only model fixture lives in `src/androidTest/assets`; never copy it to `src/main/assets`.
+- Debug builds use the application id `com.heardelock.debug` (label "HearDeLock DEBUG"), so instrumented tests and
+  benchmarks install ALONGSIDE the production app `com.heardelock`. They never replace it or touch its data. Check
+  with `aapt2 dump badging` before installing anything. `android/app/benchmark-assets/` (git-ignored,
+  debug-only; `ml/src/export/export_benchmark.py`) overrides the Experiments assets for the on-device benchmark.
+- Monitoring model: E0 INT8 (`final_combined_20261207/E0`), exported with `export_android.py --approve-production`
+  after the user's approval on 2026-12-07.
 - `export_android.py` refuses synthetic runs; keep it that way.

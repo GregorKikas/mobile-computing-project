@@ -57,9 +57,16 @@ the evaluated FP32 and INT8 models and their results. The Experiments screen use
      20 warm-up runs, 300 timed runs).
    - Desktop latency is labelled "NOT phone".
 
-## 3. With an approved monitoring model (not installed yet)
-The model is installed with `export_android.py --approve-production`, only after a larger dataset has been
-evaluated (MODEL_EVALUATION.md §7). Then:
+## 3. With the monitoring model (E0 INT8, approved 2026-12-07)
+The build now contains the monitoring model E0 (lock event: p(lock) ≥ 0.50 in one window).
+
+**Evidence:**
+- **Door 1 / Pixel:** final test 11/11 pocket locks, 3 false lock events in 33.5 min of negative audio.
+- **Door 2:** lock detection is not independently validated. Present it as experimental.
+
+**Note:** the Experiments tab still shows the earlier `bin2` evaluation.
+
+Then:
 1. Leave and let the door auto-lock. The lock event stops the microphone, and History shows **Lock sound detected**
    with p(lock) and the number of windows.
 2. Leave without the door locking. After 3 minutes, a high-priority alert reads **Lock sound not detected within the
