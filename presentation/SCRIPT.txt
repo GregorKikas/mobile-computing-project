@@ -158,7 +158,7 @@ Andrii, one more thing we tried.
 ------------------------------------------------------------------
 14  Exploration: one-shot enrolment             ANDRII   ~0:55
 ------------------------------------------------------------------
-A side exploration, not in the app: can you enrol your own lock from three clips, with no
+A side exploration: can you enrol your own lock from three clips, with no
 training? We used Gregor's reviewed Pixel recordings: three hand-held locks from day one,
 eleven pocket locks from day two.
 [click]  Our CNN trained on three clips finds none; a frozen audio model, AST, finds very
@@ -183,7 +183,7 @@ Can it fix E0's false alarms? On the same day-two test:
          public sounds. The big model runs about 4 percent of the time. And the live logs show
          every lock melody arrives within 13 seconds, so listening 25 seconds instead of
          three minutes would cut microphone time per trigger about seven times. All of this
-         was tuned on the same sessions, so it's the next thing to test properly.
+         was tuned on these same sessions, so a fresh session should confirm it.
 
 
 ------------------------------------------------------------------

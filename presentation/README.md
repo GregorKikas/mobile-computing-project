@@ -5,4 +5,4 @@
 - `SCRIPT.txt`: speaker script with `[click]` cues, speaker split, timings and likely questions.
 - `src/deck.html`: source. Rebuild with `python3 build.py` (add `--render` for PNGs + PDF; needs Chromium).
 
-Numbers come from `SENSOR_EVALUATION.md`, `MODEL_EVALUATION.md`, `TEST_RESULTS.md` and, for slides 14–15, the one-shot exploration in PR #1 (Exp 9–10, unpushed results) (`ml/reports/oneshot/REPORT.md`). The magnetometer trace, sensor streams and spectrogram are labelled sketches, not raw recordings.
+Numbers come from `SENSOR_EVALUATION.md`, `MODEL_EVALUATION.md`, `TEST_RESULTS.md` and, for slides 14–15, the one-shot exploration in PR #1 (Exp 9–10) (`ml/reports/oneshot/REPORT.md`). The magnetometer trace, sensor streams and spectrogram are labelled sketches, not raw recordings.
