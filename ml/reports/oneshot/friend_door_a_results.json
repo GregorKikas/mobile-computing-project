@@ -1,0 +1,4935 @@
+{
+  "experiment": "Exp 9: Official Package Pixel 7a Door 1 & Bidirectional Cross-Door Benchmark",
+  "elapsed_s": 1460.0,
+  "scoring_note": "Clip-level peak max(score_stream) evaluated identically on positives & hard negatives; 23.6 min Day-2 not_lock evaluated with 1.5s refractory peak detection.",
+  "audit": {
+    "total_clips": 142,
+    "device": [
+      "Google Pixel 7a"
+    ],
+    "door_id": [
+      "door_A"
+    ],
+    "excluded_official": {
+      "num_clips": 11,
+      "counts_by_label": {
+        "lock": 5,
+        "not_lock": 6
+      },
+      "raw_s": 531.6,
+      "active_s": 51.5,
+      "note": "10 Android screen-off silenced recordings (20261206-2205_door_A_pocket) + 1 lock clip without melody (eb8fd48e)"
+    },
+    "clean_dataset": {
+      "num_clips": 131,
+      "raw_min": 40.73,
+      "active_min": 40.71,
+      "counts_by_label": {
+        "other": 36,
+        "door_open": 12,
+        "door_close": 11,
+        "lock": 39,
+        "not_lock": 33
+      },
+      "locks_with_reviewed_or_auto_span": 39,
+      "door_close_with_cutoff_lock_note": 3
+    },
+    "leading_zeros_ms": {
+      "min": 49.9,
+      "mean": 51.7,
+      "max": 52.1
+    },
+    "onset_gate_audit_3s_clips": {
+      "n_clips": 70,
+      "mean_onsets_raw": 0.0,
+      "mean_onsets_zero_trimmed": 0.0
+    },
+    "pocket_attenuation_db": {
+      "pixel7a_hand_db": {
+        "100-500": -83.8,
+        "500-1500": -92.39,
+        "1500-3000": -82.49,
+        "3000-4500": -81.44,
+        "4500-6500": -83.38
+      },
+      "pixel7a_pocket_db": {
+        "100-500": -77.15,
+        "500-1500": -90.55,
+        "1500-3000": -83.93,
+        "3000-4500": -82.83,
+        "4500-6500": -84.31
+      },
+      "pixel7a_diff_db": {
+        "100-500": 6.65,
+        "500-1500": 1.84,
+        "1500-3000": -1.44,
+        "3000-4500": -1.39,
+        "4500-6500": -0.93
+      },
+      "iphone15pro_hand_db": {
+        "100-500": -33.17,
+        "500-1500": -41.66,
+        "1500-3000": -47.48,
+        "3000-4500": -51.39,
+        "4500-6500": -54.18
+      },
+      "iphone15pro_pocket_db": {
+        "100-500": -33.56,
+        "500-1500": -42.12,
+        "1500-3000": -46.52,
+        "3000-4500": -55.59,
+        "4500-6500": -59.89
+      },
+      "iphone15pro_diff_db": {
+        "100-500": -0.39,
+        "500-1500": -0.46,
+        "1500-3000": 0.96,
+        "3000-4500": -4.2,
+        "4500-6500": -5.71
+      }
+    }
+  },
+  "exp9a_friend_door_a": {
+    "protocols": {
+      "p9a_1_hand_k1_to_d1_pkt": {
+        "methods": {
+          "yamnet_subseq_centered": {
+            "k3.5": {
+              "roc_auc": 0.8161,
+              "pr_auc": 0.0309,
+              "threshold": 1.9519,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.9646,
+              "pos_min": 0.014,
+              "pos_mean": 0.7084,
+              "hard_neg_max": 0.9786,
+              "eval_bg_min": 141.67
+            },
+            "k4.5": {
+              "roc_auc": 0.8161,
+              "pr_auc": 0.0309,
+              "threshold": 2.5166,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.9646,
+              "pos_min": 0.014,
+              "pos_mean": 0.7084,
+              "hard_neg_max": 0.9786,
+              "eval_bg_min": 141.67
+            },
+            "mad5.5": {
+              "roc_auc": 0.8161,
+              "pr_auc": 0.0309,
+              "threshold": 3.0457,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.9646,
+              "pos_min": 0.014,
+              "pos_mean": 0.7084,
+              "hard_neg_max": 0.9786,
+              "eval_bg_min": 141.67
+            }
+          },
+          "pcen_int16_centered": {
+            "k3.5": {
+              "roc_auc": 0.9691,
+              "pr_auc": 0.2692,
+              "threshold": 1.4004,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.309,
+              "pos_min": 0.6203,
+              "pos_mean": 0.8524,
+              "hard_neg_max": 0.9293,
+              "eval_bg_min": 141.67
+            },
+            "k4.5": {
+              "roc_auc": 0.9691,
+              "pr_auc": 0.2692,
+              "threshold": 1.7505,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.309,
+              "pos_min": 0.6203,
+              "pos_mean": 0.8524,
+              "hard_neg_max": 0.9293,
+              "eval_bg_min": 141.67
+            },
+            "mad5.5": {
+              "roc_auc": 0.9691,
+              "pr_auc": 0.2692,
+              "threshold": 2.0491,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.309,
+              "pos_min": 0.6203,
+              "pos_mean": 0.8524,
+              "hard_neg_max": 0.9293,
+              "eval_bg_min": 141.67
+            }
+          },
+          "prom_128m_zncc": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.1853,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0367,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 354,
+              "bg_fa_count": 11,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 4.66,
+              "bg_fa_per_h_95_upper": 7.71,
+              "separation_margin": 0.0447,
+              "pos_min": 0.4249,
+              "pos_mean": 0.6918,
+              "hard_neg_max": 0.3802,
+              "eval_bg_min": 141.67
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.238,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0254,
+              "hard_neg_fps": 9,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": 0.0447,
+              "pos_min": 0.4249,
+              "pos_mean": 0.6918,
+              "hard_neg_max": 0.3802,
+              "eval_bg_min": 141.67
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.2372,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0254,
+              "hard_neg_fps": 9,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": 0.0447,
+              "pos_min": 0.4249,
+              "pos_mean": 0.6918,
+              "hard_neg_max": 0.3802,
+              "eval_bg_min": 141.67
+            }
+          },
+          "prom_128m_coherent": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9952,
+              "threshold": 0.1222,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0226,
+              "hard_neg_fps": 8,
+              "hard_neg_total": 354,
+              "bg_fa_count": 7,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 2.96,
+              "bg_fa_per_h_95_upper": 5.57,
+              "separation_margin": -0.1176,
+              "pos_min": 0.1806,
+              "pos_mean": 0.5644,
+              "hard_neg_max": 0.2982,
+              "eval_bg_min": 141.67
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9952,
+              "threshold": 0.1643,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0085,
+              "hard_neg_fps": 3,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.1176,
+              "pos_min": 0.1806,
+              "pos_mean": 0.5644,
+              "hard_neg_max": 0.2982,
+              "eval_bg_min": 141.67
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9952,
+              "threshold": 0.1907,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0056,
+              "hard_neg_fps": 2,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.1176,
+              "pos_min": 0.1806,
+              "pos_mean": 0.5644,
+              "hard_neg_max": 0.2982,
+              "eval_bg_min": 141.67
+            }
+          },
+          "ast_frame_centered": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9989,
+              "threshold": 0.4198,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.1158,
+              "hard_neg_fps": 41,
+              "hard_neg_total": 354,
+              "bg_fa_count": 5,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 2.12,
+              "bg_fa_per_h_95_upper": 4.45,
+              "separation_margin": -0.0039,
+              "pos_min": 0.6836,
+              "pos_mean": 0.792,
+              "hard_neg_max": 0.6875,
+              "eval_bg_min": 141.67
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9989,
+              "threshold": 0.5392,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0367,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.0039,
+              "pos_min": 0.6836,
+              "pos_mean": 0.792,
+              "hard_neg_max": 0.6875,
+              "eval_bg_min": 141.67
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9989,
+              "threshold": 0.5584,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0226,
+              "hard_neg_fps": 8,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.0039,
+              "pos_min": 0.6836,
+              "pos_mean": 0.792,
+              "hard_neg_max": 0.6875,
+              "eval_bg_min": 141.67
+            }
+          },
+          "npu_hybrid_ast_prom_avg": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 2.7138,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0734,
+              "hard_neg_fps": 26,
+              "hard_neg_total": 354,
+              "bg_fa_count": 11,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 4.66,
+              "bg_fa_per_h_95_upper": 7.71,
+              "separation_margin": 1.8504,
+              "pos_min": 7.5234,
+              "pos_mean": 9.8309,
+              "hard_neg_max": 5.6731,
+              "eval_bg_min": 141.67
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 3.489,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0395,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": 1.8504,
+              "pos_min": 7.5234,
+              "pos_mean": 9.8309,
+              "hard_neg_max": 5.6731,
+              "eval_bg_min": 141.67
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 3.5008,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0367,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": 1.8504,
+              "pos_min": 7.5234,
+              "pos_mean": 9.8309,
+              "hard_neg_max": 5.6731,
+              "eval_bg_min": 141.67
+            }
+          },
+          "npu_hybrid_ast_prom_max": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 3.3896,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.1299,
+              "hard_neg_fps": 46,
+              "hard_neg_total": 354,
+              "bg_fa_count": 15,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 6.35,
+              "bg_fa_per_h_95_upper": 9.78,
+              "separation_margin": 2.1466,
+              "pos_min": 9.3188,
+              "pos_mean": 13.3128,
+              "hard_neg_max": 7.1722,
+              "eval_bg_min": 141.67
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 4.2163,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0565,
+              "hard_neg_fps": 20,
+              "hard_neg_total": 354,
+              "bg_fa_count": 3,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 1.27,
+              "bg_fa_per_h_95_upper": 3.28,
+              "separation_margin": 2.1466,
+              "pos_min": 9.3188,
+              "pos_mean": 13.3128,
+              "hard_neg_max": 7.1722,
+              "eval_bg_min": 141.67
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 4.3091,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.048,
+              "hard_neg_fps": 17,
+              "hard_neg_total": 354,
+              "bg_fa_count": 2,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.85,
+              "bg_fa_per_h_95_upper": 2.67,
+              "separation_margin": 2.1466,
+              "pos_min": 9.3188,
+              "pos_mean": 13.3128,
+              "hard_neg_max": 7.1722,
+              "eval_bg_min": 141.67
+            }
+          },
+          "npu_hybrid_ast_prom_adaptive": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9989,
+              "threshold": 3.2738,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.1864,
+              "hard_neg_fps": 66,
+              "hard_neg_total": 354,
+              "bg_fa_count": 13,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 5.51,
+              "bg_fa_per_h_95_upper": 8.75,
+              "separation_margin": -0.4922,
+              "pos_min": 6.8824,
+              "pos_mean": 13.0976,
+              "hard_neg_max": 7.3746,
+              "eval_bg_min": 141.67
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9989,
+              "threshold": 4.0663,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0593,
+              "hard_neg_fps": 21,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.4922,
+              "pos_min": 6.8824,
+              "pos_mean": 13.0976,
+              "hard_neg_max": 7.3746,
+              "eval_bg_min": 141.67
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9989,
+              "threshold": 4.4848,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0282,
+              "hard_neg_fps": 10,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": -0.4922,
+              "pos_min": 6.8824,
+              "pos_mean": 13.0976,
+              "hard_neg_max": 7.3746,
+              "eval_bg_min": 141.67
+            }
+          },
+          "npu_hybrid_ast_prom_boost": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 3.4743,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.1243,
+              "hard_neg_fps": 44,
+              "hard_neg_total": 354,
+              "bg_fa_count": 5,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 2.12,
+              "bg_fa_per_h_95_upper": 4.45,
+              "separation_margin": 1.4746,
+              "pos_min": 10.0356,
+              "pos_mean": 16.123,
+              "hard_neg_max": 8.5611,
+              "eval_bg_min": 141.67
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 4.4658,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.048,
+              "hard_neg_fps": 17,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": 1.4746,
+              "pos_min": 10.0356,
+              "pos_mean": 16.123,
+              "hard_neg_max": 8.5611,
+              "eval_bg_min": 141.67
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 4.5457,
+              "recall": 1.0,
+              "pos_hits": 30,
+              "pos_total": 30,
+              "hard_neg_fp_rate": 0.0452,
+              "hard_neg_fps": 16,
+              "hard_neg_total": 354,
+              "bg_fa_count": 0,
+              "bg_minutes": 141.67,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.27,
+              "separation_margin": 1.4746,
+              "pos_min": 10.0356,
+              "pos_mean": 16.123,
+              "hard_neg_max": 8.5611,
+              "eval_bg_min": 141.67
+            }
+          }
+        }
+      },
+      "p9a_1b_hand_k3_to_d1_pkt": {
+        "methods": {
+          "yamnet_subseq_centered": {
+            "k3.5": {
+              "roc_auc": 0.9405,
+              "pr_auc": 0.3956,
+              "threshold": 1.3997,
+              "recall": 0.04,
+              "pos_hits": 1,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 1,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.51,
+              "bg_fa_per_h_95_upper": 2.41,
+              "separation_margin": -0.5786,
+              "pos_min": 0.1015,
+              "pos_mean": 0.5919,
+              "hard_neg_max": 0.6801,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9405,
+              "pr_auc": 0.3956,
+              "threshold": 1.8139,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.5786,
+              "pos_min": 0.1015,
+              "pos_mean": 0.5919,
+              "hard_neg_max": 0.6801,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9405,
+              "pr_auc": 0.3956,
+              "threshold": 2.4945,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.5786,
+              "pos_min": 0.1015,
+              "pos_mean": 0.5919,
+              "hard_neg_max": 0.6801,
+              "eval_bg_min": 118.06
+            }
+          },
+          "pcen_int16_centered": {
+            "k3.5": {
+              "roc_auc": 0.975,
+              "pr_auc": 0.6905,
+              "threshold": 1.5157,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.1559,
+              "pos_min": 0.7277,
+              "pos_mean": 0.8688,
+              "hard_neg_max": 0.8836,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.975,
+              "pr_auc": 0.6905,
+              "threshold": 1.8952,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.1559,
+              "pos_min": 0.7277,
+              "pos_mean": 0.8688,
+              "hard_neg_max": 0.8836,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.975,
+              "pr_auc": 0.6905,
+              "threshold": 2.2441,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.1559,
+              "pos_min": 0.7277,
+              "pos_mean": 0.8688,
+              "hard_neg_max": 0.8836,
+              "eval_bg_min": 118.06
+            }
+          },
+          "prom_128m_zncc": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.2109,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0441,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 295,
+              "bg_fa_count": 7,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 3.56,
+              "bg_fa_per_h_95_upper": 6.68,
+              "separation_margin": 0.2198,
+              "pos_min": 0.6353,
+              "pos_mean": 0.7619,
+              "hard_neg_max": 0.4155,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.2708,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0373,
+              "hard_neg_fps": 11,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 0.2198,
+              "pos_min": 0.6353,
+              "pos_mean": 0.7619,
+              "hard_neg_max": 0.4155,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.26,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0373,
+              "hard_neg_fps": 11,
+              "hard_neg_total": 295,
+              "bg_fa_count": 1,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.51,
+              "bg_fa_per_h_95_upper": 2.41,
+              "separation_margin": 0.2198,
+              "pos_min": 0.6353,
+              "pos_mean": 0.7619,
+              "hard_neg_max": 0.4155,
+              "eval_bg_min": 118.06
+            }
+          },
+          "prom_128m_coherent": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.1633,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0305,
+              "hard_neg_fps": 9,
+              "hard_neg_total": 295,
+              "bg_fa_count": 7,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 3.56,
+              "bg_fa_per_h_95_upper": 6.68,
+              "separation_margin": 0.2303,
+              "pos_min": 0.5396,
+              "pos_mean": 0.7013,
+              "hard_neg_max": 0.3093,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.2173,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0102,
+              "hard_neg_fps": 3,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 0.2303,
+              "pos_min": 0.5396,
+              "pos_mean": 0.7013,
+              "hard_neg_max": 0.3093,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.234,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0102,
+              "hard_neg_fps": 3,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 0.2303,
+              "pos_min": 0.5396,
+              "pos_mean": 0.7013,
+              "hard_neg_max": 0.3093,
+              "eval_bg_min": 118.06
+            }
+          },
+          "ast_frame_centered": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.4545,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.1288,
+              "hard_neg_fps": 38,
+              "hard_neg_total": 295,
+              "bg_fa_count": 2,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.02,
+              "bg_fa_per_h_95_upper": 3.2,
+              "separation_margin": 0.0882,
+              "pos_min": 0.7699,
+              "pos_mean": 0.831,
+              "hard_neg_max": 0.6817,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.5835,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0339,
+              "hard_neg_fps": 10,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 0.0882,
+              "pos_min": 0.7699,
+              "pos_mean": 0.831,
+              "hard_neg_max": 0.6817,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.6025,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0271,
+              "hard_neg_fps": 8,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 0.0882,
+              "pos_min": 0.7699,
+              "pos_mean": 0.831,
+              "hard_neg_max": 0.6817,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_avg": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 2.7249,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.078,
+              "hard_neg_fps": 23,
+              "hard_neg_total": 295,
+              "bg_fa_count": 10,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 5.08,
+              "bg_fa_per_h_95_upper": 8.62,
+              "separation_margin": 3.354,
+              "pos_min": 8.5656,
+              "pos_mean": 9.4929,
+              "hard_neg_max": 5.2117,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 3.5033,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 3.354,
+              "pos_min": 8.5656,
+              "pos_mean": 9.4929,
+              "hard_neg_max": 5.2117,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 3.494,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 3.354,
+              "pos_min": 8.5656,
+              "pos_mean": 9.4929,
+              "hard_neg_max": 5.2117,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_max": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 3.38,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.1356,
+              "hard_neg_fps": 40,
+              "hard_neg_total": 295,
+              "bg_fa_count": 10,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 5.08,
+              "bg_fa_per_h_95_upper": 8.62,
+              "separation_margin": 4.3172,
+              "pos_min": 10.9813,
+              "pos_mean": 12.733,
+              "hard_neg_max": 6.6641,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 4.2034,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0441,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 295,
+              "bg_fa_count": 3,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.52,
+              "bg_fa_per_h_95_upper": 3.94,
+              "separation_margin": 4.3172,
+              "pos_min": 10.9813,
+              "pos_mean": 12.733,
+              "hard_neg_max": 6.6641,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 4.2039,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0441,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 295,
+              "bg_fa_count": 2,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.02,
+              "bg_fa_per_h_95_upper": 3.2,
+              "separation_margin": 4.3172,
+              "pos_min": 10.9813,
+              "pos_mean": 12.733,
+              "hard_neg_max": 6.6641,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_adaptive": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 3.2579,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.1695,
+              "hard_neg_fps": 50,
+              "hard_neg_total": 295,
+              "bg_fa_count": 10,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 5.08,
+              "bg_fa_per_h_95_upper": 8.62,
+              "separation_margin": 3.6315,
+              "pos_min": 9.6623,
+              "pos_mean": 13.0501,
+              "hard_neg_max": 6.0308,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 4.0423,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0508,
+              "hard_neg_fps": 15,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 3.6315,
+              "pos_min": 9.6623,
+              "pos_mean": 13.0501,
+              "hard_neg_max": 6.0308,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 4.4096,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0373,
+              "hard_neg_fps": 11,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 3.6315,
+              "pos_min": 9.6623,
+              "pos_mean": 13.0501,
+              "hard_neg_max": 6.0308,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_boost": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 3.5156,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.1254,
+              "hard_neg_fps": 37,
+              "hard_neg_total": 295,
+              "bg_fa_count": 2,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.02,
+              "bg_fa_per_h_95_upper": 3.2,
+              "separation_margin": 5.9867,
+              "pos_min": 12.9237,
+              "pos_mean": 15.8226,
+              "hard_neg_max": 6.937,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 4.5182,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 5.9867,
+              "pos_min": 12.9237,
+              "pos_mean": 15.8226,
+              "hard_neg_max": 6.937,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 4.5352,
+              "recall": 1.0,
+              "pos_hits": 25,
+              "pos_total": 25,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 5.9867,
+              "pos_min": 12.9237,
+              "pos_mean": 15.8226,
+              "hard_neg_max": 6.937,
+              "eval_bg_min": 118.06
+            }
+          }
+        }
+      },
+      "p9a_2_hand_k3_to_d1_2316": {
+        "methods": {
+          "yamnet_subseq_centered": {
+            "k3.5": {
+              "roc_auc": 0.946,
+              "pr_auc": 0.332,
+              "threshold": 1.3997,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 1,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.51,
+              "bg_fa_per_h_95_upper": 2.41,
+              "separation_margin": -0.2609,
+              "pos_min": 0.4192,
+              "pos_mean": 0.5866,
+              "hard_neg_max": 0.6801,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.946,
+              "pr_auc": 0.332,
+              "threshold": 1.8139,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.2609,
+              "pos_min": 0.4192,
+              "pos_mean": 0.5866,
+              "hard_neg_max": 0.6801,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.946,
+              "pr_auc": 0.332,
+              "threshold": 2.4945,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.2609,
+              "pos_min": 0.4192,
+              "pos_mean": 0.5866,
+              "hard_neg_max": 0.6801,
+              "eval_bg_min": 118.06
+            }
+          },
+          "pcen_int16_centered": {
+            "k3.5": {
+              "roc_auc": 0.9889,
+              "pr_auc": 0.7263,
+              "threshold": 1.5157,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0836,
+              "pos_min": 0.8,
+              "pos_mean": 0.8751,
+              "hard_neg_max": 0.8836,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9889,
+              "pr_auc": 0.7263,
+              "threshold": 1.8952,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0836,
+              "pos_min": 0.8,
+              "pos_mean": 0.8751,
+              "hard_neg_max": 0.8836,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9889,
+              "pr_auc": 0.7263,
+              "threshold": 2.2441,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0836,
+              "pos_min": 0.8,
+              "pos_mean": 0.8751,
+              "hard_neg_max": 0.8836,
+              "eval_bg_min": 118.06
+            }
+          },
+          "prom_128m_zncc": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9977,
+              "threshold": 0.2109,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0441,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 295,
+              "bg_fa_count": 7,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 3.56,
+              "bg_fa_per_h_95_upper": 6.68,
+              "separation_margin": -0.0332,
+              "pos_min": 0.3823,
+              "pos_mean": 0.6241,
+              "hard_neg_max": 0.4155,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9977,
+              "threshold": 0.2708,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0373,
+              "hard_neg_fps": 11,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0332,
+              "pos_min": 0.3823,
+              "pos_mean": 0.6241,
+              "hard_neg_max": 0.4155,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9977,
+              "threshold": 0.26,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0373,
+              "hard_neg_fps": 11,
+              "hard_neg_total": 295,
+              "bg_fa_count": 1,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.51,
+              "bg_fa_per_h_95_upper": 2.41,
+              "separation_margin": -0.0332,
+              "pos_min": 0.3823,
+              "pos_mean": 0.6241,
+              "hard_neg_max": 0.4155,
+              "eval_bg_min": 118.06
+            }
+          },
+          "prom_128m_coherent": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.1633,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0305,
+              "hard_neg_fps": 9,
+              "hard_neg_total": 295,
+              "bg_fa_count": 7,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 3.56,
+              "bg_fa_per_h_95_upper": 6.68,
+              "separation_margin": 0.0113,
+              "pos_min": 0.3206,
+              "pos_mean": 0.5617,
+              "hard_neg_max": 0.3093,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.2173,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0102,
+              "hard_neg_fps": 3,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 0.0113,
+              "pos_min": 0.3206,
+              "pos_mean": 0.5617,
+              "hard_neg_max": 0.3093,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 1.0,
+              "threshold": 0.234,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0102,
+              "hard_neg_fps": 3,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": 0.0113,
+              "pos_min": 0.3206,
+              "pos_mean": 0.5617,
+              "hard_neg_max": 0.3093,
+              "eval_bg_min": 118.06
+            }
+          },
+          "ast_frame_centered": {
+            "k3.5": {
+              "roc_auc": 0.9856,
+              "pr_auc": 0.6981,
+              "threshold": 0.4545,
+              "recall": 0.6667,
+              "pos_hits": 50,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.1288,
+              "hard_neg_fps": 38,
+              "hard_neg_total": 295,
+              "bg_fa_count": 2,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.02,
+              "bg_fa_per_h_95_upper": 3.2,
+              "separation_margin": -0.4586,
+              "pos_min": 0.2231,
+              "pos_mean": 0.5464,
+              "hard_neg_max": 0.6817,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9856,
+              "pr_auc": 0.6981,
+              "threshold": 0.5835,
+              "recall": 0.5067,
+              "pos_hits": 38,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0339,
+              "hard_neg_fps": 10,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.4586,
+              "pos_min": 0.2231,
+              "pos_mean": 0.5464,
+              "hard_neg_max": 0.6817,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9856,
+              "pr_auc": 0.6981,
+              "threshold": 0.6025,
+              "recall": 0.4,
+              "pos_hits": 30,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0271,
+              "hard_neg_fps": 8,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.4586,
+              "pos_min": 0.2231,
+              "pos_mean": 0.5464,
+              "hard_neg_max": 0.6817,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_avg": {
+            "k3.5": {
+              "roc_auc": 0.9996,
+              "pr_auc": 0.9817,
+              "threshold": 2.7249,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.078,
+              "hard_neg_fps": 23,
+              "hard_neg_total": 295,
+              "bg_fa_count": 10,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 5.08,
+              "bg_fa_per_h_95_upper": 8.62,
+              "separation_margin": -1.2497,
+              "pos_min": 3.962,
+              "pos_mean": 7.2308,
+              "hard_neg_max": 5.2117,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9996,
+              "pr_auc": 0.9817,
+              "threshold": 3.5033,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -1.2497,
+              "pos_min": 3.962,
+              "pos_mean": 7.2308,
+              "hard_neg_max": 5.2117,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9996,
+              "pr_auc": 0.9817,
+              "threshold": 3.494,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -1.2497,
+              "pos_min": 3.962,
+              "pos_mean": 7.2308,
+              "hard_neg_max": 5.2117,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_max": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9986,
+              "threshold": 3.38,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.1356,
+              "hard_neg_fps": 40,
+              "hard_neg_total": 295,
+              "bg_fa_count": 10,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 5.08,
+              "bg_fa_per_h_95_upper": 8.62,
+              "separation_margin": -0.3384,
+              "pos_min": 6.3257,
+              "pos_mean": 10.4222,
+              "hard_neg_max": 6.6641,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9986,
+              "threshold": 4.2034,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0441,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 295,
+              "bg_fa_count": 3,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.52,
+              "bg_fa_per_h_95_upper": 3.94,
+              "separation_margin": -0.3384,
+              "pos_min": 6.3257,
+              "pos_mean": 10.4222,
+              "hard_neg_max": 6.6641,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9986,
+              "threshold": 4.2039,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0441,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 295,
+              "bg_fa_count": 2,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.02,
+              "bg_fa_per_h_95_upper": 3.2,
+              "separation_margin": -0.3384,
+              "pos_min": 6.3257,
+              "pos_mean": 10.4222,
+              "hard_neg_max": 6.6641,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_adaptive": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9991,
+              "threshold": 3.2579,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.1695,
+              "hard_neg_fps": 50,
+              "hard_neg_total": 295,
+              "bg_fa_count": 10,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 5.08,
+              "bg_fa_per_h_95_upper": 8.62,
+              "separation_margin": -0.9161,
+              "pos_min": 5.1147,
+              "pos_mean": 10.5402,
+              "hard_neg_max": 6.0308,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9991,
+              "threshold": 4.0423,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0508,
+              "hard_neg_fps": 15,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.9161,
+              "pos_min": 5.1147,
+              "pos_mean": 10.5402,
+              "hard_neg_max": 6.0308,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9991,
+              "threshold": 4.4096,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0373,
+              "hard_neg_fps": 11,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.9161,
+              "pos_min": 5.1147,
+              "pos_mean": 10.5402,
+              "hard_neg_max": 6.0308,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_boost": {
+            "k3.5": {
+              "roc_auc": 0.9998,
+              "pr_auc": 0.9899,
+              "threshold": 3.5156,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.1254,
+              "hard_neg_fps": 37,
+              "hard_neg_total": 295,
+              "bg_fa_count": 2,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.02,
+              "bg_fa_per_h_95_upper": 3.2,
+              "separation_margin": -2.3267,
+              "pos_min": 4.6102,
+              "pos_mean": 11.3491,
+              "hard_neg_max": 6.937,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9998,
+              "pr_auc": 0.9899,
+              "threshold": 4.5182,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -2.3267,
+              "pos_min": 4.6102,
+              "pos_mean": 11.3491,
+              "hard_neg_max": 6.937,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9998,
+              "pr_auc": 0.9899,
+              "threshold": 4.5352,
+              "recall": 1.0,
+              "pos_hits": 75,
+              "pos_total": 75,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -2.3267,
+              "pos_min": 4.6102,
+              "pos_mean": 11.3491,
+              "hard_neg_max": 6.937,
+              "eval_bg_min": 118.06
+            }
+          }
+        }
+      },
+      "p9a_3_hand_k3_to_d2_day_pkt": {
+        "methods": {
+          "yamnet_subseq_centered": {
+            "k3.5": {
+              "roc_auc": 0.9387,
+              "pr_auc": 0.1592,
+              "threshold": 1.3997,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 1,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.51,
+              "bg_fa_per_h_95_upper": 2.41,
+              "separation_margin": -0.2813,
+              "pos_min": 0.3987,
+              "pos_mean": 0.5673,
+              "hard_neg_max": 0.6801,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9387,
+              "pr_auc": 0.1592,
+              "threshold": 1.8139,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.2813,
+              "pos_min": 0.3987,
+              "pos_mean": 0.5673,
+              "hard_neg_max": 0.6801,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9387,
+              "pr_auc": 0.1592,
+              "threshold": 2.4945,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.2813,
+              "pos_min": 0.3987,
+              "pos_mean": 0.5673,
+              "hard_neg_max": 0.6801,
+              "eval_bg_min": 118.06
+            }
+          },
+          "pcen_int16_centered": {
+            "k3.5": {
+              "roc_auc": 0.9954,
+              "pr_auc": 0.8447,
+              "threshold": 1.5157,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0527,
+              "pos_min": 0.8309,
+              "pos_mean": 0.8905,
+              "hard_neg_max": 0.8836,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9954,
+              "pr_auc": 0.8447,
+              "threshold": 1.8952,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0527,
+              "pos_min": 0.8309,
+              "pos_mean": 0.8905,
+              "hard_neg_max": 0.8836,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9954,
+              "pr_auc": 0.8447,
+              "threshold": 2.2441,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0527,
+              "pos_min": 0.8309,
+              "pos_mean": 0.8905,
+              "hard_neg_max": 0.8836,
+              "eval_bg_min": 118.06
+            }
+          },
+          "prom_128m_zncc": {
+            "k3.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.991,
+              "threshold": 0.2109,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0441,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 295,
+              "bg_fa_count": 7,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 3.56,
+              "bg_fa_per_h_95_upper": 6.68,
+              "separation_margin": -0.0848,
+              "pos_min": 0.3308,
+              "pos_mean": 0.5622,
+              "hard_neg_max": 0.4155,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.991,
+              "threshold": 0.2708,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0373,
+              "hard_neg_fps": 11,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0848,
+              "pos_min": 0.3308,
+              "pos_mean": 0.5622,
+              "hard_neg_max": 0.4155,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.991,
+              "threshold": 0.26,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0373,
+              "hard_neg_fps": 11,
+              "hard_neg_total": 295,
+              "bg_fa_count": 1,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.51,
+              "bg_fa_per_h_95_upper": 2.41,
+              "separation_margin": -0.0848,
+              "pos_min": 0.3308,
+              "pos_mean": 0.5622,
+              "hard_neg_max": 0.4155,
+              "eval_bg_min": 118.06
+            }
+          },
+          "prom_128m_coherent": {
+            "k3.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.993,
+              "threshold": 0.1633,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0305,
+              "hard_neg_fps": 9,
+              "hard_neg_total": 295,
+              "bg_fa_count": 7,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 3.56,
+              "bg_fa_per_h_95_upper": 6.68,
+              "separation_margin": -0.0641,
+              "pos_min": 0.2453,
+              "pos_mean": 0.4974,
+              "hard_neg_max": 0.3093,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.993,
+              "threshold": 0.2173,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0102,
+              "hard_neg_fps": 3,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0641,
+              "pos_min": 0.2453,
+              "pos_mean": 0.4974,
+              "hard_neg_max": 0.3093,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.993,
+              "threshold": 0.234,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0102,
+              "hard_neg_fps": 3,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0641,
+              "pos_min": 0.2453,
+              "pos_mean": 0.4974,
+              "hard_neg_max": 0.3093,
+              "eval_bg_min": 118.06
+            }
+          },
+          "ast_frame_centered": {
+            "k3.5": {
+              "roc_auc": 0.9804,
+              "pr_auc": 0.3321,
+              "threshold": 0.4545,
+              "recall": 0.3636,
+              "pos_hits": 20,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.1288,
+              "hard_neg_fps": 38,
+              "hard_neg_total": 295,
+              "bg_fa_count": 2,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.02,
+              "bg_fa_per_h_95_upper": 3.2,
+              "separation_margin": -0.4473,
+              "pos_min": 0.2344,
+              "pos_mean": 0.4318,
+              "hard_neg_max": 0.6817,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9804,
+              "pr_auc": 0.3321,
+              "threshold": 0.5835,
+              "recall": 0.1091,
+              "pos_hits": 6,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0339,
+              "hard_neg_fps": 10,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.4473,
+              "pos_min": 0.2344,
+              "pos_mean": 0.4318,
+              "hard_neg_max": 0.6817,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9804,
+              "pr_auc": 0.3321,
+              "threshold": 0.6025,
+              "recall": 0.0727,
+              "pos_hits": 4,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0271,
+              "hard_neg_fps": 8,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.4473,
+              "pos_min": 0.2344,
+              "pos_mean": 0.4318,
+              "hard_neg_max": 0.6817,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_avg": {
+            "k3.5": {
+              "roc_auc": 0.9994,
+              "pr_auc": 0.9559,
+              "threshold": 2.7249,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.078,
+              "hard_neg_fps": 23,
+              "hard_neg_total": 295,
+              "bg_fa_count": 10,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 5.08,
+              "bg_fa_per_h_95_upper": 8.62,
+              "separation_margin": -1.4189,
+              "pos_min": 3.7927,
+              "pos_mean": 6.2343,
+              "hard_neg_max": 5.2117,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9994,
+              "pr_auc": 0.9559,
+              "threshold": 3.5033,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -1.4189,
+              "pos_min": 3.7927,
+              "pos_mean": 6.2343,
+              "hard_neg_max": 5.2117,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9994,
+              "pr_auc": 0.9559,
+              "threshold": 3.494,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -1.4189,
+              "pos_min": 3.7927,
+              "pos_mean": 6.2343,
+              "hard_neg_max": 5.2117,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_max": {
+            "k3.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.9951,
+              "threshold": 3.38,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.1356,
+              "hard_neg_fps": 40,
+              "hard_neg_total": 295,
+              "bg_fa_count": 10,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 5.08,
+              "bg_fa_per_h_95_upper": 8.62,
+              "separation_margin": -1.2021,
+              "pos_min": 5.462,
+              "pos_mean": 9.3821,
+              "hard_neg_max": 6.6641,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.9951,
+              "threshold": 4.2034,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0441,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 295,
+              "bg_fa_count": 3,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.52,
+              "bg_fa_per_h_95_upper": 3.94,
+              "separation_margin": -1.2021,
+              "pos_min": 5.462,
+              "pos_mean": 9.3821,
+              "hard_neg_max": 6.6641,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.9951,
+              "threshold": 4.2039,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0441,
+              "hard_neg_fps": 13,
+              "hard_neg_total": 295,
+              "bg_fa_count": 2,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.02,
+              "bg_fa_per_h_95_upper": 3.2,
+              "separation_margin": -1.2021,
+              "pos_min": 5.462,
+              "pos_mean": 9.3821,
+              "hard_neg_max": 6.6641,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_adaptive": {
+            "k3.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.9922,
+              "threshold": 3.2579,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.1695,
+              "hard_neg_fps": 50,
+              "hard_neg_total": 295,
+              "bg_fa_count": 10,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 5.08,
+              "bg_fa_per_h_95_upper": 8.62,
+              "separation_margin": -1.8464,
+              "pos_min": 4.1844,
+              "pos_mean": 9.3686,
+              "hard_neg_max": 6.0308,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.9922,
+              "threshold": 4.0423,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0508,
+              "hard_neg_fps": 15,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -1.8464,
+              "pos_min": 4.1844,
+              "pos_mean": 9.3686,
+              "hard_neg_max": 6.0308,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.9922,
+              "threshold": 4.4096,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0373,
+              "hard_neg_fps": 11,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -1.8464,
+              "pos_min": 4.1844,
+              "pos_mean": 9.3686,
+              "hard_neg_max": 6.0308,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_boost": {
+            "k3.5": {
+              "roc_auc": 0.9996,
+              "pr_auc": 0.9722,
+              "threshold": 3.5156,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.1254,
+              "hard_neg_fps": 37,
+              "hard_neg_total": 295,
+              "bg_fa_count": 2,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.02,
+              "bg_fa_per_h_95_upper": 3.2,
+              "separation_margin": -3.1058,
+              "pos_min": 3.8312,
+              "pos_mean": 9.3428,
+              "hard_neg_max": 6.937,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9996,
+              "pr_auc": 0.9722,
+              "threshold": 4.5182,
+              "recall": 0.9636,
+              "pos_hits": 53,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -3.1058,
+              "pos_min": 3.8312,
+              "pos_mean": 9.3428,
+              "hard_neg_max": 6.937,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9996,
+              "pr_auc": 0.9722,
+              "threshold": 4.5352,
+              "recall": 0.9455,
+              "pos_hits": 52,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -3.1058,
+              "pos_min": 3.8312,
+              "pos_mean": 9.3428,
+              "hard_neg_max": 6.937,
+              "eval_bg_min": 118.06
+            }
+          }
+        }
+      },
+      "p9a_4_diverse3_to_d2_day_pkt": {
+        "methods": {
+          "yamnet_subseq_centered": {
+            "k3.5": {
+              "roc_auc": 0.7898,
+              "pr_auc": 0.1317,
+              "threshold": 1.6774,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.5382,
+              "pos_min": 0.3738,
+              "pos_mean": 0.661,
+              "hard_neg_max": 0.912,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.7898,
+              "pr_auc": 0.1317,
+              "threshold": 2.1463,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.5382,
+              "pos_min": 0.3738,
+              "pos_mean": 0.661,
+              "hard_neg_max": 0.912,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.7898,
+              "pr_auc": 0.1317,
+              "threshold": 2.9257,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.5382,
+              "pos_min": 0.3738,
+              "pos_mean": 0.661,
+              "hard_neg_max": 0.912,
+              "eval_bg_min": 118.06
+            }
+          },
+          "pcen_int16_centered": {
+            "k3.5": {
+              "roc_auc": 0.9815,
+              "pr_auc": 0.6768,
+              "threshold": 1.4098,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.2157,
+              "pos_min": 0.6572,
+              "pos_mean": 0.8445,
+              "hard_neg_max": 0.8729,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9815,
+              "pr_auc": 0.6768,
+              "threshold": 1.7626,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.2157,
+              "pos_min": 0.6572,
+              "pos_mean": 0.8445,
+              "hard_neg_max": 0.8729,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9815,
+              "pr_auc": 0.6768,
+              "threshold": 2.0536,
+              "recall": 0.0,
+              "pos_hits": 0,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0,
+              "hard_neg_fps": 0,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.2157,
+              "pos_min": 0.6572,
+              "pos_mean": 0.8445,
+              "hard_neg_max": 0.8729,
+              "eval_bg_min": 118.06
+            }
+          },
+          "prom_128m_zncc": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9976,
+              "threshold": 0.2067,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0339,
+              "hard_neg_fps": 10,
+              "hard_neg_total": 295,
+              "bg_fa_count": 8,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 4.07,
+              "bg_fa_per_h_95_upper": 7.34,
+              "separation_margin": -0.0554,
+              "pos_min": 0.3263,
+              "pos_mean": 0.5584,
+              "hard_neg_max": 0.3816,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9976,
+              "threshold": 0.2652,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0203,
+              "hard_neg_fps": 6,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0554,
+              "pos_min": 0.3263,
+              "pos_mean": 0.5584,
+              "hard_neg_max": 0.3816,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9976,
+              "threshold": 0.2582,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0203,
+              "hard_neg_fps": 6,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0554,
+              "pos_min": 0.3263,
+              "pos_mean": 0.5584,
+              "hard_neg_max": 0.3816,
+              "eval_bg_min": 118.06
+            }
+          },
+          "prom_128m_coherent": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9987,
+              "threshold": 0.1485,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0305,
+              "hard_neg_fps": 9,
+              "hard_neg_total": 295,
+              "bg_fa_count": 4,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 2.03,
+              "bg_fa_per_h_95_upper": 4.65,
+              "separation_margin": -0.0375,
+              "pos_min": 0.2325,
+              "pos_mean": 0.4701,
+              "hard_neg_max": 0.27,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9987,
+              "threshold": 0.1978,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0068,
+              "hard_neg_fps": 2,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0375,
+              "pos_min": 0.2325,
+              "pos_mean": 0.4701,
+              "hard_neg_max": 0.27,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9987,
+              "threshold": 0.2189,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0068,
+              "hard_neg_fps": 2,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.0375,
+              "pos_min": 0.2325,
+              "pos_mean": 0.4701,
+              "hard_neg_max": 0.27,
+              "eval_bg_min": 118.06
+            }
+          },
+          "ast_frame_centered": {
+            "k3.5": {
+              "roc_auc": 0.9918,
+              "pr_auc": 0.6479,
+              "threshold": 0.4714,
+              "recall": 0.6,
+              "pos_hits": 33,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0949,
+              "hard_neg_fps": 28,
+              "hard_neg_total": 295,
+              "bg_fa_count": 3,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.52,
+              "bg_fa_per_h_95_upper": 3.94,
+              "separation_margin": -0.3213,
+              "pos_min": 0.3223,
+              "pos_mean": 0.516,
+              "hard_neg_max": 0.6436,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9918,
+              "pr_auc": 0.6479,
+              "threshold": 0.6049,
+              "recall": 0.2727,
+              "pos_hits": 15,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0102,
+              "hard_neg_fps": 3,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.3213,
+              "pos_min": 0.3223,
+              "pos_mean": 0.516,
+              "hard_neg_max": 0.6436,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9918,
+              "pr_auc": 0.6479,
+              "threshold": 0.6861,
+              "recall": 0.1818,
+              "pos_hits": 10,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0068,
+              "hard_neg_fps": 2,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.3213,
+              "pos_min": 0.3223,
+              "pos_mean": 0.516,
+              "hard_neg_max": 0.6436,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_avg": {
+            "k3.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.9917,
+              "threshold": 2.7792,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0576,
+              "hard_neg_fps": 17,
+              "hard_neg_total": 295,
+              "bg_fa_count": 8,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 4.07,
+              "bg_fa_per_h_95_upper": 7.34,
+              "separation_margin": -0.7504,
+              "pos_min": 4.1998,
+              "pos_mean": 6.6339,
+              "hard_neg_max": 4.9502,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.9917,
+              "threshold": 3.573,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0407,
+              "hard_neg_fps": 12,
+              "hard_neg_total": 295,
+              "bg_fa_count": 1,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.51,
+              "bg_fa_per_h_95_upper": 2.41,
+              "separation_margin": -0.7504,
+              "pos_min": 4.1998,
+              "pos_mean": 6.6339,
+              "hard_neg_max": 4.9502,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9999,
+              "pr_auc": 0.9917,
+              "threshold": 3.9502,
+              "recall": 0.9455,
+              "pos_hits": 52,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0237,
+              "hard_neg_fps": 7,
+              "hard_neg_total": 295,
+              "bg_fa_count": 1,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.51,
+              "bg_fa_per_h_95_upper": 2.41,
+              "separation_margin": -0.7504,
+              "pos_min": 4.1998,
+              "pos_mean": 6.6339,
+              "hard_neg_max": 4.9502,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_max": {
+            "k3.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9987,
+              "threshold": 3.3304,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.1017,
+              "hard_neg_fps": 30,
+              "hard_neg_total": 295,
+              "bg_fa_count": 10,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 5.08,
+              "bg_fa_per_h_95_upper": 8.62,
+              "separation_margin": -0.3154,
+              "pos_min": 5.723,
+              "pos_mean": 9.5709,
+              "hard_neg_max": 6.0384,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9987,
+              "threshold": 4.1442,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0475,
+              "hard_neg_fps": 14,
+              "hard_neg_total": 295,
+              "bg_fa_count": 2,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.02,
+              "bg_fa_per_h_95_upper": 3.2,
+              "separation_margin": -0.3154,
+              "pos_min": 5.723,
+              "pos_mean": 9.5709,
+              "hard_neg_max": 6.0384,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 1.0,
+              "pr_auc": 0.9987,
+              "threshold": 4.4276,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0271,
+              "hard_neg_fps": 8,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -0.3154,
+              "pos_min": 5.723,
+              "pos_mean": 9.5709,
+              "hard_neg_max": 6.0384,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_adaptive": {
+            "k3.5": {
+              "roc_auc": 0.9989,
+              "pr_auc": 0.949,
+              "threshold": 3.0497,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.1695,
+              "hard_neg_fps": 50,
+              "hard_neg_total": 295,
+              "bg_fa_count": 3,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 1.52,
+              "bg_fa_per_h_95_upper": 3.94,
+              "separation_margin": -2.0388,
+              "pos_min": 2.9572,
+              "pos_mean": 7.5396,
+              "hard_neg_max": 4.9961,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9989,
+              "pr_auc": 0.949,
+              "threshold": 3.7926,
+              "recall": 0.9455,
+              "pos_hits": 52,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0644,
+              "hard_neg_fps": 19,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -2.0388,
+              "pos_min": 2.9572,
+              "pos_mean": 7.5396,
+              "hard_neg_max": 4.9961,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9989,
+              "pr_auc": 0.949,
+              "threshold": 4.0869,
+              "recall": 0.9455,
+              "pos_hits": 52,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0373,
+              "hard_neg_fps": 11,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -2.0388,
+              "pos_min": 2.9572,
+              "pos_mean": 7.5396,
+              "hard_neg_max": 4.9961,
+              "eval_bg_min": 118.06
+            }
+          },
+          "npu_hybrid_ast_prom_boost": {
+            "k3.5": {
+              "roc_auc": 0.9997,
+              "pr_auc": 0.9792,
+              "threshold": 3.4778,
+              "recall": 1.0,
+              "pos_hits": 55,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0949,
+              "hard_neg_fps": 28,
+              "hard_neg_total": 295,
+              "bg_fa_count": 4,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 2.03,
+              "bg_fa_per_h_95_upper": 4.65,
+              "separation_margin": -2.2959,
+              "pos_min": 4.1706,
+              "pos_mean": 8.827,
+              "hard_neg_max": 6.4665,
+              "eval_bg_min": 118.06
+            },
+            "k4.5": {
+              "roc_auc": 0.9997,
+              "pr_auc": 0.9792,
+              "threshold": 4.4702,
+              "recall": 0.9273,
+              "pos_hits": 51,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0271,
+              "hard_neg_fps": 8,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -2.2959,
+              "pos_min": 4.1706,
+              "pos_mean": 8.827,
+              "hard_neg_max": 6.4665,
+              "eval_bg_min": 118.06
+            },
+            "mad5.5": {
+              "roc_auc": 0.9997,
+              "pr_auc": 0.9792,
+              "threshold": 4.9926,
+              "recall": 0.8909,
+              "pos_hits": 49,
+              "pos_total": 55,
+              "hard_neg_fp_rate": 0.0169,
+              "hard_neg_fps": 5,
+              "hard_neg_total": 295,
+              "bg_fa_count": 0,
+              "bg_minutes": 118.06,
+              "bg_fa_per_h": 0.0,
+              "bg_fa_per_h_95_upper": 1.52,
+              "separation_margin": -2.2959,
+              "pos_min": 4.1706,
+              "pos_mean": 8.827,
+              "hard_neg_max": 6.4665,
+              "eval_bg_min": 118.06
+            }
+          }
+        }
+      }
+    },
+    "span_ablation_d2_day_pkt": {
+      "prom_128m_zncc": {
+        "reviewed_spans": {
+          "roc_auc": 0.9999,
+          "pr_auc": 0.991,
+          "threshold": 0.26,
+          "recall": 1.0,
+          "pos_hits": 55,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0373,
+          "hard_neg_fps": 11,
+          "hard_neg_total": 295,
+          "bg_fa_count": 1,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.51,
+          "bg_fa_per_h_95_upper": 2.41,
+          "separation_margin": -0.0848,
+          "pos_min": 0.3308,
+          "pos_mean": 0.5622,
+          "hard_neg_max": 0.4155,
+          "eval_bg_min": 118.06
+        },
+        "auto_crop_spans": {
+          "roc_auc": 0.9495,
+          "pr_auc": 0.1267,
+          "threshold": 0.4057,
+          "recall": 0.0,
+          "pos_hits": 0,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0,
+          "hard_neg_fps": 0,
+          "hard_neg_total": 295,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -0.1149,
+          "pos_min": 0.1427,
+          "pos_mean": 0.1697,
+          "hard_neg_max": 0.2576,
+          "eval_bg_min": 118.06
+        },
+        "reviewed_clean_hneg56": {
+          "roc_auc": 1.0,
+          "pr_auc": 1.0,
+          "threshold": 0.26,
+          "recall": 1.0,
+          "pos_hits": 55,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0179,
+          "hard_neg_fps": 5,
+          "hard_neg_total": 280,
+          "bg_fa_count": 1,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.51,
+          "bg_fa_per_h_95_upper": 2.41,
+          "separation_margin": 0.0035,
+          "pos_min": 0.3308,
+          "pos_mean": 0.5622,
+          "hard_neg_max": 0.3273,
+          "eval_bg_min": 118.06
+        }
+      },
+      "prom_128m_coherent": {
+        "reviewed_spans": {
+          "roc_auc": 0.9999,
+          "pr_auc": 0.993,
+          "threshold": 0.234,
+          "recall": 1.0,
+          "pos_hits": 55,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0102,
+          "hard_neg_fps": 3,
+          "hard_neg_total": 295,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -0.0641,
+          "pos_min": 0.2453,
+          "pos_mean": 0.4974,
+          "hard_neg_max": 0.3093,
+          "eval_bg_min": 118.06
+        },
+        "auto_crop_spans": {
+          "roc_auc": 0.9358,
+          "pr_auc": 0.1414,
+          "threshold": 0.1964,
+          "recall": 0.0,
+          "pos_hits": 0,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0,
+          "hard_neg_fps": 0,
+          "hard_neg_total": 295,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -0.078,
+          "pos_min": 0.0648,
+          "pos_mean": 0.0891,
+          "hard_neg_max": 0.1427,
+          "eval_bg_min": 118.06
+        },
+        "reviewed_clean_hneg56": {
+          "roc_auc": 1.0,
+          "pr_auc": 1.0,
+          "threshold": 0.234,
+          "recall": 1.0,
+          "pos_hits": 55,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0,
+          "hard_neg_fps": 0,
+          "hard_neg_total": 280,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": 0.0275,
+          "pos_min": 0.2453,
+          "pos_mean": 0.4974,
+          "hard_neg_max": 0.2177,
+          "eval_bg_min": 118.06
+        }
+      },
+      "ast_frame_centered": {
+        "reviewed_spans": {
+          "roc_auc": 0.9804,
+          "pr_auc": 0.3321,
+          "threshold": 0.6025,
+          "recall": 0.0727,
+          "pos_hits": 4,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0271,
+          "hard_neg_fps": 8,
+          "hard_neg_total": 295,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -0.4473,
+          "pos_min": 0.2344,
+          "pos_mean": 0.4318,
+          "hard_neg_max": 0.6817,
+          "eval_bg_min": 118.06
+        },
+        "auto_crop_spans": {
+          "roc_auc": 0.9536,
+          "pr_auc": 0.1209,
+          "threshold": 0.8649,
+          "recall": 0.0,
+          "pos_hits": 0,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0,
+          "hard_neg_fps": 0,
+          "hard_neg_total": 295,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -0.4614,
+          "pos_min": 0.3424,
+          "pos_mean": 0.5165,
+          "hard_neg_max": 0.8038,
+          "eval_bg_min": 118.06
+        },
+        "reviewed_clean_hneg56": {
+          "roc_auc": 0.9833,
+          "pr_auc": 0.4126,
+          "threshold": 0.6025,
+          "recall": 0.0727,
+          "pos_hits": 4,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0179,
+          "hard_neg_fps": 5,
+          "hard_neg_total": 280,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -0.4473,
+          "pos_min": 0.2344,
+          "pos_mean": 0.4318,
+          "hard_neg_max": 0.6817,
+          "eval_bg_min": 118.06
+        }
+      },
+      "npu_hybrid_ast_prom_max": {
+        "reviewed_spans": {
+          "roc_auc": 0.9999,
+          "pr_auc": 0.9951,
+          "threshold": 4.2039,
+          "recall": 1.0,
+          "pos_hits": 55,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0441,
+          "hard_neg_fps": 13,
+          "hard_neg_total": 295,
+          "bg_fa_count": 2,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 1.02,
+          "bg_fa_per_h_95_upper": 3.2,
+          "separation_margin": -1.2021,
+          "pos_min": 5.462,
+          "pos_mean": 9.3821,
+          "hard_neg_max": 6.6641,
+          "eval_bg_min": 118.06
+        },
+        "auto_crop_spans": {
+          "roc_auc": 0.9474,
+          "pr_auc": 0.1145,
+          "threshold": 4.1689,
+          "recall": 0.0,
+          "pos_hits": 0,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.1458,
+          "hard_neg_fps": 43,
+          "hard_neg_total": 295,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -2.6112,
+          "pos_min": 2.2388,
+          "pos_mean": 3.1148,
+          "hard_neg_max": 4.85,
+          "eval_bg_min": 118.06
+        },
+        "reviewed_clean_hneg56": {
+          "roc_auc": 1.0,
+          "pr_auc": 1.0,
+          "threshold": 4.2039,
+          "recall": 1.0,
+          "pos_hits": 55,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0179,
+          "hard_neg_fps": 5,
+          "hard_neg_total": 280,
+          "bg_fa_count": 2,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 1.02,
+          "bg_fa_per_h_95_upper": 3.2,
+          "separation_margin": 0.3704,
+          "pos_min": 5.462,
+          "pos_mean": 9.3821,
+          "hard_neg_max": 5.0916,
+          "eval_bg_min": 118.06
+        }
+      },
+      "npu_hybrid_ast_prom_adaptive": {
+        "reviewed_spans": {
+          "roc_auc": 0.9999,
+          "pr_auc": 0.9922,
+          "threshold": 4.4096,
+          "recall": 1.0,
+          "pos_hits": 55,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0373,
+          "hard_neg_fps": 11,
+          "hard_neg_total": 295,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -1.8464,
+          "pos_min": 4.1844,
+          "pos_mean": 9.3686,
+          "hard_neg_max": 6.0308,
+          "eval_bg_min": 118.06
+        },
+        "auto_crop_spans": {
+          "roc_auc": 0.9541,
+          "pr_auc": 0.1224,
+          "threshold": 0.7799,
+          "recall": 1.0,
+          "pos_hits": 55,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.9898,
+          "hard_neg_fps": 292,
+          "hard_neg_total": 295,
+          "bg_fa_count": 1784,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 906.67,
+          "bg_fa_per_h_95_upper": 942.78,
+          "separation_margin": -2.6112,
+          "pos_min": 2.2388,
+          "pos_mean": 3.1089,
+          "hard_neg_max": 4.85,
+          "eval_bg_min": 118.06
+        },
+        "reviewed_clean_hneg56": {
+          "roc_auc": 1.0,
+          "pr_auc": 0.9982,
+          "threshold": 4.4096,
+          "recall": 1.0,
+          "pos_hits": 55,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0179,
+          "hard_neg_fps": 5,
+          "hard_neg_total": 280,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -0.8888,
+          "pos_min": 4.1844,
+          "pos_mean": 9.3686,
+          "hard_neg_max": 5.0732,
+          "eval_bg_min": 118.06
+        }
+      },
+      "npu_hybrid_ast_prom_boost": {
+        "reviewed_spans": {
+          "roc_auc": 0.9996,
+          "pr_auc": 0.9722,
+          "threshold": 4.5352,
+          "recall": 0.9455,
+          "pos_hits": 52,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0475,
+          "hard_neg_fps": 14,
+          "hard_neg_total": 295,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -3.1058,
+          "pos_min": 3.8312,
+          "pos_mean": 9.3428,
+          "hard_neg_max": 6.937,
+          "eval_bg_min": 118.06
+        },
+        "auto_crop_spans": {
+          "roc_auc": 0.9544,
+          "pr_auc": 0.1224,
+          "threshold": 5.0499,
+          "recall": 0.0,
+          "pos_hits": 0,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0,
+          "hard_neg_fps": 0,
+          "hard_neg_total": 295,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -2.6112,
+          "pos_min": 2.2388,
+          "pos_mean": 3.1089,
+          "hard_neg_max": 4.85,
+          "eval_bg_min": 118.06
+        },
+        "reviewed_clean_hneg56": {
+          "roc_auc": 0.9999,
+          "pr_auc": 0.9914,
+          "threshold": 4.5352,
+          "recall": 0.9455,
+          "pos_hits": 52,
+          "pos_total": 55,
+          "hard_neg_fp_rate": 0.0179,
+          "hard_neg_fps": 5,
+          "hard_neg_total": 280,
+          "bg_fa_count": 0,
+          "bg_minutes": 118.06,
+          "bg_fa_per_h": 0.0,
+          "bg_fa_per_h_95_upper": 1.52,
+          "separation_margin": -1.8315,
+          "pos_min": 3.8312,
+          "pos_mean": 9.3428,
+          "hard_neg_max": 5.6627,
+          "eval_bg_min": 118.06
+        }
+      }
+    },
+    "cnn_fewshot_d2_day_pocket": {
+      "k1": {
+        "roc_auc": 0.9359,
+        "pr_auc": 0.1563,
+        "threshold": 0.6,
+        "recall": 0.0,
+        "pos_hits": 0,
+        "pos_total": 11,
+        "hard_neg_fp_rate": 0.0,
+        "hard_neg_fps": 0,
+        "hard_neg_total": 59,
+        "bg_fa_count": 0,
+        "bg_minutes": 23.61,
+        "bg_fa_per_h": 0.0,
+        "bg_fa_per_h_95_upper": 7.61,
+        "separation_margin": -0.0111,
+        "pos_min": 0.0398,
+        "pos_mean": 0.0463,
+        "hard_neg_max": 0.0509
+      },
+      "k3": {
+        "roc_auc": 0.9779,
+        "pr_auc": 0.2335,
+        "threshold": 0.6,
+        "recall": 0.0,
+        "pos_hits": 0,
+        "pos_total": 11,
+        "hard_neg_fp_rate": 0.0,
+        "hard_neg_fps": 0,
+        "hard_neg_total": 59,
+        "bg_fa_count": 0,
+        "bg_minutes": 23.61,
+        "bg_fa_per_h": 0.0,
+        "bg_fa_per_h_95_upper": 7.61,
+        "separation_margin": -0.0128,
+        "pos_min": 0.0279,
+        "pos_mean": 0.0373,
+        "hard_neg_max": 0.0408
+      },
+      "k5": {
+        "roc_auc": 0.966,
+        "pr_auc": 0.6133,
+        "threshold": 0.6,
+        "recall": 0.0,
+        "pos_hits": 0,
+        "pos_total": 11,
+        "hard_neg_fp_rate": 0.0,
+        "hard_neg_fps": 0,
+        "hard_neg_total": 59,
+        "bg_fa_count": 0,
+        "bg_minutes": 23.61,
+        "bg_fa_per_h": 0.0,
+        "bg_fa_per_h_95_upper": 7.61,
+        "separation_margin": -0.001,
+        "pos_min": 0.0032,
+        "pos_mean": 0.0458,
+        "hard_neg_max": 0.0042
+      }
+    },
+    "official_e0": {
+      "model_note": "Candidate model trained on Door 1 (Pixel) + Door 2 (iPhone). NOT installed for monitoring; needs approval.",
+      "threshold": 0.5,
+      "door1_day2_pocket": {
+        "roc_auc": 0.9998,
+        "pr_auc": 0.9842,
+        "threshold": 0.5,
+        "recall": 1.0,
+        "pos_hits": 11,
+        "pos_total": 11,
+        "hard_neg_fp_rate": 0.0508,
+        "hard_neg_fps": 3,
+        "hard_neg_total": 59,
+        "bg_fa_count": 2,
+        "bg_minutes": 23.61,
+        "bg_fa_per_h": 5.08,
+        "bg_fa_per_h_95_upper": 16.0,
+        "separation_margin": -0.0001,
+        "pos_min": 0.9999,
+        "pos_mean": 1.0,
+        "hard_neg_max": 1.0
+      },
+      "door2_cross_door": {
+        "s1_lock_hits": 10,
+        "s1_total": 10,
+        "s2_hand_hits": 1,
+        "s2_hand_total": 5,
+        "s2_pocket_hits": 1,
+        "s2_pocket_total": 5,
+        "s2_bg_fas": 1,
+        "s2_bg_min": 9.84,
+        "s2_bg_fa_per_h": 6.1
+      }
+    }
+  },
+  "exp9b_cross_door": {
+    "user_to_friend_door_a": {
+      "ast_frame_centered": {
+        "k3.5": {
+          "threshold": 0.441,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 15,
+              "n": 39,
+              "fp_rate": 0.3846
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 1,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 1.87,
+          "stream_bg_fa_per_h_95_upper": 8.86
+        },
+        "k4.5": {
+          "threshold": 0.5741,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 0,
+              "n": 39,
+              "fp_rate": 0.0
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 5.59
+        },
+        "mad5.5": {
+          "threshold": 0.7594,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 0,
+              "n": 39,
+              "fp_rate": 0.0
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 5.59
+        }
+      },
+      "prom_128m_zncc": {
+        "k3.5": {
+          "threshold": 0.1219,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 2,
+              "n": 23,
+              "fp_rate": 0.087
+            },
+            "door_a_other": {
+              "fps": 2,
+              "n": 36,
+              "fp_rate": 0.0556
+            }
+          },
+          "stream_bg_fas": 29,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 54.14,
+          "stream_bg_fa_per_h_95_upper": 73.82
+        },
+        "k4.5": {
+          "threshold": 0.1568,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 1,
+              "n": 23,
+              "fp_rate": 0.0435
+            },
+            "door_a_other": {
+              "fps": 1,
+              "n": 36,
+              "fp_rate": 0.0278
+            }
+          },
+          "stream_bg_fas": 18,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 33.6,
+          "stream_bg_fa_per_h_95_upper": 49.83
+        },
+        "mad5.5": {
+          "threshold": 0.1791,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 1,
+              "n": 36,
+              "fp_rate": 0.0278
+            }
+          },
+          "stream_bg_fas": 8,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 14.93,
+          "stream_bg_fa_per_h_95_upper": 26.95
+        }
+      },
+      "prom_128m_coherent": {
+        "k3.5": {
+          "threshold": 0.089,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 37,
+              "n": 39,
+              "fp_rate": 0.9487
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 1,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 1.87,
+          "stream_bg_fa_per_h_95_upper": 8.86
+        },
+        "k4.5": {
+          "threshold": 0.1217,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 35,
+              "n": 39,
+              "fp_rate": 0.8974
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 5.59
+        },
+        "mad5.5": {
+          "threshold": 0.1468,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 35,
+              "n": 39,
+              "fp_rate": 0.8974
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 5.59
+        }
+      },
+      "npu_hybrid_ast_prom_avg": {
+        "k3.5": {
+          "threshold": 2.4351,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 5,
+              "n": 23,
+              "fp_rate": 0.2174
+            },
+            "door_a_other": {
+              "fps": 3,
+              "n": 36,
+              "fp_rate": 0.0833
+            }
+          },
+          "stream_bg_fas": 40,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 74.67,
+          "stream_bg_fa_per_h_95_upper": 97.2
+        },
+        "k4.5": {
+          "threshold": 3.1308,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 2,
+              "n": 23,
+              "fp_rate": 0.087
+            },
+            "door_a_other": {
+              "fps": 1,
+              "n": 36,
+              "fp_rate": 0.0278
+            }
+          },
+          "stream_bg_fas": 19,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 35.47,
+          "stream_bg_fa_per_h_95_upper": 52.05
+        },
+        "mad5.5": {
+          "threshold": 3.5481,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 1,
+              "n": 23,
+              "fp_rate": 0.0435
+            },
+            "door_a_other": {
+              "fps": 1,
+              "n": 36,
+              "fp_rate": 0.0278
+            }
+          },
+          "stream_bg_fas": 11,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 20.54,
+          "stream_bg_fa_per_h_95_upper": 33.99
+        }
+      },
+      "npu_hybrid_ast_prom_max": {
+        "k3.5": {
+          "threshold": 3.4112,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 3,
+              "n": 23,
+              "fp_rate": 0.1304
+            },
+            "door_a_other": {
+              "fps": 2,
+              "n": 36,
+              "fp_rate": 0.0556
+            }
+          },
+          "stream_bg_fas": 33,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 61.61,
+          "stream_bg_fa_per_h_95_upper": 82.37
+        },
+        "k4.5": {
+          "threshold": 4.2277,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 1,
+              "n": 23,
+              "fp_rate": 0.0435
+            },
+            "door_a_other": {
+              "fps": 1,
+              "n": 36,
+              "fp_rate": 0.0278
+            }
+          },
+          "stream_bg_fas": 21,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 39.2,
+          "stream_bg_fa_per_h_95_upper": 56.45
+        },
+        "mad5.5": {
+          "threshold": 5.2675,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 1,
+              "n": 36,
+              "fp_rate": 0.0278
+            }
+          },
+          "stream_bg_fas": 5,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 9.33,
+          "stream_bg_fa_per_h_95_upper": 19.63
+        }
+      },
+      "npu_hybrid_ast_prom_adaptive": {
+        "k3.5": {
+          "threshold": 3.4207,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 1,
+              "n": 23,
+              "fp_rate": 0.0435
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 7,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 13.07,
+          "stream_bg_fa_per_h_95_upper": 24.55
+        },
+        "k4.5": {
+          "threshold": 4.2363,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 36,
+              "n": 39,
+              "fp_rate": 0.9231
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 5.59
+        },
+        "mad5.5": {
+          "threshold": 5.3513,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 35,
+              "n": 39,
+              "fp_rate": 0.8974
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 5.59
+        }
+      },
+      "npu_hybrid_ast_prom_boost": {
+        "k3.5": {
+          "threshold": 3.4625,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 39,
+              "n": 39,
+              "fp_rate": 1.0
+            },
+            "door_a_open_close": {
+              "fps": 1,
+              "n": 23,
+              "fp_rate": 0.0435
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 2,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 3.73,
+          "stream_bg_fa_per_h_95_upper": 11.75
+        },
+        "k4.5": {
+          "threshold": 4.4516,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 36,
+              "n": 39,
+              "fp_rate": 0.9231
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 5.59
+        },
+        "mad5.5": {
+          "threshold": 5.8034,
+          "clip_groups": {
+            "door_a_lock": {
+              "fps": 29,
+              "n": 39,
+              "fp_rate": 0.7436
+            },
+            "door_a_open_close": {
+              "fps": 0,
+              "n": 23,
+              "fp_rate": 0.0
+            },
+            "door_a_other": {
+              "fps": 0,
+              "n": 36,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 32.14,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 5.59
+        }
+      }
+    },
+    "friend_door_a_to_user": {
+      "ast_frame_centered": {
+        "k3.5": {
+          "threshold": 0.4804,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "k4.5": {
+          "threshold": 0.6161,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "mad5.5": {
+          "threshold": 0.6321,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        }
+      },
+      "prom_128m_zncc": {
+        "k3.5": {
+          "threshold": 0.2259,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 2,
+              "n": 5,
+              "fp_rate": 0.4
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 2,
+              "n": 5,
+              "fp_rate": 0.4
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "k4.5": {
+          "threshold": 0.2898,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "mad5.5": {
+          "threshold": 0.278,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        }
+      },
+      "prom_128m_coherent": {
+        "k3.5": {
+          "threshold": 0.1793,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 2,
+              "n": 5,
+              "fp_rate": 0.4
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "k4.5": {
+          "threshold": 0.2376,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "mad5.5": {
+          "threshold": 0.252,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        }
+      },
+      "npu_hybrid_ast_prom_avg": {
+        "k3.5": {
+          "threshold": 2.6857,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "k4.5": {
+          "threshold": 3.4529,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "mad5.5": {
+          "threshold": 3.525,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        }
+      },
+      "npu_hybrid_ast_prom_max": {
+        "k3.5": {
+          "threshold": 3.2808,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 2,
+              "n": 5,
+              "fp_rate": 0.4
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 2,
+              "n": 5,
+              "fp_rate": 0.4
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "k4.5": {
+          "threshold": 4.0704,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "mad5.5": {
+          "threshold": 3.9913,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 2,
+              "n": 5,
+              "fp_rate": 0.4
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        }
+      },
+      "npu_hybrid_ast_prom_adaptive": {
+        "k3.5": {
+          "threshold": 3.1015,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 2,
+              "n": 5,
+              "fp_rate": 0.4
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "k4.5": {
+          "threshold": 3.8405,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "mad5.5": {
+          "threshold": 4.0246,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 1,
+              "n": 5,
+              "fp_rate": 0.2
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        }
+      },
+      "npu_hybrid_ast_prom_boost": {
+        "k3.5": {
+          "threshold": 3.5208,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "k4.5": {
+          "threshold": 4.5251,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        },
+        "mad5.5": {
+          "threshold": 4.5462,
+          "clip_groups": {
+            "user_s1_lock": {
+              "fps": 10,
+              "n": 10,
+              "fp_rate": 1.0
+            },
+            "user_s1_unlock": {
+              "fps": 0,
+              "n": 10,
+              "fp_rate": 0.0
+            },
+            "user_s1_mech_door": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_hand": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            },
+            "user_s2_pocket_trimmed": {
+              "fps": 0,
+              "n": 5,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 18.93,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 9.5
+        }
+      }
+    },
+    "friend_door_a_to_esc50": {
+      "ast_frame_centered": {
+        "k3.5": {
+          "threshold": 0.4804,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 0,
+              "n": 240,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "k4.5": {
+          "threshold": 0.6161,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 0,
+              "n": 240,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "mad5.5": {
+          "threshold": 0.6321,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 0,
+              "n": 240,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        }
+      },
+      "prom_128m_zncc": {
+        "k3.5": {
+          "threshold": 0.2259,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 13,
+              "n": 240,
+              "fp_rate": 0.0542
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "k4.5": {
+          "threshold": 0.2898,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 3,
+              "n": 240,
+              "fp_rate": 0.0125
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "mad5.5": {
+          "threshold": 0.278,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 5,
+              "n": 240,
+              "fp_rate": 0.0208
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        }
+      },
+      "prom_128m_coherent": {
+        "k3.5": {
+          "threshold": 0.1793,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 7,
+              "n": 240,
+              "fp_rate": 0.0292
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "k4.5": {
+          "threshold": 0.2376,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 0,
+              "n": 240,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "mad5.5": {
+          "threshold": 0.252,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 0,
+              "n": 240,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        }
+      },
+      "npu_hybrid_ast_prom_avg": {
+        "k3.5": {
+          "threshold": 2.6857,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 15,
+              "n": 240,
+              "fp_rate": 0.0625
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "k4.5": {
+          "threshold": 3.4529,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 2,
+              "n": 240,
+              "fp_rate": 0.0083
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "mad5.5": {
+          "threshold": 3.525,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 2,
+              "n": 240,
+              "fp_rate": 0.0083
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        }
+      },
+      "npu_hybrid_ast_prom_max": {
+        "k3.5": {
+          "threshold": 3.2808,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 15,
+              "n": 240,
+              "fp_rate": 0.0625
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "k4.5": {
+          "threshold": 4.0704,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 7,
+              "n": 240,
+              "fp_rate": 0.0292
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "mad5.5": {
+          "threshold": 3.9913,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 8,
+              "n": 240,
+              "fp_rate": 0.0333
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        }
+      },
+      "npu_hybrid_ast_prom_adaptive": {
+        "k3.5": {
+          "threshold": 3.1015,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 9,
+              "n": 240,
+              "fp_rate": 0.0375
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "k4.5": {
+          "threshold": 3.8405,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 0,
+              "n": 240,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "mad5.5": {
+          "threshold": 4.0246,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 0,
+              "n": 240,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        }
+      },
+      "npu_hybrid_ast_prom_boost": {
+        "k3.5": {
+          "threshold": 3.5208,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 1,
+              "n": 240,
+              "fp_rate": 0.0042
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "k4.5": {
+          "threshold": 4.5251,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 0,
+              "n": 240,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        },
+        "mad5.5": {
+          "threshold": 4.5462,
+          "clip_groups": {
+            "esc50_all_240": {
+              "fps": 0,
+              "n": 240,
+              "fp_rate": 0.0
+            }
+          },
+          "stream_bg_fas": 0,
+          "stream_bg_min": 0.0,
+          "stream_bg_fa_per_h": 0.0,
+          "stream_bg_fa_per_h_95_upper": 0.0
+        }
+      }
+    }
+  }
+}

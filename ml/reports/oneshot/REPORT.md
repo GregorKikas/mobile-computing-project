@@ -193,24 +193,128 @@ Measured in [`public_esc50_results.json`](public_esc50_results.json) and plotted
 
 ---
 
-## 4. Concrete Recommendations for HearDeLock
+### 3.9 Experiment 8: Causal, Door-Agnostic Front-Ends & Adaptive Coherent Hybrid (`frontend_results.json`)
 
-1. **Recommended One-Shot Architecture (NPU Phone: iPhone 15+ / Pixel 7+):**
-   - **Primary detector:** Frozen **`AST` 10 Hz frame-level subsequence cosine (`ast_frame_centered`)** (86M params, `85.9 MB` int8 / `164.4 MB` fp16, `0.9932` int8 cosine fidelity). It topped the general cross-target matrix (`1.000 / 0.984 / 0.776 / 0.694`), rejected `240/240` ESC-50 hard negatives (`0.0%` FP), generalized to unseen public doors/alarms (`0.944` PR-AUC), and works without human cropping (`0.941` PR-AUC via `AutoCrop`).
-   - **Optional dual-branch add-on:** Equal-weight Z-normalized `AST + MERT` (or `AST + shift-invariant Chroma DTW` for zero-ML pitch/transposition invariance), and `CLAP` (`27.7 MB` audio int8) if semantic class retrieval ("any door knock/alarm") is desired alongside instance specificity.
-   - **Ultra-light fallback (no NPU / strict size budget):** `YAMNet` MobileNetV1 backbone in `fp16` (`6.12 MiB`, `0.99999` cosine) rather than `int8` (`3.35 MiB`, `0.931` cosine, `−15.6` pts recall).
-2. **Must-Fix Before On-Device Deployment (Cross-Device & Pocket Realities):**
-   - **Fix `OnsetGate` leading-zero bug:** Clamp initial `floor_db` or ignore exact digital zeros (`energy_db <= -90`) during startup so `floor_db` never locks at `−100 dBFS` (reduced false onsets from `29.5 → 4.8`/clip).
-   - **Enroll in-pocket + ambient-calibrate in-situ:** Require 2–3 enrollment shots *including at least one recorded in the user's pocket/carrying position* (`Exp 1C`) plus ≥ 30 s of ambient room calibration (`Exp 4`), and consider **per-band spectral whitening / high-pass (> 1 kHz)** before the encoder to suppress `< 1 kHz` pocket walking rumble (`−16 to −22 dB` SNR observed in `S2`).
-   - **Cross-device note:** `S1` & `S2` were recorded on an **iPhone 15 Pro** (`22,050 Hz`), whereas the app runs on a **Pixel 7a** (`16,000 Hz`). Microphone frequency response and AGC differ between devices, so enrollment shots should always be captured on the target phone itself (which one-shot enrollment naturally supports!).
+Measured in [`frontend_results.json`](frontend_results.json) and plotted in [Fig. 7](fig7_frontend_ablation.png):
+
+#### Physical SNR & Front-End Audit (`S1` midnight vs. `S2` daytime hand/pocket)
+Every front-end in [`src/oneshot/frontend.py`](../../src/oneshot/frontend.py) is strictly causal (`0.0` sample change for `t < 3.5 s` when perturbing `t >= 4.2 s`) and contains zero door-specific frequencies:
+- `hp200` / `hp500` raise full-band `S1` SNR (`6.54 → 8.27 → 10.39 dB`) while leaving the `2–6 kHz` melody band untouched (`22.06 dB` in `S1`; `-7.99 dB` in `S2` Hand; `-13.88 dB` in `S2` Pocket).
+- `wiener_causal` (3.0 s 25th-pct floor) **degrades** `S2` `2–6 kHz` SNR by **`-4.95 dB` (Hand: `-7.99 → -12.94 dB`)** and **`-3.00 dB` (Pocket: `-13.88 → -16.88 dB`)** because preceding handling/door slams inflate the trailing noise estimate right before the lock melody arrives.
+- Raw waveform front-ends alone do **not** rescue frozen `AST` under `S1 → S2` shift (`AST` Blind `K=3` Hand / Pocket PR-AUC: `raw = 0.076 / 0.062`, `hp500 = 0.092 / 0.096`, `prom_wave` screen = `0.096 / 0.095`, `0%` Recall at `k=3.5`).
+- Properly scaling causal `PCEN` (`int16 * 32768.0`, `gain=0.98, bias=2.0, power=0.5, tc=0.6`) fixes float32 `eps=1e-6` underflow, reaching `0.341 / 0.509` PR-AUC (`24% / 40%` Recall at `0.00 FA/h`) with `hp200`, but still trails on tonal pocket patterns.
+
+#### Causal 128-Mel Spectral Prominence & Adaptive Coherent Hybrid (`Exp 8A` & `Exp 8B`, `k=3.5` / `k=4.5`)
+Subtracting the local mel-band median in log magnitude (`extract_prominence_stream`, `n_fft=1024, 128 mels, med_k=15, hop=320`) cancels smooth fabric attenuation & low-frequency rumble while preserving narrowband spectral peaks:
+1. **Why naive fusion (`prom_128m_zncc` + `npu_hybrid_ast_prom_avg/max`) failed `ESC-50`:** Whole-patch Frobenius cosine lets single loud 20 ms transients (`clock_tick`, `glass_breaking`) dominate `||X||_F`, while unweighted `max`/`avg` ignores whether the enrolled target is tonal or broadband — producing `24/240 (zncc)`, `43/240 (avg)`, and `33/240 (max)` `Exp 7A k=4.5` FPs and dropping `Exp 7C` Macro PR-AUC from `0.937 → 0.816–0.821`.
+2. **Adaptive Coherent Hybrid (`prom_128m_coherent` + `enrollment_tonality_weight`):** Temporal-modulation centering (`gamma_time * tau`), equal-energy 4-chunk CDF partitioning (`mean_bot2` + `0.30` whole-patch blend), and data-driven tonality gating (`w_tonal = clip((p98 - 2.5)/4.0, 0, 1)`) eliminate impulsive FPs while falling back cleanly to `AST` for broadband knocks/creaks:
+
+| Method (`k=3.5` S1 cal on User; `k=4.5` on `7A`) | S2 Hand (`K=3`) PR / Rec / FA | S2 Pocket (`K=3`) PR / Rec / FA | Diverse 3→Pkt PR / Rec | S1 Lock / Unlk / Beep / Mech PR | `ESC-50 7A` (`k=4.5`) | `ESC-50 7C` (`K=3` Macro PR) |
+|---|---:|---:|---:|---|---:|---:|
+| `yamnet_subseq_centered_raw` | `0.011 / 0% / 161.0` | `0.011 / 0% / 161.0` | `0.031 / 5%` | `0.999 / 0.772 / 0.572 / 0.271` | — | — |
+| `pcen_int16_centered_hp200` | `0.341 / 24% / 0.0` | `0.509 / 40% / 0.0` | `0.246 / 10%` | `1.000 / 0.534 / 0.462 / 0.339` | `7/240 (2.9%)` | `0.356` |
+| `prom_128m_zncc_raw` *(whole)* | **`0.982 / 80%`** `/ 2.4` | **`0.797 / 68%`** `/ 2.4` | **`0.722` / 65%** | `1.000 / 1.000 / 1.000 / 0.086` | `24/240 (10.0%)` | `0.387` |
+| `prom_128m_zncc_hp200` *(whole)* | **`0.993 / 80% / 0.0`** | **`0.794 / 68% / 0.0`** | **`0.736` / 65%** | `1.000 / 1.000 / 1.000 / 0.080` | — | — |
+| `prom_128m_coherent_raw` | `0.666 / 60% /` **`0.0`** | `0.676 / 60% /` **`0.0`** | `0.561 / 55%` | `1.000 / 0.992 / 0.862 / 0.098` | `3/240 (1.2%)` | `0.350` |
+| `ast_frame_centered_raw` | `0.076 / 0% / 0.0` | `0.062 / 0% / 0.0` | `0.233 / 45%` | `1.000 / 0.984 / 0.776 / 0.694` | **`0/240 (0.0%)`** | `0.937` |
+| `npu_hybrid_ast_prom_max_raw` *(naive)* | `0.942 / 80% / 2.4` | `0.753 / 68% / 2.4` | `0.643 / 90%` | `1.000 / 1.000 / 0.998 / 0.208` | `33/240 (13.8%)` | `0.821` |
+| **`npu_hybrid_ast_prom_adaptive_raw`** | `0.635 / 60% /` **`0.0`** | `0.648 / 60% /` **`0.0`** | `0.265 / 80%` | `1.000 / 0.982 / 0.800 /` **`0.798`** | **`5/240 (2.1%)`** | `0.927` (`0.96/0.82/0.92/1.00`) |
+| **`npu_hybrid_ast_prom_boost_raw`** | `0.579 / 48% /` **`0.0`** | `0.440 / 40% /` **`0.0`** | `0.337 / 60%` | `1.000 / 0.990 / 0.811 /` **`0.798`** | **`2/240 (0.8%)`** | **`0.938`** (`0.96/0.84/0.95/1.00`) |
+
+---
+
+### 3.10 Experiment 9: Official Package Pixel 7a Door 1 & Cross-Device Benchmark (`friend_door_a_results.json`)
+
+Measured in [`friend_door_a_results.json`](friend_door_a_results.json) and plotted in [Fig. 8](fig8_friend_door_a_benchmark.png) using the official `heardelock_dataset_package_20261207` metadata, 4 sidecars (`auto → subtypes → reviewed → quality`), and 11 exclusions:
+
+#### Dataset Audit (`pixel_door1` Google Pixel 7a vs. User `door_B` iPhone 15 Pro)
+- **Clean corpus:** `131/142` clips (`40.71 min` active): `39` locks (all with exact `melody_start_s..melody_end_s`), `12` `door_open`, `11` `door_close` (`3` noted with a cutoff lock note), `36` `other`, `33` `not_lock`. Excluded: `10` Android screen-off silenced recordings + `1` lock clip without melody (`eb8fd48e`).
+- **Leading zeros:** All Pixel 7a clips contain **`49.9–52.1 ms` (mean `51.7 ms`)** leading digital zeros (`0.00` `OnsetGate` triggers on 3 s clips both raw and trimmed — Android `AudioRecord` startup mute vs. iPhone `143–194 ms`).
+- **Cross-device pocket attenuation:** Both devices show high-frequency pocket low-pass loss vs. hand-held (`3–6.5 kHz` Pixel 7a `-1.4 dB` / iPhone `-4.2 to -5.7 dB`), while Pixel pocket recordings exhibit `+6.7 dB` extra `100–500 Hz` fabric-rubbing rumble and an overall **`~50 dB` lower recording level** (`-82 dBFS` vs `-33 dBFS` on iPhone) despite the two doors playing nearly the same 3-note electronic chime (`2625+3500+4188 Hz` vs `2584+3467+4177 Hz`).
+
+#### Exp 9A: Pixel 7a Door 1 Benchmark (`mad5.5`, evaluated vs. `59` hard negs + `23.61 min` Day-2 `not_lock`)
+
+| Model / Protocol | `9A-1b`: D1 Hand `K=3 →` D1 Pkt (`n=5`) PR / Rec / FA | `9A-2`: D1 Hand `K=3 →` D1 Night (`n=15`) PR / Rec / FA | `9A-3`: D1 Hand `K=3 →` Day-2 Pkt (`n=11`) PR / Rec / FA | `9A-4`: Diverse `3 →` Day-2 Pkt (`n=11`) PR / Rec / FA | Day-2 95% FA UB | Notes |
+|---|---:|---:|---:|---:|---:|---|
+| `98k CNN K=1 / 3 / 5` *(from scratch)* | — | — | `0.156 / 0.234 / 0.613` (`0%` Rec @ `0.6`) | — | `7.61` | Fails under few-shot training |
+| `Official final_combined_E0` *(T=0.5)* | — | — | `0.984 / 100% / 5.08` (`3/59` HN FP) | — | `16.00` | Seen D1 & D2 S1 in train; `0/10` in package LOSO D2 |
+| `yamnet_subseq_centered` | `0.396 / 0% / 0.0` | `0.332 / 0% / 0.0` | `0.159 / 0% / 0.0` | `0.132 / 0% / 0.0` | `1.52` | Generic AudioSet features collapse on chimes |
+| `pcen_int16_centered` | `0.691 / 0% / 0.0` | `0.726 / 0% / 0.0` | `0.845 / 0% / 0.0` | `0.677 / 0% / 0.0` | `1.52` | Good ranking (ROC `0.995`), low `mad5.5` margin |
+| `ast_frame_centered` | `1.000 / 100% / 0.0` | `0.698 / 40% / 0.0` | `0.332 / 7% / 0.0` | `0.648 / 18% / 0.0` | `1.52` | Sensitive to `+6.7 dB` `<500 Hz` pocket rub |
+| `prom_128m_zncc` *(whole)* | `1.000 / 100% / 0.51` | `0.998 / 100% / 0.51` | `0.991 / 100% / 0.51` | `0.998 / 100% / 0.0` | `2.41` | `3.7%` HN FP |
+| **`prom_128m_coherent`** | **`1.000 / 100% / 0.0`** | **`1.000 / 100% / 0.0`** | **`0.993 / 100% / 0.0`** | **`0.999 / 100% / 0.0`** | **`1.52`** | **`0/56` FP on clean hard negs** (`0.00` HN FP!) |
+| **`npu_hybrid_ast_prom_adaptive`** | **`1.000 / 100% / 0.0`** | **`0.999 / 100% / 0.0`** | **`0.992 / 100% / 0.0`** | `0.949 / 95% / 0.0` | **`1.52`** | Exact `1.000` ROC & `0/3` BG FAs across all splits |
+| `npu_hybrid_ast_prom_boost` | `1.000 / 100% / 0.0` | `0.990 / 100% / 0.0` | `0.972 / 95% / 0.0` | `0.979 / 89% / 0.0` | **`1.52`** | Conservatively rejects transients |
+
+- **Span Ablation (`9A-3`):** Zero-annotation peak-RMS auto-cropping (`auto_spans`) drops `prom_128m_coherent` from `0.993 → 0.141` (`0%` Rec) and `npu_hybrid_ast_prom_adaptive` from `0.992 → 0.122` because the Pixel 7a clips contain mechanical door slams louder than the quiet `2.6–4.2 kHz` chime. **Practical UX implication:** One-shot enrollment on mobile must prompt the user to hold/press `"Record Lock Sound"` right as the lock chimes (`0.5–1.5 s`) rather than extracting from an un-annotated multi-event clip.
+
+#### Exp 9B: Cross-Device Same-Chime Transfer & Non-Target Rejection
+Because Door 1 (`Pixel 7a`) and Door 2 (`iPhone 15 Pro`) emit nearly identical 3-note chimes across a `~50 dB` gain mismatch, `Exp 9B` tests both **zero-shot cross-device transfer** on the chime and **false-positive rejection** on all other sounds:
+- `ast_frame_centered` achieves `0/39` iPhone→Pixel and `0/10` Pixel→iPhone lock transfer (fails across the 50 dB / device response gap) while rejecting `0/240` ESC-50 and `0/74` non-lock clips.
+- **`prom_128m_coherent`**, **`npu_hybrid_ast_prom_adaptive`**, and **`npu_hybrid_ast_prom_boost`** achieve:
+  - **iPhone → Pixel (`k=4.5`):** **`35/39` (`prom_coherent`) to `36/39` (`92.3%`, hybrids)** on Door 1 locks with **`0/59` Door/Other FPs** and **`0.00 FA/h`** on `23.61 min` BG (`95%` UB `5.59/h`, whereas un-coherent `prom_128m_zncc` & `hybrid_max` suffer `33.6–39.2 FA/h`!).
+  - **Pixel → iPhone (`mad5.5`):** **`10/10 (100%)`** on `S1` locks with **`0/10` Unlock FPs, `0/5` Mechanical Door FPs, `0/240 (0.0%)` ESC-50 FPs**, and **`0.00 FA/h`** across `18.93 min` User BG (`95%` UB `9.50/h`)! (`prom_128m_zncc` & `hybrid_max` again fail ESC-50 with `5/240` and `8/240` FPs).
+
+---
+
+### 3.11 Experiment 10: Apartment-Leaving Detection & False-Positive Reduction (`departure_fp_results.json`)
+
+Measured in [`departure_fp_results.json`](departure_fp_results.json) and plotted in [Fig. 9](fig9_departure_and_fp_reduction.png) across all sensor logs (`shadow_logs`, `feasibility`, `sensorlogger`) and `final_combined_E0` TFLite audio evaluation:
+
+#### Part 10A — Tier-1 Apartment-Leaving & Crossing Detection
+1. **Shadow Log Replay (`shadow_20261206_200015`, `1.39 h` logged, `0.735 h` ordinary, `26` lock melodies: `11 OUT / 6 IN / 9 unlabelled`):**
+   - `Existing E (dip >= 8.5 µT)`: **`57.7%` (`15/26`)** total recall (`54.5%` = `6/11` OUT), **`2.72 FA/h`** (`2` ordinary FAs; `95%` UB `8.56/h`).
+   - `Shadow F (rebound >= 11.0, |step| >= 3.0)`: **`61.5%` (`16/26`)** (`63.6%` OUT, `66.7%` IN), **`0.00 FA/h`** (`0` ordinary FAs; `95%` UB `4.08/h`).
+   - **`Proposed SymDepth G1 (max(dip, rebound) >= 11.0 µT, |step| >= 1.5 µT)`:** **`84.6%` (`22/26`)** overall recall, **`100.0%` (`11/11`) OUT departure recall**, `66.7%` (`4/6`) IN, and **`0.00 FA/h`** ordinary (`95%` UB `4.08/h`) — beating both standalone `E` and `F` with zero ordinary FAs (`G2` +walking gate preserves `0.00 FA/h` at `65.4%` recall because `3` OUT and `1` IN crossings occurred with `0` logged steps).
+2. **Adaptive Mic Window (`180 s → 25 s → 15 s`):** Across all `25` detected lock melodies in the shadow log, arrival lag is **`1.89–13.05 s`** (p50 `3.27 s`, p95 `7.03 s`). Cutting `maxListenMs` from `180 s` to **`25 s`** (or `15 s`) retains **`100.0%` (`25/25`)** melody recall while slashing false-trigger mic exposure by **`7.2×`** (`12.0×` at `15 s`).
+3. **Causal Multi-Sensor Feasibility Replay (`session_20261205_222713`, `6` strict cycles, `3.76 min` neg; `211122` has `1` strict cycle → inconclusive):**
+   - `Barometer default`: `6/6 (100%)` recall at **`127.8 FA/h`** (`8` FAs).
+   - `MagneticFrame E (dip >= 8.5)`: `4/6 (66.7%)`, **`15.98 FA/h`** (`1` FA).
+   - `StepCrossing F (rebound >= 14.0, |step| >= 3.0)`: `3/6 (50.0%)`, `0.00 FA/h`.
+   - **`SymDepth G1` & `G1 (10 µT)` & `SymDepth+Motion G2`:** **`6/6 (100.0%)`** strict recall, **`0.00 FA/h`** (`0` neg FAs), median lead **`3.14 s`**.
+   - `GravityAligned3D` *(gyro-free `B_vert, B_horiz`)*: `5/6 (83.3%)`, `47.93 FA/h` (`3` neg FAs, sensitive to elevator/walking frame tilts).
+4. **Cross-Door 3D World-Frame `B_world = R(q) B_body` (`sensors/sensorlogger`, 4 traces at 100 Hz):**
+   - World-frame projection slashes body rotation variance by **`13.0× / 20.8×` on Door 1 Pixel** (`399.8 → 30.7`, `556.1 → 26.7 µT²`) and **`134.4× / 102.3×` on Door 2 iPhone** (`1132.2 → 8.4`, `1237.3 → 12.1 µT²`).
+   - Door 2 iPhone has weak scalar excursions (`4.27 µT` hand, `6.07 µT` pocket → **`0.0%` recall** at `dip >= 8.5 µT`), while 3D `B_world` boosts excursion to **`7.56 / 9.64 µT`**.
+   - **Polarity-Invariant 1-Shot 3D Magnetic Matching** (`[tpl, -tpl]` vs. non-crossing `p95` threshold) achieves **`100% (2/2)`** (`door1_hand`), **`90.9% (10/11)`** (`door1_pocket`, vs `81.8%` 1D), and **`100% (11/11)`** (`door2_pocket`, vs `54.5%` 1D). *(On `door2_hand`, `60.9 s` rapid back-and-forth trace had only `27%` background samples with `bg p95 = 0.888`, yielding `0/5` vs `0.693` median peak).*
+
+#### Part 10B — Tier-2 Audio FP Reduction & End-to-End Compounding
+Evaluated on official Day-2 final test (`11` Pixel locks, `23.61 min` D1 negs, `9.84 min` D2 negs = `33.45 min` combined, `59` D1 hard negs, `240` ESC-50 clips):
+1. **Official `E0` CNN (`108.9 KB int8`, measured `1.76 ms` int8 invoke + `4.47 ms` log-mel = `6.25 ms` total on Pixel 7a) Persistence & Thresholds:**
+   - Baseline `0.50 s hop, T=0.50, K=1`: `11/11` D1 locks, `3/59` HN FPs, `3` BG FAs (`5.38 FA/h`, `95%` UB `13.91/h`), **`205/240 (85.4%)` ESC-50 FPs**.
+   - `0.50 s hop, T=0.50, K=2`: `11/11` D1 locks, `1/59` HN, `3.59 FA/h` comb (`2` FAs), `184/240` ESC-50. *(Note: `K=3 @ 0.50 s` breaks recall `→ 1/11`; `0.50 s hop, T=0.80, K=2` reaches `11/11` locks, **`0/59` HN**, `1.79 FA/h`, `164/240` ESC-50).*
+2. **Two-Stage Cascades (`Cascade A`: `E0 → Hybrid`; `Cascade B`: `Prom_128m_coherent → HybridAdaptive`):**
+   - `Door1_CascadeA_E0_then_HybridAdaptive`: **`11/11` locks, `2/59` HN, `0.00 FA/h` (`95%` UB `7.61/h`), `0/240` ESC-50**, **`27.3%` NPU duty cycle**.
+   - **`Door1_CascadeB_PromGate_then_HybridAdaptive`:** **`11/11 (100%)` D1 locks, `2/59` HN** *(remember 3 `door_close` clips contain real cutoff lock notes)*, **`0/10` (`0.00 FA/h`, `95%` UB `7.61/h`) D1 BG, `0/240 (0.0%)` ESC-50**, at ONLY **`3.98%` NPU duty cycle** (~`25×` NPU compute savings vs always-on AST)! And unlike `E0` (`0/10` in LOSO D2), Cascade B also works on Door 2 (`3/5` Hand, `3/5` Pocket, `0.00 FA/h` BG @ `12.4%` NPU duty).
+   - **Hard-Negative Prototype Margin (`S_lock - 0.3 * max(S_neg_proto)`):** Preserves `100%` recall and `0%` HN FPs on Door 2 (`+0.727` margin) and `100%` recall on Door 1 (`1.9%` HN FP); pushing to `λ=0.5` trims D2 recall to `91.7%`.
+3. **End-to-End System Compounding (`16 h/day` active monitoring, `4` real crossings/day, `~10 s` lock sound lag):**
+
+| System Configuration | Tier-1 FA/h | Mic Window | Tier-2 Comb/D1 BG FA/h | Daily Mic-On Time | Expected False Lock Alerts / Week |
+|---|---:|---:|---:|---:|---:|
+| **Current Production (`MagFrame E + 180 s + E0 K=1`)** | `2.72/h` | `180 s` | `5.38/h` | `131.23 min/day` | **`89.48 / wk`** |
+| **Low-Risk App Upgrade (`SymDepth G1 + 25 s + E0 K=2`)** | `0.00/h` *(pt est)* | `25 s` | `3.59/h` | `0.67 min/day` (`196× ↓`) | **`0.70 / wk`** (`128× ↓`) |
+| **Proposed Full NPU Cascade (`SymDepth G1 + 25 s + PromGate→HybridAdaptive`, Pt Est)** | `0.00/h` | `25 s` | `0.00/h` | **`0.67 min/day`** | **`0.00 / wk`** |
+| **Proposed Full Conservative (`95%` Poisson UB on zero-FA metrics)** | `4.08/h` | `25 s` | `7.61/h` | `<= 27.87 min/day` | **`<= 25.63 / wk`** |
+
+---
+
+## 4. Concrete Recommendations for HearDeLock (Updated After Exp 8–10)
+
+1. **Recommended Tier-1 Apartment-Leaving Architecture (No Audio Until Triggered):**
+   - Replace asymmetric `MagneticFrameDetector` (`dip >= 8.5 µT`) and `rebound >= 11 µT` with **Unified Symmetric Depth (`SymDepth G1`: `max(dip, rebound) >= 11.0 µT` & `|step| >= 1.5 µT`)**: recovers **100% of OUT departures (`11/11`)** at `0.00 FA/h` ordinary (`84.6%` total shadow recall; `6/6` on feasibility `222713`).
+   - Shorten **`maxListenMs` from `180 s → 25 s`**: keeps `100%` of real lock melodies (`1.89–13.05 s` observed) while cutting audio FP exposure **`7.2×`**.
+   - **Next sensor step for weak-magnet doors (like Door 2 iPhone, scalar `|B| <= 6.1 µT`):** Use OS `TYPE_ROTATION_VECTOR` (`B_world = R(q) B_body`, `13×–135×` variance reduction) + optional 1-shot 3D magnetic crossing enrollment (`91–100%` pocket crossing recall).
+2. **Recommended Tier-2 Audio Cascade (Pixel 7+ / iPhone 15+ NPU Phones):**
+   - **Stage 1 (Always-on during 25 s window):** **`prom_128m_coherent`** (`extract_prominence_stream`, measured **`124.2 ms` per 10 s** feature extraction + **`2.25 ms`** patch scoring on host CPU) — pocket-tilt-invariant (`0.993` PR-AUC / `100%` Rec on Pixel Door 1 Day-2 pocket, `92%`/`100%` cross-device same-chime transfer) with only **`4.0%`** Stage-2 wakeups on Door 1!
+   - **Stage 2 (Gated 4% duty cycle on NPU):** **`npu_hybrid_ast_prom_adaptive`** combining frozen **`AST`** (`85.9 MB int8` / `164.4 MB fp16`, `0.9932` cosine fidelity; `1.81 s / 10 s` host int8, sub-50 ms on Tensor/ANE NPU) with `prom_128m_coherent` via enrollment tonality weight `w_tonal`: **`11/11 (100%)` Pixel Day-2 locks, `0.00 FA/h` unseen BG, `0/240 (0.0%)` ESC-50 FPs** (vs `205/240` for `E0`), plus **`0.798` PR-AUC** on broadband mechanical doors!
+   - **Immediate zero-NPU App Quick Win:** Raise `E0` (`106.4 KiB int8`, `6.25 ms/window` on Pixel 7a) persistence from `K=1` to **`K=2 @ 0.50 s` (or `T=0.80, K=2`)** alongside `SymDepth G1` + `25 s` window to drop expected false alerts **`89.5 → 0.70 / week`** immediately while keeping all-door NPU Cascade B as the generalization upgrade.
+3. **Engineering Must-Fixes Before Deployment:**
+   - **Fix `OnsetGate` digital-zero bug** (observed on both iPhone `143–194 ms` and Pixel 7a `~52 ms` startup zeros).
+   - **Enroll in-pocket (`0.5–1.5 s` active lock prompt) + `>= 30 s` ambient room calibration:** Un-annotated whole-clip auto-cropping fails (`0.12–0.14` PR-AUC) when door slams are louder than electronic chimes. Enroll on the user's own device with 1 in-hand + 1 in-pocket clip (`Exp 1C / 9A`).
 
 ---
 
 ## Artifacts Generated
-- [`manifest.json`](manifest.json) · [`mobile_benchmark.json`](mobile_benchmark.json) · [`results.json`](results.json) · [`public_esc50_results.json`](public_esc50_results.json)
-- [Fig. 1: Dataset Spectrograms & Pocket Attenuation](fig1_dataset_spectrograms.png)
-- [Fig. 2: Cross-Target Matrix & S1→S2 Transfer](fig2_doors_vs_melodies.png)
-- [Fig. 3: Duration Mismatch & Auto-Cropping](fig3_duration_mismatch.png)
-- [Fig. 4: Score Distributions & Ambient Calibration](fig4_score_distributions.png)
-- [Fig. 5: Simulated Shift & Prototype Recovery](fig5_domain_shift_and_prototypes.png)
-- [Fig. 6: Public ESC-50 Benchmark](fig6_public_esc50_benchmark.png)
+- Modules: [`ml/src/oneshot/`](../../src/oneshot/__init__.py) (`audio_utils.py`, `manifest.py`, `encoders.py`, `matchers.py`, `frontend.py`, `yamnet_tflite.py`, `run_experiments.py`, `public_benchmark.py`, `run_frontend_experiments.py`, `friend_benchmark.py`, `departure_and_fp_study.py`)
+- Results JSONs: [`manifest.json`](manifest.json) · [`mobile_benchmark.json`](mobile_benchmark.json) · [`results.json`](results.json) · [`public_esc50_results.json`](public_esc50_results.json) · [`frontend_results.json`](frontend_results.json) · [`friend_door_a_results.json`](friend_door_a_results.json) · [`departure_fp_results.json`](departure_fp_results.json)
+- Figures: [Fig. 1](fig1_dataset_spectrograms.png) · [Fig. 2](fig2_doors_vs_melodies.png) · [Fig. 3](fig3_duration_mismatch.png) · [Fig. 4](fig4_score_distributions.png) · [Fig. 5](fig5_domain_shift_and_prototypes.png) · [Fig. 6](fig6_public_esc50_benchmark.png) · [Fig. 7](fig7_frontend_ablation.png) · [Fig. 8](fig8_friend_door_a_benchmark.png) · [Fig. 9](fig9_departure_and_fp_reduction.png)
