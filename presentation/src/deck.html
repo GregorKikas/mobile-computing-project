@@ -18,7 +18,7 @@
 html,body{height:100%;background:#E9EDF2;color:var(--ink);font-family:"Inter",system-ui,sans-serif;overflow:hidden;
   font-feature-settings:"cv11","ss01","tnum";-webkit-font-smoothing:antialiased}
 #stage{position:fixed;inset:0;display:grid;place-items:center}
-#deck{position:relative;width:1920px;height:1080px;transform-origin:center;background:var(--bg);overflow:hidden}
+#deck{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform-origin:center;background:var(--bg);overflow:hidden}
 
 .slide{position:absolute;inset:0;padding:110px 128px 0;opacity:0;visibility:hidden;transform:translateX(24px);
   transition:opacity .45s var(--ease),transform .6s var(--ease),visibility 0s linear .5s}
@@ -953,8 +953,13 @@ function go(i, k){ i = Math.max(0, Math.min(slides.length-1, i));
 function next(){ if (step < stepsOf(slides[cur])) { step++; render(); } else if (cur < slides.length-1) go(cur+1, 0); }
 function prev(){ if (step > 0) { step--; render(); } else if (cur > 0) go(cur-1, stepsOf(slides[cur-1])); }
 
-function fit(){ deck.style.transform = `scale(${Math.min(innerWidth/1920, innerHeight/1080)})`; }
-if (!Q.has('print')) { fit(); addEventListener('resize', fit); }
+function fit(){
+  const k = Math.min(innerWidth/1920, innerHeight/1080);
+  const x = Math.max(0,(innerWidth - 1920*k)/2), y = Math.max(0,(innerHeight - 1080*k)/2);
+  deck.style.transformOrigin = '0 0';
+  deck.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+}
+if (!Q.has('print')) { fit(); addEventListener('resize', fit); addEventListener('orientationchange', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe(document.documentElement); document.addEventListener('fullscreenchange', fit); requestAnimationFrame(fit); }
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
