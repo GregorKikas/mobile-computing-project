@@ -42,6 +42,11 @@ cd ml && .venv/Scripts/python -m pytest -q tests
   `training/windows.py`/`evaluation/session.py`; after changing either side run `make_lock_event_vectors` and both suites.
 - The apartment-door crossing detector (`CombinedCrossingDetector`, dip + level change) is frozen: do not change its
   thresholds or add Wi-Fi filtering unless an integration test shows a functional problem.
+- Magnetometer is the only door sensor (since 2026-12-07): no barometer or accelerometer sampling. The step detector is
+  OPTIONAL CONTEXT only (`StepContext`: Home/Debug/shadow/History display, calibration-report column); it must never reach
+  the detector, state machine, microphone, E0 or the lock rule, and monitoring must work without it (`SensorArchitectureTest`). The Door sensor calibration fits only the dip detector's dip/direction thresholds and
+  applies them only on Apply; the level-change thresholds (3/3/11/0.5 µT) are fixed. New recordings offer Hand/Pocket
+  only; old metadata (e.g. "bag") is never rewritten.
 - Evaluation models live in `android/app/experiment-assets/` (git-ignored; contains the user's audio windows) and
   are used only by the Experiments screen. Installing a monitoring model needs `export_android.py --approve-production`
   and the user's approval.

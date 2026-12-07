@@ -40,7 +40,7 @@ def main():
         s["false_lock_events"] = ft["false_events"]                       # continuing mode, all negative recordings
         s["negative_audio_s"] = round(ft["negative_audio_min"] * 60, 1)
         s["false_alarms_per_hour"] = ft["false_events_per_hour"]
-        s["false_alarms_per_hour_note"] = f"{ft['negative_audio_min']} min of negative audio: too little for a reliable rate"
+        s["false_alarms_per_hour_note"] = f"{ft['negative_audio_min']} min of negative audio"
         return {"window": ft["window"], "session": s}
     test = res["data"]["test"]
     ev = {

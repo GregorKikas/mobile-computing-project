@@ -58,6 +58,21 @@ class ShadowModeTest {
         assertTrue(rows.none { it.kind == Kind.MIC_ON || it.kind == Kind.EXISTING_TRIGGER })
     }
 
+    /** Step-detector events are walking CONTEXT only: they change the "activity" text and nothing else. */
+    @Test fun stepsOnlyChangeTheActivityContext() {
+        fun run(steps: Boolean): List<ShadowRow> {
+            val rows = ArrayList<ShadowRow>(); val m = monitor(rows)
+            m.start(0, "production")
+            var next = 5.0
+            feed(m, 30.0, crossing(10.0, 4.0, 9.0, tDip = 10.0), onTime = { t -> if (steps && t >= next) { m.onStep((t * S).toLong()); next += 0.5 } })
+            return rows
+        }
+        val without = run(false); val with = run(true)
+        assertEquals(without.map { it.copy(activity = null) }, with.map { it.copy(activity = null) })
+        assertEquals("no step context", without.single { it.kind == Kind.SHADOW_CROSSING }.activity)
+        assertTrue(with.single { it.kind == Kind.SHADOW_CROSSING }.activity!!.startsWith("walking ("))
+    }
+
     @Test fun existingDetectorFiringFirstIsRecordedAndNoExtraActivation() {
         val rows = ArrayList<ShadowRow>(); val m = monitor(rows)
         m.start(0, "test")

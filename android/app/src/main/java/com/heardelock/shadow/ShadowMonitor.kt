@@ -103,6 +103,8 @@ class ShadowMonitor(
     private var seenDiscards = 0
     private val existingOnsets = ArrayDeque<Long>()
     private val steps = ArrayDeque<Long>()
+    /** The optional step detector is registered (walking context for the log only). */
+    @Volatile var stepContext = false
     private var lastCombined: Long? = null
     var ordinary = false
         private set
@@ -123,7 +125,8 @@ class ShadowMonitor(
         emit(ShadowRow(t, wallOf(t), ShadowRow.Kind.SHADOW_STOP, detail = reason))
     }
 
-    @Synchronized fun onStep(t: Long) { steps.addLast(t); while (steps.size > 50) steps.removeFirst() }
+    /** Step-detector event: CONTEXT ONLY (the "activity" column); never affects a shadow or production decision. */
+    @Synchronized fun onStep(t: Long) { stepContext = true; steps.addLast(t); while (steps.size > 50) steps.removeFirst() }
 
     @Synchronized fun onMagnetic(t: Long, values: FloatArray) {
         det.onSample(t, values)             // detector events are deliberately ignored: nothing is triggered
@@ -139,10 +142,13 @@ class ShadowMonitor(
         counts = counts.copy(candidates = counts.candidates + 1)
     }
 
+    /** Context for the log: walking from the optional step detector (if available) + the user's ordinary-activity mark. */
     private fun activity(t: Long): String {
-        val n = steps.count { it in (t - 10_000_000_000L)..t }
-        return (if (n > 0) "walking ($n steps in 10 s)" else "stationary (no steps in 10 s)") + if (ordinary) "; ordinary-activity period" else ""
+        val walk = if (!stepContext) "no step context" else steps.count { it in (t - 10_000_000_000L)..t }.let { n ->
+            if (n > 0) "walking ($n steps in 10 s)" else "stationary (no steps in 10 s)" }
+        return walk + if (ordinary) "; ordinary-activity period" else ""
     }
+
 
     private fun handleCandidate(c: MagneticStepCrossingDetector.Candidate) {
         val t = c.decisionNanos

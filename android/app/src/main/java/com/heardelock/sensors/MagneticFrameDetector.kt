@@ -3,10 +3,11 @@ package com.heardelock.sensors
 import kotlin.math.sqrt
 
 /**
- * Door-FRAME crossing detector on |B| (evidence: feasibility experiment 2026-12-05, SENSOR_EVALUATION.md §5).
- * Walking through the steel entrance-door frame with the phone in a pocket produces a short, deep V-shaped dip
+ * DIP detector of the magnetic doorway crossing on |B| (evidence: feasibility experiment 2026-12-05, SENSOR_EVALUATION.md §5).
+ * Walking through the entrance doorway with the phone in a pocket produced a short, deep V-shaped dip
  * in |B| (10–24 µT, 0.5–1.9 s), followed by a level step whose sign gives the direction (out: +4.9…+6.6 µT,
- * in: −1.3…−3.4 µT on the test door). Ordinary walking and sitting produced no such dip.
+ * in: −1.3…−3.4 µT on the test door). Ordinary walking and sitting produced no such dip. What causes the
+ * disturbance at the doorway has not been established; only the measured pattern is used.
  *
  *  ref   = median of the smoothed |B| over the previous [refSec] (frozen while a dip is in progress)
  *  POSSIBLE_DOOR_OPENING  when ref − |B| >= dipThresholdUt                         (microphone starts here)
@@ -86,7 +87,7 @@ class MagneticFrameDetector(var params: Params = Params()) : DoorEventDetector {
                     if (state == DetectorState.IDLE && ref - smoothed >= p.dipThresholdUt) {
                         dipStart = tNanos; dipMin = smoothed
                         state = DetectorState.POSSIBLE_DOOR_OPENING
-                        emit(DoorSensorEventType.POSSIBLE_DOOR_OPENING, "|B| dip %.1f µT below %.1f µT (door frame?)".format(ref - smoothed, ref))
+                        emit(DoorSensorEventType.POSSIBLE_DOOR_OPENING, "|B| dip %.1f µT below %.1f µT (possible magnetic doorway crossing)".format(ref - smoothed, ref))
                     }
                 }
             }
@@ -108,7 +109,7 @@ class MagneticFrameDetector(var params: Params = Params()) : DoorEventDetector {
                 val dirName = lastDirection?.name ?: UNCERTAIN
                 dips += Dip(dipStart, ref - dipMin, (dipEnd - dipStart) / 1e9, step, lastDirection, true)
                 emit(DoorSensorEventType.DOOR_OPENING_CONFIRMED,
-                    "door-frame crossing $dirName (dip %.1f µT, %.2f s; step %+.1f µT)".format(ref - dipMin, (dipEnd - dipStart) / 1e9, step), dirName)
+                    "magnetic doorway crossing $dirName (dip %.1f µT, %.2f s; step %+.1f µT)".format(ref - dipMin, (dipEnd - dipStart) / 1e9, step), dirName)
                 enterRefractory(tNanos)
             }
             else -> state = DetectorState.IDLE

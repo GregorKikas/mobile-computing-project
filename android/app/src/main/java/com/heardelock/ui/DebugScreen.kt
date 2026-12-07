@@ -32,7 +32,6 @@ fun DebugScreen() {
     val app = HearDeLockApp.instance
     val s by app.statusStore.status.collectAsStateWithLifecycle()
     val log by app.statusStore.log.collectAsStateWithLifecycle()
-    val p by app.statusStore.pressureSeries.data.collectAsStateWithLifecycle()
     val m by app.statusStore.magneticSeries.data.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var bench by remember { mutableStateOf<String?>(null) }
@@ -44,7 +43,7 @@ fun DebugScreen() {
         SectionCard("Service & states") {
             StatusRow("Foreground service", if (s.serviceRunning) "running (${s.serviceTypes})" else "stopped")
             StatusRow("Door-event state", s.doorState.name)
-            StatusRow("Detector state", "${s.detectorState} ${s.detectorFeatures}")
+            StatusRow("Detector state", "${s.detectorState}")
             StatusRow("Microphone", if (s.micRecording) "RECORDING (${s.micSource})" else "off", if (s.micRecording) Color(0xFFC62828) else null)
             StatusRow("Mic reason", s.micReason ?: "—")
             StatusRow("Mic start latency", s.micStartLatencyMs?.let { "%.0f ms".format(it) } ?: (app.settings.current.measuredMicStartMs?.let { "%.0f ms (last measured)".format(it) } ?: "—"))
@@ -56,15 +55,14 @@ fun DebugScreen() {
         SectionCard("Context") {
             StatusRow("Wi-Fi", "${if (s.wifi.connected) "connected" else "disconnected"} · ssid=${s.wifi.ssid ?: "?"} · home=${s.wifi.isHome ?: "unknown"} · rssi=${s.wifi.rssi ?: "-"}")
             if (s.wifi.note.isNotEmpty()) StatusRow("Wi-Fi note", s.wifi.note)
-            StatusRow("Walking", when (s.walking) { true -> "walking"; false -> "stationary"; null -> "unknown" })
-            StatusRow("Sensors", "baro ${s.barometerAvailable ?: "?"} · mag ${s.magnetometerAvailable ?: "?"} · step ${s.stepAvailable ?: "?"}")
-            StatusRow("Sample rates", "pressure %.1f Hz · magnetic %.1f Hz".format(s.pressureRateHz, s.magneticRateHz))
+            StatusRow("Magnetometer", "${s.magnetometerAvailable ?: "?"} · %.1f Hz".format(s.magneticRateHz))
+            StatusRow("Step detector (context only)", when (s.stepAvailable) { true -> "registered"; false -> "not available / no permission"; null -> "?" })
+            StatusRow("Walking (context only)", when (s.walking) { true -> "walking"; false -> "stationary"; null -> "no step context" })
         }
         SectionCard("Classification probabilities (last window)") {
             s.lastPrediction?.let { ProbabilityBars(it.probabilities); Text("Inference %.2f ms".format(it.latencyMs), style = MaterialTheme.typography.bodySmall) }
                 ?: Text(if (app.classifier.status is ModelStatus.Loaded) "No window classified yet" else "MODEL NOT AVAILABLE — no predictions are shown or simulated.")
         }
-        SectionCard("Pressure (hPa)") { LineChart(p.takeLast(600), unit = "hPa") }
         if (m.isNotEmpty()) SectionCard("Magnetic |B| (µT)") { LineChart(m.takeLast(600), unit = "µT", color = Color(0xFF8E24AA)) }
         SectionCard("On-device inference benchmark") {
             Button(enabled = app.classifier.status is ModelStatus.Loaded, onClick = {

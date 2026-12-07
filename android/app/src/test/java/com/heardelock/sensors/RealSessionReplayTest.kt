@@ -21,7 +21,7 @@ class RealSessionReplayTest {
         val f = if (audio.exists()) WavIO.read(audio).let { w -> FloatArray(w.samples.size) { w.samples[it] / 32768f } } else FloatArray(0)
         val t0 = System.currentTimeMillis()
         val res = AutoFeasibilityAnalyzer.analyze(tr, AcousticReferenceDetector.detect(f), ToneDetector.detect(f),
-            BarometerDoorDetector.Params(), MagneticDoorDetector.Params(), MagneticFrameDetector.Params(), null,
+            MagneticFrameDetector.Params(), null,
             excludeStages = System.getenv("HEARDELOCK_EXCLUDE")?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
             alternatingDirections = System.getenv("HEARDELOCK_ALTERNATING")?.let { it == "1" })
         val out = File("build/report_offline.md"); out.writeText(res.markdown)

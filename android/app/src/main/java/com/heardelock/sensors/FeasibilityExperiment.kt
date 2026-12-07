@@ -11,7 +11,6 @@ import com.heardelock.audio.OnsetGate
 import com.heardelock.audio.WavIO
 import com.heardelock.audio.WavStreamWriter
 import com.heardelock.context.WifiSnapshot
-import com.heardelock.data.SensorStrategy
 import com.heardelock.service.SeriesBuffer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,13 +24,16 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * AUTOMATIC door-sensor feasibility experiment (no manual markers). Runs inside ExperimentService
- * (microphone foreground service, started by an explicit tap) so it keeps working with the phone in a pocket.
+ * AUTOMATIC door-sensor calibration experiment for the combined magnetic doorway-crossing detector (no manual
+ * markers). Runs inside ExperimentService (microphone foreground service, started by an explicit tap) so it keeps
+ * working with the phone in a pocket.
  *
  * Timed stages are announced by vibration cues (logged as CUE rows and masked out of the audio analysis):
  * stage start = 1 long buzz, each door cycle = 2 short buzzes, end = 3 buzzes.
- * Records pressure, magnetic field, accelerometer, step events, Wi-Fi state and — for this experiment only —
- * calibration audio to private app storage (filesDir/calibration), never to the CNN dataset.
+ * Records the magnetic field (20 Hz), Wi-Fi state, step-detector events (optional, CONTEXT only: shown per cycle in the
+ * report, never used by any detector, fit or score) and — for this experiment only — calibration audio to private app
+ * storage (filesDir/calibration), never to the CNN dataset. No barometer or accelerometer data is recorded (older
+ * sessions may still contain such rows; the analysis ignores them).
  */
 class FeasibilityExperiment(private val app: HearDeLockApp) {
 
@@ -52,11 +54,9 @@ class FeasibilityExperiment(private val app: HearDeLockApp) {
         val cycle: Int = 0,
         val elapsedSec: Double = 0.0,
         val totalSec: Int = Stage.entries.sumOf { it.durationSec },
-        val features: PressureFeatureSnapshot? = null,
         val magneticUt: Double? = null,
-        val accel: Double? = null,
-        val pressureHz: Double = 0.0,
         val magneticHz: Double = 0.0,
+        /** Step-detector events during this run (context only). */
         val steps: Int = 0,
         val audioDb: Double? = null,
         val audioOnsets: Int = 0,
@@ -67,20 +67,20 @@ class FeasibilityExperiment(private val app: HearDeLockApp) {
         val session: File? = null,
         val result: AutoFeasibilityAnalyzer.Result? = null,
         val reportMarkdown: String? = null,
+        /** The shown report was written by an older app version (barometer / legacy comparisons): historical research data. */
+        val historicalReport: Boolean = false,
         val message: String? = null,
     )
 
     private val _ui = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = _ui
-    val pressureSeries = SeriesBuffer(1200)
     val magneticSeries = SeriesBuffer(1200)
     /** Called when the experiment finishes or is stopped (ExperimentService stops itself). */
     var onFinished: (() -> Unit)? = null
 
     private var hub: SensorHub? = null
     private var trace = SensorTrace()
-    private val features = PressureFeatureExtractor()
-    private val pRate = SensorHub.RateMeter(); private val mRate = SensorHub.RateMeter()
+    private val mRate = SensorHub.RateMeter()
     private var recorder: AudioRecorder? = null
     private var wav: WavStreamWriter? = null
     private val liveGate = OnsetGate()
@@ -99,25 +99,19 @@ class FeasibilityExperiment(private val app: HearDeLockApp) {
         if (_ui.value.running) return true
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val dir = File(root, "session_$stamp").apply { mkdirs() }
-        trace = SensorTrace(); features.reset(); liveGate.reset(); gateFill = 0
-        pressureSeries.clear(); magneticSeries.clear()
+        trace = SensorTrace(); liveGate.reset(); gateFill = 0
+        magneticSeries.clear()
         val h = SensorHub(app, "feasibility"); hub = h
         val avail = h.availability()
         t0 = SystemClock.elapsedRealtimeNanos()
         trace.metadata.apply {
             put("created", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(Date()))
-            put("protocol", "automatic v3 (vibration cues, alternating out/in entrance cycles, lock-melody references, no manual markers)")
+            put("protocol", "automatic v3 (vibration cues, alternating out/in entrance cycles, lock-melody references, no manual markers; magnetometer only)")
             put("device", "${Build.MANUFACTURER} ${Build.MODEL} (API ${Build.VERSION.SDK_INT})")
             put("door_id", app.settings.current.doorId); put("phone_position", app.settings.current.phonePosition)
             put("requested_period_us", SensorHub.PERIOD_20HZ_US.toString())
-            put("barometer", h.pressure?.let { "${it.name} / ${it.vendor}" } ?: "none")
             put("magnetometer", h.magnetic?.let { "${it.name} / ${it.vendor}" } ?: "none")
             put("clock", "all t_ns on CLOCK_BOOTTIME (SensorEvent.timestamp / elapsedRealtimeNanos / AudioTimestamp.TIMEBASE_BOOTTIME)")
-        }
-        h.register(h.pressure, SensorHub.PERIOD_20HZ_US) { e ->
-            val v = e.values[0].toDouble()
-            add(TraceRow(e.timestamp, TraceKinds.PRESSURE, v)); features.add(e.timestamp, v); pRate.add(e.timestamp)
-            pressureSeries.add((e.timestamp - t0) / 1e9, v)
         }
         h.register(h.magnetic, SensorHub.PERIOD_20HZ_US) { e ->
             val (x, y, z) = Triple(e.values[0].toDouble(), e.values[1].toDouble(), e.values[2].toDouble())
@@ -125,12 +119,8 @@ class FeasibilityExperiment(private val app: HearDeLockApp) {
             add(TraceRow(e.timestamp, TraceKinds.MAGNETIC, x, y, z, m)); mRate.add(e.timestamp)
             magneticSeries.add((e.timestamp - t0) / 1e9, m); _ui.update { it.copy(magneticUt = m) }
         }
-        h.register(h.accel, SensorHub.PERIOD_20HZ_US) { e ->
-            val (x, y, z) = Triple(e.values[0].toDouble(), e.values[1].toDouble(), e.values[2].toDouble())
-            val a = Math.sqrt(x * x + y * y + z * z)
-            add(TraceRow(e.timestamp, TraceKinds.ACCEL, x, y, z, a)); _ui.update { it.copy(accel = a) }
-        }
-        if (avail.stepPermission) h.register(h.step, 0) { e -> add(TraceRow(e.timestamp, TraceKinds.STEP, 1.0)); _ui.update { it.copy(steps = it.steps + 1) } }
+        // Optional step detector: context only (STEP rows), registered only while the experiment runs.
+        if (avail.stepContext) runCatching { h.register(h.step, 0) { e -> add(TraceRow(e.timestamp, TraceKinds.STEP, 1.0)); _ui.update { it.copy(steps = it.steps + 1) } } }
         app.wifi.addListener(wifiListener); recordWifi(app.wifi.state.value)
 
         // Calibration audio (experiment only): streamed to private storage, clock pairs logged for synchronisation.
@@ -152,7 +142,7 @@ class FeasibilityExperiment(private val app: HearDeLockApp) {
         }
         recorder = rec
         _ui.value = UiState(running = true, availability = avail, session = dir, stage = Stage.GET_READY,
-            message = if (!avail.barometer) "No barometer on this device — the magnetometer will be evaluated." else null)
+            message = if (!avail.magnetometer) "No magnetometer on this device — the crossing detector cannot be calibrated." else null)
         enterStage(0)
         tick()
         return true
@@ -210,7 +200,7 @@ class FeasibilityExperiment(private val app: HearDeLockApp) {
                     val per = st.durationSec.toDouble() / st.cycles
                     if (inStage >= 3.0 + nextCycle * per) { nextCycle++; cue("CYCLE:${st.name}:$nextCycle", 2); _ui.update { it.copy(cycle = nextCycle) } }
                 }
-                _ui.update { it.copy(elapsedSec = (now - t0) / 1e9, features = features.snapshot, pressureHz = pRate.hz, magneticHz = mRate.hz,
+                _ui.update { it.copy(elapsedSec = (now - t0) / 1e9, magneticHz = mRate.hz,
                     stageRemainingSec = (st.durationSec - inStage).toInt().coerceAtLeast(0)) }
                 if (inStage >= st.durationSec) {
                     if (stageIdx + 1 < Stage.entries.size) enterStage(stageIdx + 1) else { finish(complete = true); return }
@@ -257,7 +247,7 @@ class FeasibilityExperiment(private val app: HearDeLockApp) {
             }
             val s = app.settings.current
             // Sessions recorded with protocol v2 alternated out/in only if the user did so; v3 alternates by design.
-            val res = AutoFeasibilityAnalyzer.analyze(tr, segs, tones, s.baro, s.mag, s.frame, s.measuredMicStartMs,
+            val res = AutoFeasibilityAnalyzer.analyze(tr, segs, tones, s.frame, s.measuredMicStartMs,
                 excludeStages = if (excludeInterior) setOf("INTERIOR_DOORS") else emptySet(), alternatingDirections = alternatingOverride)
             // One synchronised timeline: sensor rows + acoustic reference events.
             res.events.forEach { e -> tr.rows += TraceRow(e.tNanos, TraceKinds.ACOUSTIC, e.confidence, (e.endNanos - e.tNanos) / 1e9, label = "${e.type}|${e.stage}|${e.cycle ?: ""}|${e.shape}") }
@@ -271,13 +261,13 @@ class FeasibilityExperiment(private val app: HearDeLockApp) {
             File(dir, "report.md").writeText(md)
             File(dir, "summary.json").writeText(JSONObject().apply {
                 put("recommendation", res.recommendation.name); put("reasons", res.reasons.joinToString("\n"))
-                put("tuned_baro_rate", res.tunedBaro.onsetRateHpaPerS); put("tuned_baro_delta", res.tunedBaro.onsetDeltaHpa)
-                put("tuned_mag_ut", res.tunedMag.thresholdUt)
+                put("current_frame_dip_ut", res.currentFrame.dipThresholdUt); put("current_frame_dir_ut", res.currentFrame.directionThresholdUt)
                 put("tuned_frame_dip_ut", res.tunedFrame.dipThresholdUt); put("tuned_frame_dir_ut", res.tunedFrame.directionThresholdUt)
+                res.levelChangeParams.let { p -> put("level_change_fixed", "dip ${p.dipMinUt} step ${p.stepMinUt} rebound ${p.reboundMinUt} margin ${p.directionMarginUt} µT (not calibrated)") }
                 put("excluded_stages", res.excludedStages.joinToString())
                 put("strict_refs", res.cycles.count { it.strict })
             }.toString(2))
-            _ui.update { it.copy(analysing = false, result = res, reportMarkdown = md, message = "Analysis complete: ${res.recommendation.label}") }
+            _ui.update { it.copy(analysing = false, result = res, reportMarkdown = md, historicalReport = false, message = "Analysis complete: ${res.recommendation.label}") }
         } catch (e: Exception) {
             _ui.update { it.copy(analysing = false, message = "Analysis failed: ${e.javaClass.simpleName}: ${e.message}") }
         }
@@ -286,32 +276,29 @@ class FeasibilityExperiment(private val app: HearDeLockApp) {
     /** Loads a previous session's saved report (no re-analysis). */
     fun open(dir: File) {
         val md = File(dir, "report.md").takeIf { it.exists() }?.readText()
-        _ui.update { it.copy(session = dir, result = null, reportMarkdown = md, message = if (md == null) "No report yet — tap Analyse." else null) }
+        val historical = md != null && AutoFeasibilityAnalyzer.isHistoricalReport(md)
+        _ui.update { it.copy(session = dir, result = null, reportMarkdown = md, historicalReport = historical, message = when {
+            md == null -> "No report yet — tap Analyse."
+            historical -> "Historical report from an older app version: research data, not current production measurements. Tap Analyse to re-analyse with the current magnetometer-only analysis (nothing is applied unless you press Apply)."
+            else -> null
+        }) }
     }
 
+    /**
+     * Applies the FITTED DIP-DETECTOR thresholds (dip depth and direction step) of the analysed session, and only those.
+     * Called only from the explicit Apply button. The level-change thresholds are fixed and never changed here, and
+     * nothing is applied when the analysis did not recommend the fitted thresholds.
+     */
     fun applyRecommendation(): String {
         val r = _ui.value.result ?: return "Analyse a session first."
-        val s = app.settings
         val msg = when (r.recommendation) {
-            AutoFeasibilityAnalyzer.Recommendation.BAROMETER, AutoFeasibilityAnalyzer.Recommendation.BAROMETER_WIFI -> {
-                s.setBarometerThresholds(r.tunedBaro.onsetRateHpaPerS, r.tunedBaro.onsetDeltaHpa, null, "${r.recommendation.label} (auto experiment ${_ui.value.session?.name})")
-                s.setMagneticMotionGate(false); s.setStrategy(SensorStrategy.BAROMETER)
-                "Applied: Barometer (rate ≥ %.3f hPa/s, Δ ≥ %.3f hPa)".format(r.tunedBaro.onsetRateHpaPerS, r.tunedBaro.onsetDeltaHpa) +
-                    if (r.recommendation == AutoFeasibilityAnalyzer.Recommendation.BAROMETER_WIFI) " + home Wi-Fi context (configure your home network)" else ""
-            }
-            AutoFeasibilityAnalyzer.Recommendation.MAGNETOMETER, AutoFeasibilityAnalyzer.Recommendation.MAGNETOMETER_MOTION -> {
-                val motion = r.recommendation == AutoFeasibilityAnalyzer.Recommendation.MAGNETOMETER_MOTION
-                s.setMagneticThreshold(r.tunedMag.thresholdUt, "${r.recommendation.label} (auto experiment ${_ui.value.session?.name})")
-                s.setMagneticMotionGate(motion); s.setStrategy(SensorStrategy.MAGNETOMETER)
-                "Applied: Magnetometer (|B| dev ≥ %.1f µT)%s".format(r.tunedMag.thresholdUt, if (motion) " + motion gate" else "")
-            }
-            AutoFeasibilityAnalyzer.Recommendation.MAGNETOMETER_DOOR_FRAME -> {
-                s.setFrameThresholds(r.tunedFrame.dipThresholdUt, r.tunedFrame.directionThresholdUt, "${r.recommendation.label} (auto experiment ${_ui.value.session?.name})")
-                s.setMagneticMotionGate(false); s.setStrategy(SensorStrategy.MAGNETIC_FRAME)
-                r.tunedFrame.let { f -> "Applied: Magnetometer door-frame crossing (dip ≥ %.1f µT; OUT if step ≥ %+.1f µT, IN if step ≤ %+.1f µT, otherwise uncertain → handled as departure)"
+            AutoFeasibilityAnalyzer.Recommendation.DIP_CALIBRATION -> {
+                app.settings.setFrameThresholds(r.tunedFrame.dipThresholdUt, r.tunedFrame.directionThresholdUt,
+                    "Dip detector calibrated (auto experiment ${_ui.value.session?.name})")
+                r.tunedFrame.let { f -> "Applied to the dip detector: dip ≥ %.1f µT; OUT if step ≥ %+.1f µT, IN if step ≤ %+.1f µT, otherwise uncertain. Level-change thresholds unchanged (fixed). Takes effect the next time monitoring starts."
                     .format(f.dipThresholdUt, f.directionThresholdUt + f.directionMarginUt, f.directionThresholdUt - f.directionMarginUt) }
             }
-            AutoFeasibilityAnalyzer.Recommendation.NOT_RELIABLE -> { s.setStrategy(SensorStrategy.WIFI_ONLY); "Applied: no door sensor (Wi-Fi context + manual arrival only)" }
+            AutoFeasibilityAnalyzer.Recommendation.NOT_RELIABLE -> "Nothing applied: the calibration is not reliable, the current thresholds are kept."
         }
         _ui.update { it.copy(message = msg) }
         return msg

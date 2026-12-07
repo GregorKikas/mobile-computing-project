@@ -11,11 +11,12 @@ The build must include the experiment assets: run `ml/src/export/export_experime
 the evaluated FP32 and INT8 models and their results. The Experiments screen uses them; monitoring does not.
 
 ## 0. Setup (once)
-1. **Settings → Request permissions.** Allow precise location *while using the app*, the microphone,
-   notifications and physical activity.
+1. **Settings → Request permissions.** Allow precise location *while using the app*, the microphone and
+   notifications. Physical activity is optional (walking context only).
 2. **Settings → Home Wi-Fi → Use current network** (while at home). Wi-Fi is context only.
-3. **Settings → Door sensor strategy:** *Magnetometer door-frame crossing (dip + level change)*. This is the
-   accepted apartment-door detector, calibrated from the door-sensor experiment.
+3. **Settings → Door sensor:** *Combined magnetic doorway-crossing detector (dip + level change)*, the only option.
+   Check "Dip detector: calibrated" (dip and direction thresholds from the Door sensor tab) and "Level-change detector:
+   fixed". Do not tap *Reset calibration*.
 
 ## 1. Requirement 1: sensing and collection
 1. **Home → Start Monitoring.** Point out the separate states: Monitoring ARMED, foreground service running,

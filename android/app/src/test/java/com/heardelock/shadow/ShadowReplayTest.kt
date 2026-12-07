@@ -8,10 +8,8 @@ import com.heardelock.events.SmOutput
 import com.heardelock.sensors.AcousticReferenceDetector
 import com.heardelock.sensors.AudioClock
 import com.heardelock.sensors.AutoFeasibilityAnalyzer
-import com.heardelock.sensors.BarometerDoorDetector
 import com.heardelock.sensors.CrossingEvaluation
 import com.heardelock.sensors.DoorSensorEventType
-import com.heardelock.sensors.MagneticDoorDetector
 import com.heardelock.sensors.MagneticFrameDetector
 import com.heardelock.sensors.SensorTrace
 import com.heardelock.sensors.ToneDetector
@@ -48,8 +46,8 @@ class ShadowReplayTest {
             val wav = WavIO.read(File(dir, "audio.wav")); val pcm = wav.samples
             val f = FloatArray(pcm.size) { pcm[it] / 32768f }
             val tones = ToneDetector.detect(f)
-            val res = AutoFeasibilityAnalyzer.analyze(tr, AcousticReferenceDetector.detect(f), tones, BarometerDoorDetector.Params(),
-                MagneticDoorDetector.Params(), production, null, excludeStages = setOf("INTERIOR_DOORS"), alternatingDirections = true)
+            val res = AutoFeasibilityAnalyzer.analyze(tr, AcousticReferenceDetector.detect(f), tones,
+                production, null, excludeStages = setOf("INTERIOR_DOORS"), alternatingDirections = true)
             val isNeg = AutoFeasibilityAnalyzer.negativePredicate(tr, res)
             val at = tr.of(TraceKinds.AUDIO_CLOCK)
             val clock = AudioClock.fit(at)!!
@@ -91,7 +89,7 @@ class ShadowReplayTest {
                             }
                             if (withShadow) shadow.onMagnetic(r.tNanos, v)
                         }
-                        TraceKinds.STEP -> if (withShadow) shadow.onStep(r.tNanos)
+                        TraceKinds.STEP -> if (withShadow) shadow.onStep(r.tNanos)   // walking context for the log only
                     }
                 }
                 micStart?.let { a -> if (withShadow) { shadow.onMic(tr.endNanos, false, "end of recording"); analyse(shadow, pcm, at, sampleAt(a), sampleAt(tr.endNanos)) } }

@@ -12,7 +12,7 @@ import kotlin.random.Random
 
 /**
  * Tests the automatic feasibility pipeline on a SYNTHETIC experiment (logic only, not real-world accuracy):
- * audio with door clicks/impacts/lock melodies/footsteps/vibration buzzes + a matching sensor trace.
+ * audio with door clicks/impacts/lock melodies/footsteps/vibration buzzes + a matching magnetometer trace.
  */
 class AutoFeasibilityTest {
     private val sr = 16_000
@@ -57,18 +57,18 @@ class AutoFeasibilityTest {
             burst(audio, at(cue + 3), 0.12, 10.0); burst(audio, at(cue + 7), 0.4, 25.0)
         }
         var t = 126.0; while (t < 154) { burst(audio, at(t), 0.05, 15.0); rows += TraceRow((t * S).toLong(), TraceKinds.STEP, 1.0); t += 0.55 }
-        // Sensors at 20 Hz: pressure pulse at each entrance opening/closing only; magnetometer flat.
+        // Magnetometer at 20 Hz (|B| = a): a 15 µT V-shaped dip (0.8 s) at each entrance crossing (cue+4), followed by a
+        // level step alternating OUT (+6 µT, odd cycles) and IN (−2.5 µT, even cycles); flat with noise elsewhere.
+        // The legacy STEP rows above stay in the trace: the magnetometer-only analysis must ignore them.
         t = 0.0
         while (t < dur - 0.5) {
-            var p = 1000.0 + 0.004 * rnd.nextDouble(-1.0, 1.0)
+            var m = 36.0 + rnd.nextDouble(-0.3, 0.3)
             for (i in opens.indices) {
-                val o = opens[i]; val c = closes[i]
-                if (t >= o) p += 0.15 * exp(-(t - o) / 0.8) * sin(minOf((t - o) * 6.0, 3.14))
-                if (t >= c) p -= 0.15 * exp(-(t - c) / 0.8) * sin(minOf((t - c) * 6.0, 3.14))
+                val o = opens[i]
+                if (t in o..(o + 0.8)) m -= 15 * (1 - abs(t - (o + 0.4)) / 0.4)
+                if (t > o + 0.8) m += if (i % 2 == 0) 6.0 else -2.5
             }
-            rows += TraceRow((t * S).toLong(), TraceKinds.PRESSURE, p)
-            rows += TraceRow((t * S).toLong(), TraceKinds.MAGNETIC, 30.0 + rnd.nextDouble(-0.3, 0.3), 10.0, -20.0, 37.4)
-            rows += TraceRow((t * S).toLong(), TraceKinds.ACCEL, 0.0, 0.0, 9.81, 9.81)
+            rows += TraceRow((t * S).toLong(), TraceKinds.MAGNETIC, m, 0.0, 0.0, abs(m))
             t += 0.05
         }
         rows += TraceRow(0, TraceKinds.WIFI, 1.0, 1.0, -50.0, label = "wifi")
@@ -102,11 +102,12 @@ class AutoFeasibilityTest {
         assertTrue(AcousticReferenceDetector.detect(FloatArray(5 * sr) { (0.002 * rnd.nextDouble(-1.0, 1.0)).toFloat() }).isEmpty())
     }
 
-    @Test fun automaticExperimentFindsReferencesAndRecommendsBarometer() {
+    @Test fun automaticExperimentFindsReferencesAndCalibratesTheDipDetector() {
         val syn = experiment()
         val segs = AcousticReferenceDetector.detect(syn.audio)
         val tones = ToneDetector.detect(syn.audio)
-        val res = AutoFeasibilityAnalyzer.analyze(syn.trace, segs, tones, BarometerDoorDetector.Params(), MagneticDoorDetector.Params(), MagneticFrameDetector.Params(), 120.0)
+        val current = MagneticFrameDetector.Params()
+        val res = AutoFeasibilityAnalyzer.analyze(syn.trace, segs, tones, current, 120.0, alternatingDirections = true)
         val ev = res.events
         // lock melodies found by the tone detector and mapped onto the sensor clock (±60 ms)
         val locks = ev.filter { it.type == AutoFeasibilityAnalyzer.RefType.LOCK_SOUND && it.stage == "ENTRANCE_CYCLES" }
@@ -117,13 +118,43 @@ class AutoFeasibilityTest {
         val closes = ev.filter { it.type == AutoFeasibilityAnalyzer.RefType.DOOR_CLOSE && it.stage == "ENTRANCE_CYCLES" }
         assertEquals(5, closes.size); closes.zip(syn.closes).forEach { (e, t) -> assertEquals(t, e.tNanos / 1e9, 0.06) }
         assertEquals(5, res.cycles.count { it.strict })
-        val a = res.tunedScores.first { it.config == "A" }
-        assertEquals(5, a.detected); assertEquals(0, a.falseActivations)
-        // trigger at the door opening (cue+4), lock melody at cue+10.5 → ~6.5 s lead
-        assertTrue("lead ${a.medianLead}", a.medianLead!! in 5.5..7.5)
-        assertTrue(!res.tunedScores.first { it.config == "B" }.reliable)   // flat magnetometer
-        assertEquals(AutoFeasibilityAnalyzer.Recommendation.BAROMETER, res.recommendation)
+        // magnetometer-only comparison: dip detector, level-change detector and the production combination
+        assertEquals(listOf("E", "F", "E+F"), res.tunedScores.map { it.config })
+        val e = res.tunedScores.first { it.config == "E" }
+        assertEquals(5, e.detected); assertEquals(0, e.falseActivations); assertEquals(5, e.directionCorrect)
+        // trigger at the dip onset (cue+4), lock melody at cue+10.74 → ~6.5 s lead
+        assertTrue("lead ${e.medianLead}", e.medianLead!! in 5.5..7.5)
+        val c = res.tunedScores.first { it.config == "E+F" }
+        assertEquals(5, c.detected); assertEquals(0, c.falseActivations); assertEquals(5, c.directionCorrect)
+        // only the dip detector is fitted: dip threshold within the grid, direction threshold between the IN and OUT steps
+        assertEquals(AutoFeasibilityAnalyzer.Recommendation.DIP_CALIBRATION, res.recommendation)
+        assertTrue(res.tunedFrame.dipThresholdUt in 6.0..15.0)
+        assertTrue("dir ${res.tunedFrame.directionThresholdUt}", res.tunedFrame.directionThresholdUt in -2.5..6.0)
+        assertEquals(current, res.currentFrame)
+        // the level-change thresholds are never fitted: always the frozen production values
+        assertEquals(CombinedCrossingDetector.FROZEN_STEP_PARAMS, res.levelChangeParams)
+        assertTrue(res.markdown.contains("no — fixed"))
+        // per-cycle level-change features are reported: the outward cycle 1 reaches the fixed thresholds (step +6, rebound ≈ 21 µT)
+        val out1 = res.cycles.first { it.stage == "ENTRANCE_CYCLES" && it.cycle == 1 }.level!!
+        assertEquals("OUT", out1.decision.direction); assertTrue(out1.reboundUt > 11.0)
         assertNotNull(res.clock); assertTrue(res.markdown.contains("Acoustic-proxy validation"))
+        assertTrue(res.markdown.contains("combined magnetic doorway-crossing detector"))
+    }
+
+    /** Step rows are context only: removing them changes no fit, score, direction or recommendation, only the Steps column. */
+    @Test fun stepContextHasNoEffectOnTheCalibration() {
+        val syn = experiment()
+        val segs = AcousticReferenceDetector.detect(syn.audio); val tones = ToneDetector.detect(syn.audio)
+        val noSteps = SensorTrace(syn.trace.metadata, ArrayList(syn.trace.rows.filter { it.kind != TraceKinds.STEP }))
+        assertTrue(syn.trace.rows.any { it.kind == TraceKinds.STEP })
+        val a = AutoFeasibilityAnalyzer.analyze(syn.trace, segs, tones, MagneticFrameDetector.Params(), 120.0, alternatingDirections = true)
+        val b = AutoFeasibilityAnalyzer.analyze(noSteps, segs, tones, MagneticFrameDetector.Params(), 120.0, alternatingDirections = true)
+        assertEquals(a.tunedFrame, b.tunedFrame); assertEquals(a.recommendation, b.recommendation)
+        assertEquals(a.tunedScores, b.tunedScores); assertEquals(a.currentScores, b.currentScores)
+        assertEquals(a.reasons, b.reasons); assertEquals(a.separation, b.separation)
+        assertEquals(a.cycles.map { it.copy(steps = null) }, b.cycles)
+        assertTrue(b.cycles.all { it.steps == null })
+        assertTrue(a.cycles.all { it.steps != null })   // with step context the column is filled
     }
 
     @Test fun doorFrameDetectorFindsDipAndDirection() {
@@ -165,7 +196,7 @@ class AutoFeasibilityTest {
     @Test fun withoutConfidentReferencesTheResultIsInconclusive() {
         val syn = experiment()
         val quiet = FloatArray(syn.audio.size) { (0.002 * rnd.nextDouble(-1.0, 1.0)).toFloat() }   // no audible door events
-        val res = AutoFeasibilityAnalyzer.analyze(syn.trace, AcousticReferenceDetector.detect(quiet), ToneDetector.detect(quiet), BarometerDoorDetector.Params(), MagneticDoorDetector.Params(), MagneticFrameDetector.Params(), null)
+        val res = AutoFeasibilityAnalyzer.analyze(syn.trace, AcousticReferenceDetector.detect(quiet), ToneDetector.detect(quiet), MagneticFrameDetector.Params(), null)
         assertEquals(0, res.cycles.count { it.strict })
         assertEquals(AutoFeasibilityAnalyzer.Recommendation.NOT_RELIABLE, res.recommendation)
         assertTrue(res.reasons.any { it.startsWith("INCONCLUSIVE") })

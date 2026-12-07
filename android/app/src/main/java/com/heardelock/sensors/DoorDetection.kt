@@ -10,7 +10,7 @@ enum class DoorSensorEventType {
 
 enum class DetectorState { IDLE, POSSIBLE_DOOR_OPENING, DOOR_OPENING_CONFIRMED, DOOR_CLOSING, REFRACTORY }
 
-enum class DoorSensorSource(val label: String) { BAROMETER("barometer"), MAGNETOMETER("magnetometer") }
+enum class DoorSensorSource(val label: String) { MAGNETOMETER("magnetometer") }
 
 data class DoorSensorEvent(
     val type: DoorSensorEventType,
@@ -18,7 +18,7 @@ data class DoorSensorEvent(
     val source: DoorSensorSource,
     val detail: String,
     /** Door-frame detector: "OUT" / "IN", or "UNCERTAIN" when the level step is inside the dead band.
-     *  null when the detector cannot tell direction at all (barometer, legacy magnetometer). */
+     *  null when the detector cannot tell direction at all (legacy |B|-deviation detector). */
     val direction: String? = null,
 )
 

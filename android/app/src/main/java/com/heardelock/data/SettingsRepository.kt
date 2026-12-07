@@ -1,16 +1,41 @@
 package com.heardelock.data
 
 import android.content.Context
-import com.heardelock.sensors.BarometerDoorDetector
-import com.heardelock.sensors.MagneticDoorDetector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-enum class SensorStrategy(val label: String) {
-    BAROMETER("Barometer (primary)"),
-    MAGNETIC_FRAME("Magnetometer door-frame crossing (dip + level change)"),
-    MAGNETOMETER("Magnetometer deviation (legacy)"),
-    WIFI_ONLY("Wi-Fi context only (no door sensor)"),
+/**
+ * Door-sensor strategy used by monitoring. The only production option is [MAGNETIC_FRAME], the combined magnetic
+ * doorway-crossing detector (dip detector + level-change detector, evaluated and accepted on 2026-12-06); it is the
+ * default on a fresh installation. [WIFI_ONLY] is never selectable: monitoring falls back to it only on a phone without
+ * a magnetometer. The barometer and |B|-deviation strategies were removed from the app on 2026-12-07; a stored value
+ * from older builds ("BAROMETER", "MAGNETOMETER", ...) is never rewritten and simply maps to [DEFAULT].
+ */
+enum class SensorStrategy(val label: String, val production: Boolean = false) {
+    MAGNETIC_FRAME("Combined magnetic doorway-crossing detector (dip + level change)", production = true),
+    WIFI_ONLY("Wi-Fi context only (no magnetometer on this phone)");
+
+    companion object {
+        val DEFAULT = MAGNETIC_FRAME
+        /** Production strategies (shown in Settings). */
+        val SELECTABLE: List<SensorStrategy> get() = entries.filter { it.production }
+        /**
+         * The strategy monitoring uses for a stored preference value. A missing (fresh installation), unknown or
+         * non-production value maps to [DEFAULT]. The stored value itself is never rewritten.
+         */
+        fun forMonitoring(stored: String?): SensorStrategy = entries.firstOrNull { it.name == stored && it.production } ?: DEFAULT
+    }
+}
+
+/**
+ * Phone position recorded with each Collect recording. New recordings offer Hand and Pocket only (Bag was removed on
+ * 2026-12-07). Existing recordings keep whatever their metadata says (including "bag"): their metadata is never rewritten.
+ */
+object PhonePosition {
+    val SELECTABLE = listOf("hand", "pocket")
+    const val DEFAULT = "pocket"
+    /** Position used for new recordings: a stored value that is no longer offered (e.g. "bag") maps to [DEFAULT]. */
+    fun forNewRecordings(stored: String?): String = stored?.takeIf { it in SELECTABLE } ?: DEFAULT
 }
 
 data class Settings(
@@ -18,15 +43,10 @@ data class Settings(
     val phonePosition: String,
     val doorId: String,
     val strategy: SensorStrategy,
-    val baro: BarometerDoorDetector.Params,
-    val mag: MagneticDoorDetector.Params,
-    val baroCalibrated: Boolean,
-    val magCalibrated: Boolean,
-    val feasibilitySummary: String?,
-    val magCalibrationSummary: String?,
+    /** Summary of the last applied dip-detector calibration (pref key "magSummary"). */
+    val frameCalibrationSummary: String?,
     val measuredMicStartMs: Double?,
-    /** Configuration D: magnetic onsets count only with recent walking (step within 10 s). */
-    val magMotionGate: Boolean,
+    /** Dip-detector thresholds (calibrated per door on the Door sensor tab, or the defaults 8.0 / +1.8 µT). */
     val frame: com.heardelock.sensors.MagneticFrameDetector.Params,
     val frameCalibrated: Boolean,
     /** EXPERIMENTAL shadow logging (never a production trigger; separate keys, never applied automatically). */
@@ -41,25 +61,13 @@ class SettingsRepository(context: Context) {
     val current get() = _settings.value
 
     private fun load(): Settings {
-        val d = BarometerDoorDetector.Params()
-        val m = MagneticDoorDetector.Params()
         return Settings(
             homeSsid = prefs.getString("homeSsid", null),
-            phonePosition = prefs.getString("phonePosition", "pocket")!!,
+            phonePosition = PhonePosition.forNewRecordings(prefs.getString("phonePosition", null)),
             doorId = prefs.getString("doorId", "door_A")!!,
-            strategy = runCatching { SensorStrategy.valueOf(prefs.getString("strategy", "BAROMETER")!!) }.getOrDefault(SensorStrategy.BAROMETER),
-            baro = d.copy(
-                onsetRateHpaPerS = prefs.getFloat("baroRate", d.onsetRateHpaPerS.toFloat()).toDouble(),
-                onsetDeltaHpa = prefs.getFloat("baroDelta", d.onsetDeltaHpa.toFloat()).toDouble(),
-                confirmStdHpa = prefs.getFloat("baroStd", d.confirmStdHpa.toFloat()).toDouble(),
-            ),
-            mag = m.copy(thresholdUt = prefs.getFloat("magThr", m.thresholdUt.toFloat()).toDouble()),
-            baroCalibrated = prefs.getBoolean("baroCalibrated", false),
-            magCalibrated = prefs.getBoolean("magCalibrated", false),
-            feasibilitySummary = prefs.getString("feasibilitySummary", null),
-            magCalibrationSummary = prefs.getString("magSummary", null),
+            strategy = SensorStrategy.forMonitoring(prefs.getString("strategy", null)),
+            frameCalibrationSummary = prefs.getString("magSummary", null),
             measuredMicStartMs = prefs.getFloat("micStartMs", -1f).takeIf { it >= 0 }?.toDouble(),
-            magMotionGate = prefs.getBoolean("magMotionGate", false),
             frame = com.heardelock.sensors.MagneticFrameDetector.Params().let { f -> f.copy(
                 dipThresholdUt = prefs.getFloat("frameDip", f.dipThresholdUt.toFloat()).toDouble(),
                 directionThresholdUt = prefs.getFloat("frameDir", f.directionThresholdUt.toFloat()).toDouble()) },
@@ -79,23 +87,11 @@ class SettingsRepository(context: Context) {
     }
 
     fun setHomeSsid(ssid: String?) = edit { if (ssid.isNullOrBlank()) remove("homeSsid") else putString("homeSsid", ssid.trim()) }
-    fun setPhonePosition(p: String) = edit { putString("phonePosition", p) }
+    fun setPhonePosition(p: String) = edit { if (p in PhonePosition.SELECTABLE) putString("phonePosition", p) }
     fun setDoorId(id: String) = edit { putString("doorId", id.trim().ifEmpty { "door_A" }) }
-    fun setStrategy(s: SensorStrategy) = edit { putString("strategy", s.name) }
-    fun setBarometerThresholds(rate: Double?, delta: Double?, std: Double?, summary: String) = edit {
-        rate?.let { putFloat("baroRate", it.toFloat()) }
-        delta?.let { putFloat("baroDelta", it.toFloat()) }
-        std?.let { putFloat("baroStd", it.toFloat()) }
-        putBoolean("baroCalibrated", true)
-        putString("feasibilitySummary", summary)
-    }
-    fun setMagneticThreshold(thr: Double, summary: String) = edit {
-        putFloat("magThr", thr.toFloat()); putBoolean("magCalibrated", true); putString("magSummary", summary)
-    }
     fun setFrameThresholds(dip: Double, dir: Double, summary: String) = edit {
         putFloat("frameDip", dip.toFloat()); putFloat("frameDir", dir.toFloat()); putBoolean("frameCalibrated", true); putString("magSummary", summary)
     }
-    fun setMagneticMotionGate(on: Boolean) = edit { putBoolean("magMotionGate", on) }
     /** Shadow-mode settings only: these keys are never read by the production trigger. */
     fun setShadowEnabled(on: Boolean) = edit { putBoolean("shadowEnabled", on) }
     fun setShadowThresholds(dip: Double, step: Double, rebound: Double, margin: Double) = edit {
@@ -103,6 +99,7 @@ class SettingsRepository(context: Context) {
     }
     fun resetShadowThresholds() = edit { listOf("shadowDip", "shadowStep", "shadowRebound", "shadowMargin").forEach { remove(it) } }
     fun setMeasuredMicStart(ms: Double) = edit { putFloat("micStartMs", ms.toFloat()) }
+    /** Removes the dip-detector calibration (back to the defaults) and the keys of the removed legacy strategies. */
     fun resetCalibration() = edit {
         listOf("baroRate", "baroDelta", "baroStd", "baroCalibrated", "feasibilitySummary", "magThr", "magCalibrated", "magSummary", "magMotionGate", "frameDip", "frameDir", "frameCalibrated").forEach { remove(it) }
     }

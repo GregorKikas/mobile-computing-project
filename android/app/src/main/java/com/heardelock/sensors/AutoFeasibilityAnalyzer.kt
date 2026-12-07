@@ -6,19 +6,30 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * Automatic (marker-free) door-sensor feasibility analysis with ACOUSTIC-PROXY references (v3).
+ * Automatic (marker-free) calibration analysis of the PRODUCTION combined magnetic doorway-crossing detector
+ * ([CombinedCrossingDetector] = dip detector [MagneticFrameDetector] ∪ level-change detector [MagneticStepCrossingDetector])
+ * with ACOUSTIC-PROXY references. Magnetometer only (since 2026-12-07; the barometer, step-detector and legacy
+ * |B|-deviation configurations were removed from the app; their historical results stay in SENSOR_EVALUATION.md).
  *
- * Reference per entrance cycle = the LOCK MELODY found by the narrowband ToneDetector (robust in a pocket; the
- * broadband-only v2 reference failed on real pocket audio). What matters for HearDeLock is that the microphone
- * is ON BEFORE the lock melody, so each sensor trigger is scored by its LEAD TIME = lock − trigger:
+ * Reference per entrance cycle = the LOCK MELODY found by the narrowband ToneDetector. What matters for HearDeLock is
+ * that the microphone is ON BEFORE the lock melody, so each trigger is scored by its LEAD TIME = lock − trigger:
  *  detected  = first trigger in [lock − 20 s, lock − 1 s]
- *  false     = triggers in the negative stages (baseline, walking, standing/sitting[, interior doors]) outside
- *              any window of door activity heard outside the protocol (e.g. coming back in after the last cycle)
+ *  false     = triggers in the negative stages (baseline, walking, standing/sitting[, interior doors]) outside any
+ *              window of door activity heard outside the protocol (e.g. coming back in after the last cycle)
  * Strict cycles: lock melody confidence >= 0.7. Others are excluded and listed.
- * Configurations: A barometer · B magnetometer deviation · C barometer + home Wi-Fi · D magnetometer deviation +
- * motion · E magnetometer door-frame crossing (with direction). Default and fitted thresholds are both reported;
- * fitted thresholds come from the same cycles (optimistic).
- * This is acoustic-proxy validation, not independently verified physical ground truth.
+ *
+ * What is calibrated and what is fixed:
+ *  - Dip detector (E): the dip and direction thresholds are FITTED on the strict cycles (unchanged algorithm: grid
+ *    search of the dip threshold by replaying the detector; direction threshold between the outward and inward level
+ *    steps). The fitted values are only applied when the user presses Apply (FeasibilityExperiment.applyRecommendation).
+ *  - Level-change detector (F): FIXED at [CombinedCrossingDetector.FROZEN_STEP_PARAMS] (3 / 3 / 11 / 0.5 µT). Its per-cycle
+ *    dip, step and rebound and the ordinary-movement maxima are REPORTED for review only. They are not fitted: on the
+ *    2026-12-05 calibration/validation sessions the best rebound threshold differed between folds (14 vs 8 µT) and 1,080
+ *    configurations tied (SENSOR_EVALUATION.md §7), so a per-door fit from one session is not reliable.
+ *  - Combined (E ∪ F): scored with the current and with the fitted dip thresholds, F fixed; this is what monitoring runs.
+ *  - Step-detector rows (optional) are CONTEXT only: counted per cycle for the report, never used by a fit or a score.
+ * Fitted thresholds come from the same cycles (optimistic). This is acoustic-proxy validation, not independently
+ * verified physical ground truth.
  */
 object AutoFeasibilityAnalyzer {
 
@@ -29,13 +40,22 @@ object AutoFeasibilityAnalyzer {
         val stage: String, val cycle: Int?, val shape: String, val detail: String,
     )
 
+    /** Level-change (F) features of the strongest candidate (max rebound) whose dip started in a window. */
+    data class LevelChange(val dipUt: Double, val stepUt: Double, val reboundUt: Double, val decision: MagneticStepCrossingDetector.Decision)
+
     data class CycleRow(
         val stage: String, val cycle: Int, val expectedDirection: String?, val strict: Boolean,
         val lockT: Long?, val lockConf: Double?, val lockDetail: String?, val keypadT: Long?, val closeT: Long?,
-        val baroT: Long?, val magT: Long?, val frameT: Long?, val frameDir: String?, val frameDepth: Double?, val frameStep: Double?,
-        val pressureBefore: Double?, val pressureAfter: Double?, val peakRate: Double?, val magChange: Double?,
-        val steps: Int, val accelStd: Double?, val wifi: String,
-        val baroLead: Double?, val magLead: Double?, val frameLead: Double?,
+        /** Dip detector (fitted thresholds): onset, confirmed direction, deepest dip and its level step in the lead window. */
+        val frameT: Long?, val frameDir: String?, val frameDepth: Double?, val frameStep: Double?,
+        /** Level-change detector (fixed thresholds). */
+        val level: LevelChange?,
+        /** Combined detector (fitted dip thresholds + fixed level-change thresholds): first trigger and final direction. */
+        val combinedT: Long?, val combinedDir: String?,
+        val magChange: Double?, val wifi: String,
+        /** Step-detector events in the cycle (context only); null when the trace has no step context. */
+        val steps: Int?,
+        val frameLead: Double?, val combinedLead: Double?,
     )
 
     data class ConfigScore(
@@ -46,14 +66,19 @@ object AutoFeasibilityAnalyzer {
     )
 
     enum class Recommendation(val label: String) {
-        BAROMETER("BAROMETER"), MAGNETOMETER("MAGNETOMETER"), MAGNETOMETER_DOOR_FRAME("MAGNETOMETER (DOOR-FRAME CROSSING)"),
-        BAROMETER_WIFI("BAROMETER + HOME WIFI CONTEXT"), MAGNETOMETER_MOTION("MAGNETOMETER + MOTION CONTEXT"),
-        NOT_RELIABLE("SENSOR DETECTION NOT RELIABLE"),
+        /** The dip detector with the fitted thresholds meets the criteria: the user may apply them. */
+        DIP_CALIBRATION("FITTED DIP-DETECTOR THRESHOLDS (apply to use them)"),
+        NOT_RELIABLE("CALIBRATION NOT RELIABLE (keep the current thresholds)"),
     }
 
     data class Result(
-        val events: List<AcousticEvent>, val cycles: List<CycleRow>, val defaultScores: List<ConfigScore>, val tunedScores: List<ConfigScore>,
-        val tunedBaro: BarometerDoorDetector.Params, val tunedMag: MagneticDoorDetector.Params, val tunedFrame: MagneticFrameDetector.Params,
+        val events: List<AcousticEvent>, val cycles: List<CycleRow>,
+        /** Scores with the thresholds the analysis was started with (the phone's current dip thresholds). */
+        val currentScores: List<ConfigScore>,
+        /** Scores with the fitted dip thresholds (level-change thresholds unchanged). */
+        val tunedScores: List<ConfigScore>,
+        val currentFrame: MagneticFrameDetector.Params, val tunedFrame: MagneticFrameDetector.Params,
+        val levelChangeParams: MagneticStepCrossingDetector.Params,
         val recommendation: Recommendation, val reasons: List<String>, val clock: AudioClock?, val negativeHours: Double,
         val excludedStages: Set<String>, val outsideProtocol: List<Long>, val lockSignatureHz: List<Double>,
         val separation: List<String>, val markdown: String,
@@ -65,6 +90,12 @@ object AutoFeasibilityAnalyzer {
     const val LEAD_MIN_S = 1.0
     private val ALL_NEG = setOf("BASELINE", "WALKING", "STANDING_SITTING", "INTERIOR_DOORS")
     private val DOOR_STAGES = setOf("ENTRANCE_CYCLES", "INTERIOR_DOORS")
+    /** First line of every report written by this (magnetometer-only) analysis; older saved reports are historical. */
+    const val REPORT_TITLE = "# Door sensor calibration report — combined magnetic doorway-crossing detector"
+    /** True for a saved report written by an older app version (e.g. with barometer comparisons): historical research data. */
+    fun isHistoricalReport(markdown: String) = !markdown.startsWith(REPORT_TITLE)
+    /** The level-change detector is never calibrated here: monitoring always uses these values. */
+    val LEVEL_CHANGE = CombinedCrossingDetector.FROZEN_STEP_PARAMS
 
     data class Cycle(val stage: String, val index: Int, val start: Long, val end: Long)
 
@@ -79,9 +110,14 @@ object AutoFeasibilityAnalyzer {
         }
     }
 
+    /**
+     * [frame] = the dip-detector thresholds currently used on the phone (the starting point of the fit).
+     * Traces recorded before 2026-12-07 may also contain pressure and accelerometer rows: they are ignored. Step rows
+     * are context only (per-cycle counts in the report).
+     */
     fun analyze(
         trace: SensorTrace, segs: List<AcousticReferenceDetector.Segment>, tones: List<ToneDetector.Group>,
-        baro: BarometerDoorDetector.Params, mag: MagneticDoorDetector.Params, frame: MagneticFrameDetector.Params,
+        frame: MagneticFrameDetector.Params,
         micStartMs: Double?, excludeStages: Set<String> = emptySet(), alternatingDirections: Boolean? = null,
     ): Result {
         val clock = AudioClock.fit(trace.of(TraceKinds.AUDIO_CLOCK))
@@ -134,35 +170,9 @@ object AutoFeasibilityAnalyzer {
         fun isNegative(t: Long) = negPred(t)
         val negHours = negativeSeconds(trace, negStages, excl) / 3600.0
 
-        // ---- feature separation + fitted thresholds -----------------------------------------------------------
+        // ---- dip detector: feature separation + fitted dip / direction thresholds (unchanged algorithm) ---------
         val sep = ArrayList<String>()
-        val P = trace.of(TraceKinds.PRESSURE); val M = trace.of(TraceKinds.MAGNETIC)
-        val pf = PressureFeatureExtractor()
-        val pt = LongArray(P.size); val pRate = DoubleArray(P.size); val pDelta = DoubleArray(P.size)
-        P.forEachIndexed { i, r -> pf.add(r.tNanos, r.a); val s = pf.snapshot!!; pt[i] = r.tNanos; pRate[i] = abs(s.rate); pDelta[i] = abs(s.delta) }
-        val mt = LongArray(M.size); val mDev = DoubleArray(M.size)
-        run {
-            var sm = Double.NaN; var base = Double.NaN; var last = 0L
-            M.forEachIndexed { i, r ->
-                val dt = if (last == 0L) 0.0 else (r.tNanos - last) / 1e9; last = r.tNanos
-                sm = if (sm.isNaN()) r.d else sm + (dt / 0.2).coerceAtMost(1.0) * (r.d - sm)
-                base = if (base.isNaN()) sm else base + (dt / 5.0).coerceAtMost(1.0) * (sm - base); mt[i] = r.tNanos; mDev[i] = abs(sm - base)
-            }
-        }
-        fun fitFeature(name: String, unit: String, t: LongArray, v: DoubleArray, default: Double): Double {
-            val peaks = strict.map { c -> val l = lockOf[c]!!; t.indices.filter { t[it] in (l - (LEAD_MAX_S * S).toLong())..(l - S) }.maxOfOrNull { v[it] } ?: 0.0 }
-            val negMax = t.indices.filter { isNegative(t[it]) }.maxOfOrNull { v[it] } ?: 0.0
-            if (peaks.isEmpty()) { sep += "$name: no strict references"; return default }
-            val sorted = peaks.sortedDescending(); val ek = sorted[(Math.ceil(0.8 * sorted.size).toInt() - 1).coerceAtLeast(0)]
-            val thr = if (ek > negMax && negMax > 0) sqrt(ek * negMax) else max(default, negMax * 1.5)
-            sep += "$name ($unit): cycle peaks ${peaks.joinToString(" ") { "%.3f".format(it) }}; negative max %.3f; e_k/negMax %.2f → fitted threshold %.3f"
-                .format(negMax, if (negMax > 0) ek / negMax else Double.POSITIVE_INFINITY, thr)
-            return thr
-        }
-        val tunedBaro = baro.copy(onsetRateHpaPerS = fitFeature("Barometer |rate|", "hPa/s", pt, pRate, baro.onsetRateHpaPerS),
-            onsetDeltaHpa = fitFeature("Barometer |Δ|", "hPa", pt, pDelta, baro.onsetDeltaHpa))
-        val tunedMag = mag.copy(thresholdUt = fitFeature("Magnetometer |B| deviation", "µT", mt, mDev, mag.thresholdUt))
-        // Door-frame: scan all dips with a low threshold to fit the dip and direction thresholds.
+        val M = trace.of(TraceKinds.MAGNETIC)
         val scanDet = MagneticFrameDetector(frame.copy(dipThresholdUt = 4.0))
         M.forEach { r -> scanDet.onSample(r.tNanos, floatArrayOf(r.a.toFloat(), r.b.toFloat(), r.c.toFloat())) }
         val scan = scanDet.dips
@@ -179,45 +189,68 @@ object AutoFeasibilityAnalyzer {
             // Dip threshold: grid search by replaying the detector (depth alone may overlap with negative dips; the
             // detector's duration/shape rules also matter). Best = most detections, then fewest false, then highest threshold.
             val grid = (12..30).map { it * 0.5 }
-            val scored = grid.map { thr -> thr to score(trace, strict, lockOf, ::isNegative, baro, mag, frame.copy(dipThresholdUt = thr, directionThresholdUt = dirThr), negHours, alternating, only = "E").single() }
+            val scored = grid.map { thr -> thr to score(trace, strict, lockOf, ::isNegative, frame.copy(dipThresholdUt = thr, directionThresholdUt = dirThr), negHours, alternating, only = "E").single() }
             // Among equally good thresholds take the middle of the tied range (margin to both misses and false triggers).
             val top = scored.minWith(compareBy<Pair<Double, ConfigScore>>({ -it.second.detected }, { it.second.falseActivations })).second
             val tied = scored.filter { it.second.detected == top.detected && it.second.falseActivations == top.falseActivations }.map { it.first }
             val best = (tied.sorted().let { (it.first() + it.last()) / 2 }) to top
-            sep += "Door-frame dip depth (µT): cycles ${withDip.joinToString(" ") { "%.1f".format(it.second.depthUt) }}; dips during negative activity " +
+            sep += "Dip detector — dip depth (µT): cycles ${withDip.joinToString(" ") { "%.1f".format(it.second.depthUt) }}; dips during ordinary movement " +
                 (if (negDips.isEmpty()) "none" else negDips.joinToString(" ") { "%.1f%s".format(it.depthUt, if (it.confirmed) "" else " (rejected by shape)") }) +
                 "; level steps ${withDip.joinToString(" ") { it.second.stepUt?.let { s -> "%+.1f".format(s) } ?: "?" }}"
-            sep += "Dip-threshold grid (µT → detected/false): " + scored.filter { (t, _) -> t % 1.0 == 0.0 }.joinToString(", ") { (t, sc) -> "%.0f→%d/%d".format(t, sc.detected, sc.falseActivations) } +
+            sep += "Dip detector — dip-threshold grid (µT → detected/false): " + scored.filter { (t, _) -> t % 1.0 == 0.0 }.joinToString(", ") { (t, sc) -> "%.0f→%d/%d".format(t, sc.detected, sc.falseActivations) } +
                 " → best range %.1f–%.1f µT, fitted dip threshold %.1f µT (middle), direction threshold %+.1f µT".format(tied.min(), tied.max(), best.first, dirThr)
             frame.copy(dipThresholdUt = best.first, directionThresholdUt = dirThr)
-        } else { sep += "Door-frame: fewer than 3 strict cycles with a dip; defaults kept"; frame }
+        } else { sep += "Dip detector: fewer than 3 strict cycles with a dip; the current thresholds are kept"; frame }
 
-        val defaultScores = score(trace, strict, lockOf, ::isNegative, baro, mag, frame, negHours, alternating)
-        val tunedScores = score(trace, strict, lockOf, ::isNegative, tunedBaro, tunedMag, tunedFrame, negHours, alternating)
+        // ---- level-change detector: reported, never fitted ----------------------------------------------------------
+        val lcDet = MagneticStepCrossingDetector(LEVEL_CHANGE)
+        M.forEach { r -> lcDet.onSample(r.tNanos, floatArrayOf(r.a.toFloat(), r.b.toFloat(), r.c.toFloat())) }
+        val lcCands = lcDet.candidates.toList()
+        fun levelIn(a: Long, b: Long) = lcCands.filter { it.dipStartNanos in a..b }.maxByOrNull { it.reboundUt }
+            ?.let { LevelChange(it.depthUt, it.stepUt, it.reboundUt, MagneticStepCrossingDetector.decide(it, LEVEL_CHANGE)) }
+        run {
+            val byDir = strict.mapNotNull { c -> val l = lockOf[c]!!; levelIn(l - (LEAD_MAX_S * S).toLong(), l - S)?.let { c to it } }
+            fun range(x: List<Double>, sign: Boolean = false) = if (x.isEmpty()) "–" else
+                (if (sign) "%+.1f … %+.1f" else "%.1f … %.1f").format(x.min(), x.max())
+            val groups = if (alternating) listOf("OUT" to byDir.filter { it.first.index % 2 == 1 }, "IN" to byDir.filter { it.first.index % 2 == 0 })
+                         else listOf("all" to byDir)
+            val neg = lcCands.filter { isNegative(it.dipStartNanos) }
+            val p = LEVEL_CHANGE
+            sep += "Level-change detector (FIXED, not calibrated: dip ≥ %.0f, |step| ≥ %.0f, rebound ≥ %.0f, direction margin %.1f µT) — "
+                .format(p.dipMinUt, p.stepMinUt, p.reboundMinUt, p.directionMarginUt) +
+                groups.joinToString("; ") { (g, xs) -> "$g crossings (${xs.size}): step ${range(xs.map { it.second.stepUt }, true)} µT, rebound ${range(xs.map { it.second.reboundUt })} µT, " +
+                    "${xs.count { it.second.decision.crossing }} reach the thresholds" } +
+                "; ordinary movement (${neg.size} dip candidates): " + (if (neg.isEmpty()) "none" else
+                    "max |step| %.1f µT, max rebound %.1f µT, %d reach the thresholds".format(neg.maxOf { abs(it.stepUt) }, neg.maxOf { it.reboundUt },
+                        neg.count { MagneticStepCrossingDetector.decide(it, p).crossing }))
+            sep += "Level-change thresholds are shown for review only. They are not fitted per door: on the two 2026-12-05 sessions the best " +
+                "rebound threshold differed between folds (14 vs 8 µT) and 1,080 configurations tied (SENSOR_EVALUATION.md §7)."
+        }
 
-        // ---- per-cycle table (fitted) ------------------------------------------------------------------------
-        val baroOn = onsets(trace, TraceKinds.PRESSURE) { BarometerDoorDetector(tunedBaro) }
-        val magOn = onsets(trace, TraceKinds.MAGNETIC) { MagneticDoorDetector(tunedMag) }
-        val frameEv = frameEvents(trace, tunedFrame)
-        val steps = trace.of(TraceKinds.STEP).map { it.tNanos }; val acc = trace.of(TraceKinds.ACCEL); val wifi = trace.of(TraceKinds.WIFI)
+        val currentScores = score(trace, strict, lockOf, ::isNegative, frame, negHours, alternating)
+        val tunedScores = score(trace, strict, lockOf, ::isNegative, tunedFrame, negHours, alternating)
+
+        // ---- per-cycle table (fitted dip thresholds, fixed level change) ------------------------------------------
+        val frameEv = detectorEvents(trace) { MagneticFrameDetector(tunedFrame) }
+        val combEv = detectorEvents(trace) { CombinedCrossingDetector(tunedFrame, LEVEL_CHANGE) }
+        val wifi = trace.of(TraceKinds.WIFI)
+        val stepRows = trace.of(TraceKinds.STEP).map { it.tNanos }
+        val hasSteps = stepRows.isNotEmpty()
         val rows = cyc.map { c ->
             val lk = ev(c, RefType.LOCK_SOUND); val l = lk?.tNanos
             val a = l?.let { it - (LEAD_MAX_S * S).toLong() } ?: c.start
             val b = l?.let { it - S } ?: c.end
-            val bT = baroOn.firstOrNull { it in a..b }; val mT = magOn.firstOrNull { it in a..b }; val fE = frameEv.firstOrNull { it.first in a..b }
-            fun meanP(x: Long, y: Long) = P.filter { it.tNanos in x..y }.map { it.a }.takeIf { it.isNotEmpty() }?.average()
+            val fE = frameEv.firstOrNull { it.first in a..b }; val cE = combEv.firstOrNull { it.first in a..b }
             val mb = M.filter { it.tNanos in c.start..(c.start + 2 * S) }.map { it.d }.takeIf { it.isNotEmpty() }?.average()
-            val accW = acc.filter { it.tNanos in c.start..c.end }.map { it.d }
             val w = wifi.lastOrNull { it.tNanos <= c.start }
             val dip = l?.let { scan.filter { d -> d.tNanos in a..b }.maxByOrNull { it.depthUt } }
             CycleRow(c.stage, c.index, if (alternating && c.stage == "ENTRANCE_CYCLES") (if (c.index % 2 == 1) "OUT" else "IN") else null,
                 c in strict, l, lk?.confidence, lk?.detail, ev(c, RefType.KEYPAD_ENTRY)?.tNanos, ev(c, RefType.DOOR_CLOSE)?.tNanos,
-                bT, mT, fE?.first, fE?.second, dip?.depthUt, dip?.stepUt,
-                meanP(c.start, c.start + 2 * S), meanP(c.end - 4 * S, c.end), peakRate(P, c.start, c.end),
+                fE?.first, fE?.second, dip?.depthUt, dip?.stepUt, levelIn(a, b), cE?.first, cE?.second,
                 mb?.let { base -> M.filter { it.tNanos in c.start..c.end }.maxOfOrNull { abs(it.d - base) } },
-                steps.count { it in c.start..c.end }, if (accW.size > 3) accW.average().let { m -> sqrt(accW.sumOf { (it - m) * (it - m) } / accW.size) } else null,
                 w?.let { if (it.a == 1.0) "connected ${it.c.toInt()} dBm" else "disconnected" } ?: "n/a",
-                l?.let { lt -> bT?.let { (lt - it) / 1e9 } }, l?.let { lt -> mT?.let { (lt - it) / 1e9 } }, l?.let { lt -> fE?.let { (lt - it.first) / 1e9 } })
+                if (hasSteps) stepRows.count { it in c.start..c.end } else null,
+                l?.let { lt -> fE?.let { (lt - it.first) / 1e9 } }, l?.let { lt -> cE?.let { (lt - it.first) / 1e9 } })
         }
 
         // ---- lock signature + recommendation --------------------------------------------------------------------
@@ -234,35 +267,30 @@ object AutoFeasibilityAnalyzer {
             reasons += "INCONCLUSIVE: only ${strict.size} of ${entrance.size} entrance cycles have a confident lock-melody reference (need >= 3)."
         } else {
             val by = tunedScores.associateBy { it.config }
-            val single = listOf("A", "B", "E").mapNotNull { by[it] }.filter { it.reliable }
-                .sortedWith(compareBy<ConfigScore>({ it.falseActivations }, { -(it.minLead ?: 0.0) }))
-            rec = when {
-                single.isNotEmpty() -> when (single.first().config) { "A" -> Recommendation.BAROMETER; "B" -> Recommendation.MAGNETOMETER; else -> Recommendation.MAGNETOMETER_DOOR_FRAME }
-                by["C"]!!.reliable -> Recommendation.BAROMETER_WIFI
-                by["D"]!!.reliable -> Recommendation.MAGNETOMETER_MOTION
-                else -> Recommendation.NOT_RELIABLE
-            }
+            // Same rule as before the barometer was removed: the fitted dip thresholds are offered when the dip detector
+            // with those thresholds meets the criteria on its own.
+            rec = if (by["E"]!!.reliable) Recommendation.DIP_CALIBRATION else Recommendation.NOT_RELIABLE
+            reasons += "Fitted dip-detector thresholds: dip ≥ %.1f µT, direction step %+.2f µT (current: dip ≥ %.1f µT, %+.2f µT)%s."
+                .format(tunedFrame.dipThresholdUt, tunedFrame.directionThresholdUt, frame.dipThresholdUt, frame.directionThresholdUt,
+                    if (rec == Recommendation.DIP_CALIBRATION) " — applied only if you press Apply" else " — not offered")
+            reasons += "Level-change thresholds stay FIXED at dip %.0f, step %.0f, rebound %.0f, margin %.1f µT (not calibrated).".format(
+                LEVEL_CHANGE.dipMinUt, LEVEL_CHANGE.stepMinUt, LEVEL_CHANGE.reboundMinUt, LEVEL_CHANGE.directionMarginUt)
             tunedScores.forEach { s ->
                 reasons += "${s.config} ${s.label}: " + if (!s.available) "not available" else
                     "${s.detected}/${s.strictEvents} with the mic on ≥ ${LEAD_MIN_S.toInt()} s before the lock melody (median lead ${f1(s.medianLead)} s), ${s.falseActivations} false (%.1f/h)".format(s.falsePerHour) +
                         (s.directionTotal?.let { ", direction ${s.directionCorrect}/$it" } ?: "") + " → ${if (s.reliable) "meets" else "fails"} criteria"
             }
-            reasons += "Criteria: >= 3 strict cycles, >= 80 %% detected with >= ${LEAD_MIN_S.toInt()} s lead, <= 2 false activations over %.1f min of negative activity.".format(negHours * 60)
+            reasons += "Criteria: >= 3 strict cycles, >= 80 %% detected with >= ${LEAD_MIN_S.toInt()} s lead, <= 2 false activations over %.1f min of ordinary movement.".format(negHours * 60)
             reasons += "Thresholds were fitted on these same cycles: optimistic. Confirm on real departures before relying on them."
-            val kp = rows.filter { it.keypadT != null && it.frameT != null }
-            val inLeads = rows.filter { it.expectedDirection == "IN" && it.strict && it.frameLead != null }.map { it.frameLead!! }.sorted()
-            if (kp.isNotEmpty() || inLeads.isNotEmpty()) reasons += "Inward crossings: the door-frame trigger starts the microphone on its own (no Wi-Fi or manual step) and listens for the auto-lock melody after the door closes" +
+            val kp = rows.filter { it.keypadT != null && it.combinedT != null }
+            val inLeads = rows.filter { it.expectedDirection == "IN" && it.strict && it.combinedLead != null }.map { it.combinedLead!! }.sorted()
+            if (kp.isNotEmpty() || inLeads.isNotEmpty()) reasons += "Inward crossings: the crossing trigger starts the microphone on its own (no Wi-Fi or manual step) and listens for the auto-lock melody after the door closes" +
                 (if (inLeads.isNotEmpty()) " — %d inward cycle(s) with the mic on %.1f s (median) before the lock melody".format(inLeads.size, inLeads[inLeads.size / 2]) else "") +
-                (if (kp.isNotEmpty()) ". Keypad entry is heard %.1f s (median) before the crossing, so the unlock sound is not captured (not required).".format(kp.map { (it.frameT!! - it.keypadT!!) / 1e9 }.sorted()[kp.size / 2]) else ".")
+                (if (kp.isNotEmpty()) ". Keypad entry is heard %.1f s (median) before the crossing, so the unlock sound is not captured (not required).".format(kp.map { (it.combinedT!! - it.keypadT!!) / 1e9 }.sorted()[kp.size / 2]) else ".")
             micStartMs?.let { reasons += "Measured AudioRecord start latency %.0f ms (small compared with the lead times).".format(it) }
         }
-        val res = Result(events, rows, defaultScores, tunedScores, tunedBaro, tunedMag, tunedFrame, rec, reasons, clock, negHours, excludeStages, outside, sig, sep, "")
+        val res = Result(events, rows, currentScores, tunedScores, frame, tunedFrame, LEVEL_CHANGE, rec, reasons, clock, negHours, excludeStages, outside, sig, sep, "")
         return res.copy(markdown = markdown(trace, res, entrance.size, strict.size))
-    }
-
-    private fun peakRate(P: List<TraceRow>, a: Long, b: Long): Double? {
-        val w = P.filter { it.tNanos in a..b }; if (w.size < 6) return null
-        var best = 0.0; for (i in 5 until w.size) best = max(best, abs((w[i].a - w[i - 5].a) / ((w[i].tNanos - w[i - 5].tNanos) / 1e9))); return best
     }
 
     private fun exclusionWindows(outside: List<Long>) = outside.map { it - 25 * S to it + 5 * S }
@@ -286,15 +314,9 @@ object AutoFeasibilityAnalyzer {
         return total
     }
 
-    private fun onsets(trace: SensorTrace, kind: String, make: () -> DoorEventDetector): List<Long> {
-        val d = make()
-        return trace.rows.filter { it.kind == kind }.flatMap { r -> d.onSample(r.tNanos, floatArrayOf(r.a.toFloat(), r.b.toFloat(), r.c.toFloat())) }
-            .filter { it.type == DoorSensorEventType.POSSIBLE_DOOR_OPENING }.map { it.tNanos }
-    }
-
-    /** (onset time, confirmed direction or null) for the door-frame detector. */
-    private fun frameEvents(trace: SensorTrace, p: MagneticFrameDetector.Params): List<Pair<Long, String?>> {
-        val d = MagneticFrameDetector(p); val out = ArrayList<Pair<Long, String?>>()
+    /** (onset time, final confirmed direction or null) for a magnetometer detector replayed over the trace. */
+    private fun detectorEvents(trace: SensorTrace, make: () -> DoorEventDetector): List<Pair<Long, String?>> {
+        val d = make(); val out = ArrayList<Pair<Long, String?>>()
         trace.of(TraceKinds.MAGNETIC).forEach { r ->
             d.onSample(r.tNanos, floatArrayOf(r.a.toFloat(), r.b.toFloat(), r.c.toFloat())).forEach { e ->
                 when (e.type) {
@@ -309,23 +331,13 @@ object AutoFeasibilityAnalyzer {
 
     private fun score(
         trace: SensorTrace, strict: List<Cycle>, lockOf: Map<Cycle, Long>, isNegative: (Long) -> Boolean,
-        baro: BarometerDoorDetector.Params, mag: MagneticDoorDetector.Params, frame: MagneticFrameDetector.Params, negHours: Double, alternating: Boolean,
+        frame: MagneticFrameDetector.Params, negHours: Double, alternating: Boolean,
         only: String? = null,
     ): List<ConfigScore> {
-        val hasP = trace.rows.any { it.kind == TraceKinds.PRESSURE }; val hasM = trace.rows.any { it.kind == TraceKinds.MAGNETIC }
-        val e by lazy { frameEvents(trace, frame) }
+        val hasM = trace.rows.any { it.kind == TraceKinds.MAGNETIC }
+        val e by lazy { detectorEvents(trace) { MagneticFrameDetector(frame) } }
         val ft = "dip≥%.1f µT, dir step %+.1f ± %.1f µT (inside = uncertain)".format(frame.dipThresholdUt, frame.directionThresholdUt, frame.directionMarginUt)
-        val a = if (only == "E") emptyList() else onsets(trace, TraceKinds.PRESSURE) { BarometerDoorDetector(baro) }
-        val b = if (only == "E") emptyList() else onsets(trace, TraceKinds.MAGNETIC) { MagneticDoorDetector(mag) }
-        val wifi = trace.of(TraceKinds.WIFI)
-        val c = a.filter { t -> val w = wifi.lastOrNull { it.tNanos <= t }; w == null || w.a == 1.0 || t - w.tNanos <= 180 * S }
-        val steps = trace.of(TraceKinds.STEP).map { it.tNanos }; val acc = trace.of(TraceKinds.ACCEL)
-        val d = b.filter { t ->
-            steps.any { it in (t - 10 * S)..(t + 2 * S) } ||
-                acc.filter { it.tNanos in (t - 3 * S)..t }.map { it.d }.let { w -> w.size > 5 && w.average().let { m -> sqrt(w.sumOf { (it - m) * (it - m) } / w.size) } > 0.6 }
-        }
-        val bt = "rate≥%.3f hPa/s, Δ≥%.3f hPa".format(baro.onsetRateHpaPerS, baro.onsetDeltaHpa)
-        val mt = "dev≥%.1f µT".format(mag.thresholdUt)
+        val lt = "fixed: dip≥%.0f, |step|≥%.0f, rebound≥%.0f, margin %.1f µT".format(LEVEL_CHANGE.dipMinUt, LEVEL_CHANGE.stepMinUt, LEVEL_CHANGE.reboundMinUt, LEVEL_CHANGE.directionMarginUt)
         fun sc(cfg: String, label: String, avail: Boolean, trig: List<Long>, th: String, dirs: Map<Long, String?>? = null): ConfigScore {
             val leads = ArrayList<Double>(); var dirOk = 0; var dirN = 0
             val windows = strict.map { cy -> val l = lockOf[cy]!!; l - (LEAD_MAX_S * S).toLong() to l + 5 * S }
@@ -345,24 +357,23 @@ object AutoFeasibilityAnalyzer {
                 if (dirs != null && alternating) dirOk else null, if (dirs != null && alternating) dirN else null,
                 avail && strict.size >= 3 && recall >= 0.8 && falses.size <= 2)
         }
-        if (only == "E") return listOf(sc("E", "Magnetometer door-frame crossing", hasM, e.map { it.first }, ft, e.toMap()))
+        if (only == "E") return listOf(sc("E", "Dip detector", hasM, e.map { it.first }, ft, e.toMap()))
+        val f = detectorEvents(trace) { MagneticStepCrossingDetector(LEVEL_CHANGE) }
+        val c = detectorEvents(trace) { CombinedCrossingDetector(frame, LEVEL_CHANGE) }
         return listOf(
-            sc("A", "Barometer only", hasP, a, bt),
-            sc("B", "Magnetometer deviation", hasM, b, mt),
-            sc("C", "Barometer + home Wi-Fi", hasP, c, bt),
-            sc("D", "Magnetometer deviation + motion", hasM, d, "$mt + motion"),
-            sc("E", "Magnetometer door-frame crossing", hasM, e.map { it.first }, ft, e.toMap()),
+            sc("E", "Dip detector", hasM, e.map { it.first }, ft, e.toMap()),
+            sc("F", "Level-change detector", hasM, f.map { it.first }, lt, f.toMap()),
+            sc("E+F", "Combined detector (production)", hasM, c.map { it.first }, "$ft + level change ($lt)", c.toMap()),
         )
     }
 
     private fun f1(x: Double?) = x?.let { "%.1f".format(it) } ?: "–"
     private fun f2(x: Double?) = x?.let { "%.2f".format(it) } ?: "–"
-    private fun f3(x: Double?) = x?.let { "%.3f".format(it) } ?: "–"
 
     private fun markdown(trace: SensorTrace, r: Result, nEntrance: Int, nStrict: Int): String = buildString {
         val t0 = trace.startNanos
         fun rel(t: Long?) = t?.let { "%.1f".format((it - t0) / 1e9) } ?: "–"
-        appendLine("# Automatic door-sensor feasibility report (v3)")
+        appendLine(REPORT_TITLE)
         appendLine("Device ${trace.metadata["device"]} · position ${trace.metadata["phone_position"]} · duration %.0f s · created ${trace.metadata["created"]}".format(trace.durationSec))
         appendLine()
         appendLine("> **Acoustic-proxy validation.** References are lock melodies found by a narrowband tone detector, not independently verified ground truth. A handful of cycles establishes feasibility, not reliable accuracy.")
@@ -370,6 +381,14 @@ object AutoFeasibilityAnalyzer {
         appendLine("## Recommendation: **${r.recommendation.label}**")
         r.reasons.forEach { appendLine("- $it") }
         if (r.lockSignatureHz.isNotEmpty()) appendLine("- Lock-melody signature (frequencies present in ≥ 80 % of lock melodies): ${r.lockSignatureHz.joinToString(" + ") { "%.0f Hz".format(it) }}.")
+        appendLine()
+        appendLine("## Calibrated vs fixed thresholds")
+        appendLine("| Detector part | Threshold | Current | This analysis | Calibrated? |")
+        appendLine("|---|---|---|---|---|")
+        appendLine("| Dip detector | dip depth | %.1f µT | %.1f µT (fitted) | yes, on Apply |".format(r.currentFrame.dipThresholdUt, r.tunedFrame.dipThresholdUt))
+        appendLine("| Dip detector | direction step | %+.2f µT | %+.2f µT (fitted) | yes, on Apply |".format(r.currentFrame.directionThresholdUt, r.tunedFrame.directionThresholdUt))
+        val p = r.levelChangeParams
+        appendLine("| Level-change detector | dip / step / rebound / margin | %.0f / %.0f / %.0f / %.1f µT | same (reported only) | no — fixed |".format(p.dipMinUt, p.stepMinUt, p.reboundMinUt, p.directionMarginUt))
         appendLine()
         appendLine("## Synchronisation")
         appendLine(r.clock?.let { "Audio→sensor clock: ${it.quality}; residual %.2f ms; effective audio rate %.2f Hz. Times are seconds from trace start on the sensor (boottime) clock.".format(it.residualMs, it.effectiveSampleRate) }
@@ -382,21 +401,25 @@ object AutoFeasibilityAnalyzer {
         appendLine("|---|---|---|---|---|---|")
         r.events.filter { it.type != RefType.UNKNOWN }.forEach { appendLine("| ${rel(it.tNanos)} | ${it.stage} | ${it.cycle ?: ""} | ${it.type} | ${f2(it.confidence)} | ${it.detail} |") }
         appendLine()
-        appendLine("## Per-cycle comparison (fitted thresholds; lead = seconds the microphone would be on before the lock melody)")
-        appendLine("| Stage | # | Expected | Strict | Lock (s) | Keypad (s) | Close (s) | Baro trig | Mag-dev trig | Frame trig | Frame dir | Dip (µT) | Step (µT) | Baro lead | Mag lead | Frame lead | P start→end (hPa) | Peak rate | ΔB (µT) | Steps | Acc SD |")
+        appendLine("## Per-cycle crossings (fitted dip thresholds, fixed level change; lead = seconds the microphone would be on before the lock melody)")
+        appendLine("| Stage | # | Expected | Strict | Lock (s) | Keypad (s) | Close (s) | Dip trig | Dip dir | Dip (µT) | Dip-det. step (µT) | LC dip (µT) | LC step (µT) | LC rebound (µT) | LC decision | Combined trig | Combined dir | Dip lead | Combined lead | ΔB (µT) | Steps (context) |")
         appendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
         r.cycles.forEach { c ->
-            appendLine("| ${c.stage} | ${c.cycle} | ${c.expectedDirection ?: ""} | ${if (c.strict) "yes" else "no"} | ${rel(c.lockT)} | ${rel(c.keypadT)} | ${rel(c.closeT)} | ${rel(c.baroT)} | ${rel(c.magT)} | ${rel(c.frameT)} | ${c.frameDir ?: "–"} | ${f1(c.frameDepth)} | ${c.frameStep?.let { "%+.1f".format(it) } ?: "–"} | ${f1(c.baroLead)} | ${f1(c.magLead)} | ${f1(c.frameLead)} | ${f3(c.pressureBefore)}→${f3(c.pressureAfter)} | ${f3(c.peakRate)} | ${f1(c.magChange)} | ${c.steps} | ${f2(c.accelStd)} |")
+            val lc = c.level
+            appendLine("| ${c.stage} | ${c.cycle} | ${c.expectedDirection ?: ""} | ${if (c.strict) "yes" else "no"} | ${rel(c.lockT)} | ${rel(c.keypadT)} | ${rel(c.closeT)} | ${rel(c.frameT)} | ${c.frameDir ?: "–"} | ${f1(c.frameDepth)} | ${c.frameStep?.let { "%+.1f".format(it) } ?: "–"} | " +
+                "${f1(lc?.dipUt)} | ${lc?.stepUt?.let { "%+.1f".format(it) } ?: "–"} | ${f1(lc?.reboundUt)} | ${lc?.decision?.let { if (it.crossing) it.direction else "no: ${it.reason}" } ?: "–"} | " +
+                "${rel(c.combinedT)} | ${c.combinedDir ?: "–"} | ${f1(c.frameLead)} | ${f1(c.combinedLead)} | ${f1(c.magChange)} | ${c.steps ?: "–"} |")
         }
+        appendLine("Steps = step-detector events in the cycle: walking context only, not used by any detector, fit or score.")
         appendLine()
-        appendLine("## Feature separation (strict cycles vs negative activity)")
+        appendLine("## Doorway crossings vs ordinary movement")
         r.separation.forEach { appendLine("- $it") }
         appendLine()
-        for ((title, sc) in listOf("Fitted thresholds (optimistic)" to r.tunedScores, "Default thresholds" to r.defaultScores)) {
-            appendLine("## Configuration comparison — $title")
-            appendLine("Negative-activity time: %.1f min (stages: ${(ALL_NEG - r.excludedStages).joinToString()}).".format(r.negativeHours * 60))
+        for ((title, sc) in listOf("Fitted dip thresholds (optimistic)" to r.tunedScores, "Current thresholds (as on this phone)" to r.currentScores)) {
+            appendLine("## Detector comparison — $title")
+            appendLine("Ordinary-movement time: %.1f min (stages: ${(ALL_NEG - r.excludedStages).joinToString()}).".format(r.negativeHours * 60))
             appendLine()
-            appendLine("| Config | Thresholds | Strict | Detected (lead ≥ ${LEAD_MIN_S.toInt()} s) | Missed | False act. | False/h | Median lead (s) | Min lead (s) | Lead SD | Direction | Meets criteria |")
+            appendLine("| Detector | Thresholds | Strict | Detected (lead ≥ ${LEAD_MIN_S.toInt()} s) | Missed | False act. | False/h | Median lead (s) | Min lead (s) | Lead SD | Direction | Meets criteria |")
             appendLine("|---|---|---|---|---|---|---|---|---|---|---|---|")
             sc.forEach { s -> appendLine("| ${s.config} ${s.label} | ${s.thresholds} | ${s.strictEvents} | ${s.detected} | ${s.missed} | ${s.falseActivations} | %.1f | ${f1(s.medianLead)} | ${f1(s.minLead)} | ${f1(s.leadStd)} | ${s.directionTotal?.let { "${s.directionCorrect}/$it" } ?: "–"} | ${if (!s.available) "n/a" else if (s.reliable) "yes" else "no"} |".format(s.falsePerHour)) }
             appendLine()

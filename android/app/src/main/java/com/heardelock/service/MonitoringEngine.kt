@@ -14,12 +14,12 @@ import com.heardelock.events.SmInput
 import com.heardelock.events.SmOutput
 import com.heardelock.ml.ModelStatus
 import com.heardelock.ml.Prediction
-import com.heardelock.sensors.BarometerDoorDetector
+import com.heardelock.sensors.CombinedCrossingDetector
 import com.heardelock.sensors.DoorEventDetector
 import com.heardelock.sensors.DoorSensorEvent
 import com.heardelock.sensors.DoorSensorEventType
-import com.heardelock.sensors.MagneticDoorDetector
 import com.heardelock.sensors.SensorHub
+import com.heardelock.sensors.StepContext
 import com.heardelock.shadow.ShadowAudioReference
 import com.heardelock.shadow.ShadowMonitor
 import com.heardelock.shadow.ShadowRow
@@ -33,9 +33,12 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * Runs inside MonitoringService. Tier 1 (cheap sensors + Wi-Fi state) drives the EventStateMachine;
- * the state machine decides when the microphone (Tier 2) runs. All state-machine calls are serialised
- * on one executor thread. No audio is stored during monitoring.
+ * Runs inside MonitoringService. Tier 1 (the magnetometer at 20 Hz through the combined magnetic doorway-crossing
+ * detector + the Wi-Fi state) drives the EventStateMachine; the state machine decides when the microphone (Tier 2) runs.
+ * The optional step detector is registered for walking CONTEXT only ([StepContext]: status display, shadow log, event
+ * context JSON); it never reaches the detector, the state machine, the microphone or the classifier, and monitoring
+ * runs the same without it. The barometer and accelerometer are not sampled. All state-machine calls are serialised on
+ * one executor thread. No audio is stored during monitoring.
  */
 class MonitoringEngine(
     private val app: HearDeLockApp,
@@ -51,13 +54,12 @@ class MonitoringEngine(
     @Volatile private var noModelLogged = false
     private var hub: SensorHub? = null
     private var detector: DoorEventDetector? = null
-    private val pRate = SensorHub.RateMeter()
     private val mRate = SensorHub.RateMeter()
-    private var lastStepMs: Long? = null
+    /** Optional walking context (display / logs only). */
+    private val stepContext = StepContext()
     private var t0 = SystemClock.elapsedRealtimeNanos()
     private var micStartRequestedMs = 0L
     private var micLatencyRecorded = false
-    @Volatile private var gatedOnset = false
 
     // ---- EXPERIMENTAL shadow logging (logging only: never starts the microphone, never feeds the state machine) ----
     @Volatile private var shadow: ShadowMonitor? = null
@@ -114,51 +116,41 @@ class MonitoringEngine(
         val h = SensorHub(app, "monitor"); hub = h
         val avail = h.availability()
         t0 = SystemClock.elapsedRealtimeNanos()
-        store.pressureSeries.clear(); store.magneticSeries.clear()
+        store.magneticSeries.clear()
 
         var strategy = settings.strategy
         var note = ""
-        if (strategy == SensorStrategy.BAROMETER && !avail.barometer) {
-            strategy = if (avail.magnetometer) SensorStrategy.MAGNETOMETER else SensorStrategy.WIFI_ONLY
-            note = "No barometer: fell back to ${strategy.label}"
-        }
-        if ((strategy == SensorStrategy.MAGNETOMETER || strategy == SensorStrategy.MAGNETIC_FRAME) && !avail.magnetometer) { strategy = SensorStrategy.WIFI_ONLY; note = "No magnetometer: Wi-Fi only" }
-        if (strategy == SensorStrategy.MAGNETIC_FRAME && !settings.frameCalibrated) note = "Door-frame detector uses default thresholds (not calibrated)"
-        if (strategy == SensorStrategy.BAROMETER && !settings.baroCalibrated) note = "Barometer uses default thresholds (not calibrated)"
-        if (strategy == SensorStrategy.MAGNETOMETER && !settings.magCalibrated) note = "Magnetometer uses default threshold (not calibrated)"
+        if (strategy == SensorStrategy.MAGNETIC_FRAME && !avail.magnetometer) { strategy = SensorStrategy.WIFI_ONLY; note = "No magnetometer: Wi-Fi only" }
+        if (strategy == SensorStrategy.MAGNETIC_FRAME && !settings.frameCalibrated) note = "Dip detector uses default thresholds (not calibrated for this door)"
         detector = when (strategy) {
-            SensorStrategy.BAROMETER -> BarometerDoorDetector(settings.baro)
-            SensorStrategy.MAGNETOMETER -> MagneticDoorDetector(settings.mag)
-            SensorStrategy.MAGNETIC_FRAME -> com.heardelock.sensors.CombinedCrossingDetector(settings.frame)
+            SensorStrategy.MAGNETIC_FRAME -> CombinedCrossingDetector(settings.frame)
             SensorStrategy.WIFI_ONLY -> null
         }
 
-        h.register(h.pressure, SensorHub.PERIOD_20HZ_US) { e ->
-            pRate.add(e.timestamp)
-            store.pressureSeries.add((e.timestamp - t0) / 1e9, e.values[0].toDouble())
-            if (detector is BarometerDoorDetector) onDetectorEvents(detector!!.onSample(e.timestamp, e.values))
-            store.update { it.copy(pressureHpa = e.values[0].toDouble(), pressureRateHz = pRate.hz) }
-        }
         h.register(h.magnetic, SensorHub.PERIOD_20HZ_US) { e ->
             mRate.add(e.timestamp)
             val m = Math.sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())
             store.magneticSeries.add((e.timestamp - t0) / 1e9, m)
-            if (detector is MagneticDoorDetector || detector is com.heardelock.sensors.CombinedCrossingDetector) onDetectorEvents(detector!!.onSample(e.timestamp, e.values))
+            detector?.let { onDetectorEvents(it.onSample(e.timestamp, e.values)) }
             store.update { it.copy(magneticUt = m, magneticRateHz = mRate.hz) }
             shadowSafe { shadowTick(e.timestamp, e.values) }
         }
-        if (avail.stepPermission) h.register(h.step, 0) { e ->
-            lastStepMs = e.timestamp / 1_000_000
-            store.update { it.copy(lastStepElapsedMs = lastStepMs) }
-            shadowSafe { shadow?.onStep(e.timestamp) }
-        }
+        // OPTIONAL step detector — CONTEXT ONLY. Registered only while armed (unregistered by hub.stop()), only with the
+        // Physical-activity permission; a missing sensor, a denied permission or any failure here leaves monitoring
+        // unchanged. The listener only records the step time: it never calls the detector, handle() or the microphone.
+        stepContext.reset()
+        stepContext.available = avail.stepContext && runCatching {
+            h.register(h.step, 0) { e ->
+                stepContext.onStep(e.timestamp / 1_000_000)
+                shadowSafe { shadow?.onStep(e.timestamp) }
+            }
+        }.getOrDefault(false)
 
         val model = app.classifier.status
         store.update {
             MonitoringStatus(
                 armed = true, serviceRunning = true, serviceTypes = serviceTypes, strategy = strategy, strategyNote = note,
-                barometerAvailable = avail.barometer, magnetometerAvailable = avail.magnetometer,
-                stepAvailable = avail.stepDetector && avail.stepPermission,
+                magnetometerAvailable = avail.magnetometer, stepAvailable = stepContext.available,
                 wifi = app.wifi.state.value, modelStatus = model.text,
                 lastEventTitle = it.lastEventTitle, lastEventWallMs = it.lastEventWallMs,
             )
@@ -167,6 +159,7 @@ class MonitoringEngine(
             SensorStrategy.MAGNETIC_FRAME -> " (dip ≥ %.1f µT + level change)".format(settings.frame.dipThresholdUt)
             else -> ""
         }
+        store.log("Step detector: " + if (stepContext.available) "walking context on (context only, not used for detection)" else "no step context (sensor or permission missing) — monitoring unaffected")
         store.log("Monitoring armed: ${strategy.label}${if (note.isNotEmpty()) " ($note)" else ""}; model: ${model.text}" +
             if (model is ModelStatus.Loaded) "; lock event: p(lock) ≥ %.2f in %d consecutive window(s)".format(lockDetector.threshold, lockDetector.consecutive) else "")
         // The microphone is captured from this already-running microphone foreground service (started from the visible
@@ -194,16 +187,9 @@ class MonitoringEngine(
 
     private fun onDetectorEvents(events: List<DoorSensorEvent>) {
         val d = detector
-        store.update { it.copy(detectorState = d?.state ?: it.detectorState, detectorFeatures = (d as? BarometerDoorDetector)?.features?.snapshot?.let { f ->
-            "Δ=%.3f rate=%.3f std=%.3f x=%d".format(f.delta, f.rate, f.windowStd, f.meanCrossings) } ?: it.detectorFeatures) }
+        store.update { it.copy(detectorState = d?.state ?: it.detectorState) }
         for (e in events) {
-            val tMs = e.tNanos / 1_000_000
             store.log("${e.source.label}: ${e.type} ${e.detail}")
-            if (e.type == DoorSensorEventType.POSSIBLE_DOOR_OPENING && d is MagneticDoorDetector && app.settings.current.magMotionGate &&
-                lastStepMs?.let { tMs - it <= 10_000 } != true) {
-                store.log("magnetometer onset ignored: no walking in the last 10 s (motion gate)"); gatedOnset = true; continue
-            }
-            if (gatedOnset && e.type != DoorSensorEventType.POSSIBLE_DOOR_OPENING) { if (e.type == DoorSensorEventType.DOOR_CLOSED || e.type == DoorSensorEventType.DOOR_OPENING_CANCELLED) gatedOnset = false; continue }
             // Onsets in either direction start the microphone (see DoorTriggerMapper / EventStateMachine).
             val input = DoorTriggerMapper.toInput(e) ?: continue
             shadowSafe {
@@ -224,7 +210,7 @@ class MonitoringEngine(
         if (s.shadowEnabled) {
             if (m == null || m.params != s.shadow) {
                 m?.stop(t, "shadow thresholds changed")
-                m = ShadowMonitor(s.shadow, { r -> onShadowRow(r) }, wallOf).also { it.start(t, productionLabel) }
+                m = ShadowMonitor(s.shadow, { r -> onShadowRow(r) }, wallOf).also { it.stepContext = stepContext.available; it.start(t, productionLabel) }
                 shadow = m; app.shadowLog.active = m
                 store.update { it.copy(shadowActive = true, shadowCounts = m.counts, shadowOrdinary = false) }
                 store.log("EXPERIMENTAL shadow logging ON (rebound ≥ %.1f µT, step ≥ %.1f µT) — logging only, never starts the microphone".format(s.shadow.reboundMinUt, s.shadow.stepMinUt))
@@ -262,10 +248,9 @@ class MonitoringEngine(
         out.startMic?.let { startMic(it) }
         out.stopMic?.let { stopMic(it) }
         out.events.forEach { persist(it) }
-        val walking = lastStepMs?.let { SystemClock.elapsedRealtime() - it < 3_000 }
         val ep = sm.episode
         store.update {
-            it.copy(doorState = sm.state, walking = walking,
+            it.copy(doorState = sm.state, walking = stepContext.walking(SystemClock.elapsedRealtime()),   // display only
                 episode = ep?.let { e -> "${e.kind} — ${e.reason} (ends in ${((e.endByMs - SystemClock.elapsedRealtime()) / 1000).coerceAtLeast(0)} s)" },
                 micRecording = recorder.isRecording, classifierRunning = recorder.isRecording && app.classifier.status is ModelStatus.Loaded)
         }
@@ -316,7 +301,7 @@ class MonitoringEngine(
             put("strategy", st.strategy.name); put("detector_state", st.detectorState.name)
             put("wifi_connected", st.wifi.connected); put("wifi_home", st.wifi.isHome ?: JSONObject.NULL)
             put("wifi_ssid", st.wifi.ssid ?: JSONObject.NULL); put("wifi_rssi", st.wifi.rssi ?: JSONObject.NULL)
-            put("walking", st.walking ?: JSONObject.NULL); put("pressure_hpa", st.pressureHpa ?: JSONObject.NULL)
+            put("walking_context", st.walking ?: JSONObject.NULL)   // step detector, context only
             put("magnetic_ut", st.magneticUt ?: JSONObject.NULL); put("mic_reason", st.micReason ?: JSONObject.NULL)
             put("model", st.modelStatus)
         }
@@ -337,7 +322,8 @@ class MonitoringEngine(
         post { if (recorder.isRecording) stopMic("Monitoring stopped") }
         exec.shutdown()
         runCatching { exec.awaitTermination(1, TimeUnit.SECONDS) }
-        store.update { it.copy(armed = false, serviceRunning = false, micRecording = false, classifierRunning = false, micReason = null, episode = null, shadowActive = false, shadowOrdinary = false) }
+        stepContext.reset()
+        store.update { it.copy(armed = false, serviceRunning = false, micRecording = false, classifierRunning = false, micReason = null, episode = null, shadowActive = false, shadowOrdinary = false, walking = null) }
         store.log("Monitoring stopped")
     }
 }

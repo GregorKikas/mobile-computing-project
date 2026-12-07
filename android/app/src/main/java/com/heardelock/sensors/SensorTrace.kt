@@ -10,13 +10,14 @@ import java.io.File
  *   # key=value             (metadata)
  *   t_ns,kind,a,b,c,d,label
  *
- * kind: P pressure (a=hPa) | M magnetic (a,b,c=µT x,y,z, d=|B|) | S step detector event |
- *       W Wi-Fi state (a=connected 0/1, b=home 1/0/-1 unknown, c=RSSI dBm) |
- *       K manual marker (label, legacy) | PH protocol phase start (label) |
- *       AC accelerometer (a,b,c = m/s² x,y,z, d=|a|) | CUE vibration cue (label STAGE:x or CYCLE:stage:n) |
+ * kind: M magnetic (a,b,c=µT x,y,z, d=|B|) | W Wi-Fi state (a=connected 0/1, b=home 1/0/-1 unknown, c=RSSI dBm) |
+ *       S step-detector event (optional walking context only) |
+ *       K manual marker (label, legacy) | PH protocol phase start (label) | CUE vibration cue (label STAGE:x or CYCLE:stage:n) |
  *       AT audio clock pair (a = audio frame, b = boottime ns, c = 1 from AudioRecord.getTimestamp / 0 fallback) |
  *       AE acoustic reference event (a = confidence, b = duration s, label = TYPE|stage|cycle|shape)
  * t_ns is the Android SensorEvent timestamp base (elapsedRealtimeNanos).
+ * Legacy kinds, only in traces recorded before 2026-12-07 (no longer recorded; kept so old sessions can be read):
+ *       P pressure (a=hPa) | AC accelerometer (a,b,c = m/s² x,y,z, d=|a|)
  */
 object TraceKinds {
     const val PRESSURE = "P"; const val MAGNETIC = "M"; const val STEP = "S"; const val WIFI = "W"

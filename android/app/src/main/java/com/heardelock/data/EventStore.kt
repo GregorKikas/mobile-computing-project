@@ -21,7 +21,7 @@ data class EventEntity(
     val episodeKind: String?,       // DEPARTURE / ARRIVAL
     val confidence: Float?,
     val probabilitiesJson: String?, // {"lock":0.9,...}
-    val contextJson: String?,       // sensor strategy, Wi-Fi, walking, pressure ...
+    val contextJson: String?,       // sensor strategy, Wi-Fi, magnetic field ... (events before 2026-12-07 may also hold walking / pressure)
 )
 
 @Dao

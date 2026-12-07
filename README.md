@@ -4,20 +4,43 @@
 by Gregor Ludvig Kikas and Andrii Olkhovych; the original proposal is [docs/MobileComputing_Proposal.pdf](docs/MobileComputing_Proposal.pdf).
 
 The app does not record continuously. Instead:
-1. The magnetometer detects an apartment-door crossing and its direction (IN/OUT). The production detector is the
-   union of a dip detector and a level-change detector, both with frozen thresholds; the barometer remains
-   available as an alternative strategy. Home Wi-Fi is context only, never a filter.
+1. The magnetometer (20 Hz) detects an apartment-door crossing and its direction (IN/OUT): the **combined magnetic
+   doorway-crossing detector**, made of a dip detector and a level-change detector. It is the only door sensor (no
+   barometer or accelerometer since 2026-12-07). The optional step detector adds walking context to the Home, Debug (DEBUG build only),
+   shadow-log and History views only; it never triggers, suppresses or changes a detection.
+   - It is the default on a fresh installation and the only door-sensor option.
+   - The dip detector's dip and direction thresholds are calibrated per door on the Door sensor tab (applied only
+     when you press Apply); the level-change thresholds are fixed (3 / 3 / 11 / 0.5 µT) and not calibrated.
+   - The barometer and the older magnetometer mode were evaluated and rejected (SENSOR_EVALUATION.md) and removed
+     from the app.
+   - Home Wi-Fi provides home-presence context for departure and arrival handling, never a filter.
 2. Only then does the app switch on the microphone, for at most 3 minutes, with a visible foreground service.
 3. Every 1 s audio window, every 0.5 s, goes through log-mel features and an on-device LiteRT model that answers one
    question: **lock melody or not** (`lock` / `not_lock`). Door sounds, keypad tones and unlock melodies are all
    `not_lock`.
-4. A lock event (p(lock) ≥ T in K consecutive windows) ends the recording: **Lock sound detected**. Otherwise, at the
-   timeout, the app reports **Lock sound not detected within the observation period**. With no model or no
-   microphone, it reports **Verification unavailable**.
+4. A lock event ends the recording: **Lock sound detected**. The event rule comes from the model's metadata
+   (p(lock) ≥ 0.50 in 1 window for E0); there is no second threshold. Otherwise, at the 3-minute timeout, the app
+   reports **Lock sound not detected within the observation period** (departure, high-priority alert) or **Arrival —
+   no lock sound heard**. With no model, no microphone, or a microphone silenced by Android, it reports
+   **Verification unavailable**.
 
-The binary model is trained and evaluated (FP32 and INT8; MODEL_EVALUATION.md). It is packaged for the
-**Experiments** screen only. Monitoring keeps showing **MODEL NOT AVAILABLE** until a model is approved for normal
-use.
+**Deployed model: E0.**
+- **What it is:** a four-block CNN, full-integer INT8, 108,944 bytes (`android/app/src/main/assets/models/`).
+- **Training data:** Door 1 / Pixel 7a and Door 2 / iPhone recordings. Epoch count and threshold were chosen by
+  leave-one-session-out on development data and frozen before the final test.
+- **Final test** (new Door 1 / Pixel sessions): 11/11 lock recordings detected; window precision 0.783, recall
+  1.000; confusion matrix [[18, 0], [5, 4250]]; 3 false lock events in 33.5 min of negative audio; median delay
+  0.53 s.
+- **Pixel 7a latency:** INT8 1.76 ms inference (FP32 3.04 ms), 6.25 ms including log-mel preprocessing.
+- **Limitations:** Door 2 lock detection is not independently validated, and the false-alarm rate is far above the
+  proposal's goal of ≤ 1 per day (MODEL_EVALUATION.md).
+
+**Magnetometer thresholds:**
+- **Level-change detector:** fixed at dip 3, step 3, rebound 11, margin 0.5 µT, the same on every phone.
+- **Dip detector:** calibrated on the developer's Pixel at Door 1 (8.5 µT / +1.29 µT). On a fresh installation it
+  starts at the code defaults (8.0 µT / +1.8 µT) and Home shows "not calibrated". Calibrate it on the Door sensor
+  tab.
+- **Other doors:** both detectors are tested only at Door 1 with a Pixel 7a (SENSOR_EVALUATION.md).
 
 > Hearing the locking melody does **not** prove that the bolt engaged. The app never claims the door is
 > physically locked.
@@ -31,17 +54,19 @@ android/                   Android Studio project (Kotlin, Compose, Material 3, 
     audio/    AudioRecorder, LogMelProcessor, AudioEventProcessor (0.5 s window grid), LockEventDetector,
               LockMelodyLocator, AudioViz, ClipRecorder (1–180 s), WavIO
     ml/       SoundClassifier (LiteRT int8/fp32, decision rule from metadata, MODEL NOT AVAILABLE when absent)
-    sensors/  CombinedCrossingDetector (production), dip / level-change detectors, barometer, feasibility experiment
+    sensors/  CombinedCrossingDetector (production), dip / level-change detectors, magnetometer calibration experiment
     experiment/ evaluation-result parsing, session replay, on-device FP32/INT8 benchmark
     shadow/   shadow-mode logging (comparisons only)
     context/  WifiMonitor (connected network only, no scans)
     events/   EventStateMachine (departure/arrival logic, pure Kotlin)
     service/  MonitoringService (microphone|location FGS), MonitoringEngine, status store
     data/     Room event history, settings, dataset repository (WAV + metadata + ZIP export)
-    ui/       Home, Door sensor, Collect, Experiments, History, Debug, Settings
+    ui/       design system (Theme, Components, Charts, Icons) + Home, Door sensor, Collect, Experiments, History (bottom bar), Settings (top-bar icon); Debug only in the DEBUG build (AppTabs)
   app/src/test/            JVM unit tests (state machine, detectors, lock events, parity, dataset, experiment data)
   app/src/androidTest/     on-device LiteRT inference test (test-only fixture) and FP32/INT8 benchmark
-  app/experiment-assets/   GIT-IGNORED: evaluation models + results + held-out test windows (export_experiment.py)
+  app/src/main/assets/models/  the monitoring model (E0 INT8) + metadata (export_android.py --approve-production)
+  app/experiment-assets/   GIT-IGNORED: E0 FP32/INT8 + full final evaluation + Pixel benchmark + benchmark windows
+                           for the Experiments tab (export_experiment_final.py)
 ml/                        Python 3.12 pipeline: labels/annotation, validation, training with grouped CV,
                            session evaluation, INT8 quantisation, export
 *.md                       documentation (see below)
@@ -73,11 +98,11 @@ ML pipeline: see [ml/README.md](ml/README.md).
 
 | Requirement | In the app | Evidence |
 |---|---|---|
-| 1. Data sensing and collection | Home (monitoring), Door sensor, **Collect** (lock / not_lock recordings, 1–180 s, melody annotation), History | DATA_COLLECTION_GUIDE.md |
-| 2. ML data processing | log-mel on the 0.5 s grid, binary LiteRT inference, lock-event rule; **Experiments → B / C** | MODEL_DEVELOPMENT.md |
-| 3. Model optimisation | FP32 baseline vs full-integer INT8 (reproducible `quantize.py`) | MODEL_EVALUATION.md §5 |
-| 4. Visualisation | **Experiments**: A magnetic field + crossings (live), B waveform + spectrogram, C p(lock) timeline + events, D confusion matrix + metrics, E FP32 vs INT8 | — |
-| 5. Accuracy and latency before/after | identical held-out inputs; Pixel 7a benchmark (Experiments → E) | MODEL_EVALUATION.md §3–5 |
+| 1. Data sensing and collection | **Home** (monitoring: magnetometer crossing → microphone), **Collect** (lock / not_lock recordings, 1–180 s, screen-off capable, melody annotation, ZIP export), History; Door sensor tab = sensor feasibility / calibration experiment | DATA_COLLECTION_GUIDE.md, SENSOR_EVALUATION.md |
+| 2. ML data processing | log-mel on the 0.5 s grid, E0 INT8 LiteRT inference, lock-event rule from the model metadata; **Experiments → B / C** | MODEL_DEVELOPMENT.md |
+| 3. Model optimisation | Post-training quantisation: FP32 baseline vs full-integer INT8 (−72 % size) | MODEL_EVALUATION.md |
+| 4. Visualisation | **Experiments**: A magnetic field + crossings (live), B waveform + spectrogram, C p(lock) timeline + events, D confusion matrix + metrics (full final test), E FP32 vs INT8, F Pixel 7a benchmark | — |
+| 5. Accuracy and latency before/after | **E**: FP32 = INT8 accuracy on the full final test; **F**: Pixel 7a latency, 3.04 → 1.76 ms inference, 7.60 → 6.25 ms total | MODEL_EVALUATION.md |
 
 ## Documentation
 
@@ -102,5 +127,6 @@ ML pipeline: see [ml/README.md](ml/README.md).
 | `POST_NOTIFICATIONS` | Monitoring notification and alerts |
 | `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Android hides the connected Wi-Fi name without location permission |
 | `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE` | Connected-network state (no scanning) |
-| `ACTIVITY_RECOGNITION` | Optional step detector |
-| `WAKE_LOCK` | Keeps sensor delivery alive with the screen off while armed, and a Collect recording running until Stop |
+| `WAKE_LOCK` | Keeps magnetometer delivery alive with the screen off while armed, and a Collect recording running until Stop |
+| `VIBRATE` | Vibration cues of the pocket-based door-sensor calibration experiment |
+| `ACTIVITY_RECOGNITION` | Optional: step detector for walking context only (not used for lock detection; monitoring works without it) |

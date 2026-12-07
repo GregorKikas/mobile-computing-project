@@ -21,20 +21,17 @@ data class MonitoringStatus(
     val armed: Boolean = false,
     val serviceRunning: Boolean = false,
     val serviceTypes: String = "",
-    val strategy: SensorStrategy = SensorStrategy.BAROMETER,
+    val strategy: SensorStrategy = SensorStrategy.DEFAULT,
     val strategyNote: String = "",
-    val barometerAvailable: Boolean? = null,
     val magnetometerAvailable: Boolean? = null,
+    /** Step detector registered (optional walking CONTEXT only; null before arming). */
     val stepAvailable: Boolean? = null,
-    val pressureHpa: Double? = null,
-    val pressureRateHz: Double = 0.0,
     val magneticUt: Double? = null,
     val magneticRateHz: Double = 0.0,
     val detectorState: DetectorState = DetectorState.IDLE,
-    val detectorFeatures: String = "",
     val wifi: WifiSnapshot = WifiSnapshot(),
+    /** CONTEXT ONLY (step detector): walking / stationary / null = no step context. Never used for detection. */
     val walking: Boolean? = null,
-    val lastStepElapsedMs: Long? = null,
     val doorState: DoorEventState = DoorEventState.ARMED,
     val episode: String? = null,
     val micRecording: Boolean = false,
@@ -72,8 +69,7 @@ class MonitoringStatusStore {
     private val fmt = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
     fun log(msg: String) { val line = "${fmt.format(Date())}  $msg"; _log.update { (listOf(line) + it).take(300) } }
 
-    /** Recent samples for live graphs (elapsed seconds, value). */
-    val pressureSeries = SeriesBuffer(1200)
+    /** Recent magnetometer samples for the live graph (elapsed seconds, |B| µT). */
     val magneticSeries = SeriesBuffer(1200)
 }
 

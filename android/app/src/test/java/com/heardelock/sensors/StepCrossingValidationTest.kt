@@ -32,8 +32,8 @@ class StepCrossingValidationTest {
         val dir = File(path)
         val tr = SensorTrace.read(File(dir, "trace.csv")).also { t -> t.rows.removeAll { it.kind == TraceKinds.ACOUSTIC } }
         val w = WavIO.read(File(dir, "audio.wav")); val f = FloatArray(w.samples.size) { w.samples[it] / 32768f }
-        val r = AutoFeasibilityAnalyzer.analyze(tr, AcousticReferenceDetector.detect(f), ToneDetector.detect(f), BarometerDoorDetector.Params(),
-            MagneticDoorDetector.Params(), frame, null, excludeStages = setOf("INTERIOR_DOORS"), alternatingDirections = true)
+        val r = AutoFeasibilityAnalyzer.analyze(tr, AcousticReferenceDetector.detect(f), ToneDetector.detect(f),
+            frame, null, excludeStages = setOf("INTERIOR_DOORS"), alternatingDirections = true)
         return Session(dir.name.removePrefix("session_"), tr, r)
     }
 

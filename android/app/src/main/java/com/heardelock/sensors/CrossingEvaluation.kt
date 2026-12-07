@@ -60,7 +60,7 @@ object CrossingEvaluation {
         return out
     }
 
-    /** Replays the step detector once and returns its candidates (independent of the decision thresholds). */
+    /** Replays the level-change detector (F) once and returns its candidates (independent of the decision thresholds). */
     fun stepCandidates(trace: SensorTrace, p: MagneticStepCrossingDetector.Params): List<MagneticStepCrossingDetector.Candidate> {
         val d = MagneticStepCrossingDetector(p)
         trace.of(TraceKinds.MAGNETIC).forEach { r -> d.onSample(r.tNanos, floatArrayOf(r.a.toFloat(), r.b.toFloat(), r.c.toFloat())) }
@@ -77,7 +77,7 @@ object CrossingEvaluation {
             val win = sorted.filter { it.micNanos in (t.lockNanos - (AutoFeasibilityAnalyzer.LEAD_MAX_S * S).toLong())..(t.lockNanos - (AutoFeasibilityAnalyzer.LEAD_MIN_S * S).toLong()) }
             if (win.isEmpty()) CycleResult(t, null, null, null, null)
             else {
-                // Direction: prefer the step detector's persistent-change direction, else the first confirmed one.
+                // Direction: prefer the level-change detector's persistent-change direction, else the first confirmed one.
                 val dirT = win.firstOrNull { it.source == "F" } ?: win.firstOrNull { it.direction != null }
                 val conf = win.mapNotNull { it.confirmNanos }.minOrNull()
                 CycleResult(t, (t.lockNanos - win.first().micNanos) / 1e9, conf?.let { (t.lockNanos - it) / 1e9 }, dirT?.direction,

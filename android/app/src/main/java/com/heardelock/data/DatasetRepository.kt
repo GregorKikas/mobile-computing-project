@@ -207,6 +207,7 @@ class DatasetRepository(private val context: Context) {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val list = _clips.value
         val json = JSONArray().apply { list.forEach { put(it.toJson()) } }.toString(2)
+        // pressure_hpa / walking columns are kept for recordings made before 2026-12-07 (empty for newer ones).
         val csv = buildString {
             appendLine("id,filename,label,binary_label,negative_subtype,timestamp_iso,timestamp_ms,door_id,phone_position,session_id,sample_rate,num_samples,duration_s,melody_start_s,melody_end_s,annotation_source,pressure_hpa,mag_ut,wifi_connected,walking")
             list.forEach { m ->

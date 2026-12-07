@@ -4,8 +4,10 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * EXPERIMENTAL door-frame crossing detector: a short V-shaped |B| dip FOLLOWED BY A PERSISTENT LEVEL CHANGE.
- * Not used by monitoring and not selectable in Settings; evaluated offline only (SENSOR_EVALUATION.md §7).
+ * LEVEL-CHANGE detector of the magnetic doorway crossing: a short V-shaped |B| dip FOLLOWED BY A PERSISTENT LEVEL CHANGE.
+ * Part of the production trigger since 2026-12-06 via [CombinedCrossingDetector] with its frozen thresholds
+ * (CombinedCrossingDetector.FROZEN_STEP_PARAMS); evaluated in SENSOR_EVALUATION.md §7–§13. "Step" here always means the
+ * magnetic level step, never the phone's step detector.
  *
  * Motivation (feasibility sessions 2026-12-05): outward crossings can have shallow dips (4.8–10.4 µT) that overlap
  * ordinary walking, so lowering the dip threshold of [MagneticFrameDetector] is not an option. Each crossing is,
@@ -132,8 +134,8 @@ class MagneticStepCrossingDetector(var params: Params = Params()) : DoorEventDet
                     val d = decide(c, p)
                     if (d.crossing) {
                         val detail = "dip %.1f µT (%.2f s), persistent step %+.1f µT, rebound %.1f µT → ${d.direction}".format(c.depthUt, c.dipSec, c.stepUt, c.reboundUt)
-                        out += DoorSensorEvent(DoorSensorEventType.POSSIBLE_DOOR_OPENING, tNanos, source, "step-crossing: $detail")
-                        out += DoorSensorEvent(DoorSensorEventType.DOOR_OPENING_CONFIRMED, tNanos, source, "step-crossing: $detail", d.direction)
+                        out += DoorSensorEvent(DoorSensorEventType.POSSIBLE_DOOR_OPENING, tNanos, source, "magnetic doorway crossing: $detail")
+                        out += DoorSensorEvent(DoorSensorEventType.DOOR_OPENING_CONFIRMED, tNanos, source, "magnetic doorway crossing: $detail", d.direction)
                     }
                     enterRefractory(tNanos)
                 }

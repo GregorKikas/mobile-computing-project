@@ -33,4 +33,4 @@ ml/reports/smoke/
 Thumbs.db
 .vscode/
 # Personal experiment exports placed at the repo root
-data/
+/data/
