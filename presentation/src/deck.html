@@ -107,6 +107,8 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
 .stage-card .box{height:240px;border-radius:16px;border:1px solid var(--line);background:#fff;overflow:hidden;position:relative}
 .stage-card .lbl{font-size:25px;font-weight:620;margin-top:20px}
 .stage-card .sub{font-size:19px;color:var(--muted);margin-top:4px;line-height:1.35}
+.phone-shot{position:absolute;border-radius:22px}
+.phone-shot img{display:block;border-radius:18px;border:1px solid var(--line);box-shadow:0 18px 40px rgba(15,23,42,.12)}
 .phone{position:absolute;width:390px;height:800px;border-radius:58px;border:1.5px solid var(--line2);background:var(--panel);
   box-shadow:0 24px 60px rgba(15,23,42,.10),inset 0 0 0 9px #fff;overflow:hidden}
 .phone .clock{text-align:center;font-size:88px;font-weight:300;letter-spacing:-.03em;margin-top:92px;color:var(--ink)}
@@ -644,6 +646,65 @@ body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;
     </div>
   </div>
   <div class="a" data-step="3" style="--d:300ms;position:absolute;left:128px;top:890px;width:1180px;line-height:1.5"><span class="cap">We report the sound, never that the bolt engaged · 30 unit tests<br>A user-armed foreground service lets the mic start from the background (checked on Android 17)</span></div>
+</section>
+
+<!-- ======================================================= APP SCREENS -->
+<section class="slide" data-title="The app">
+  <h2 class="t a" style="--d:120ms">The app on the phone</h2>
+  <div class="a zoom phone-shot" style="--d:250ms;left:128px;top:300px;width:260px">
+      <img src="data:image/jpeg;base64,__IMG_HOME__" alt="Home" style="width:260px;height:578px">
+      <div style="font-size:23px;font-weight:640;margin-top:18px">Home</div>
+      <div style="font-size:18px;color:var(--muted);margin-top:4px">armed, microphone off</div>
+    </div>
+  <div class="a zoom phone-shot" style="--d:380ms;left:458px;top:300px;width:260px">
+      <img src="data:image/jpeg;base64,__IMG_DOOR__" alt="Door sensor" style="width:260px;height:578px">
+      <div style="font-size:23px;font-weight:640;margin-top:18px">Door sensor</div>
+      <div style="font-size:18px;color:var(--muted);margin-top:4px">guided calibration, 7.5 min</div>
+    </div>
+  <div class="a zoom phone-shot" style="--d:510ms;left:788px;top:300px;width:260px">
+      <img src="data:image/jpeg;base64,__IMG_COLLECT__" alt="Collect" style="width:260px;height:578px">
+      <div style="font-size:23px;font-weight:640;margin-top:18px">Collect</div>
+      <div style="font-size:18px;color:var(--muted);margin-top:4px">record and review each sound</div>
+    </div>
+  <div class="a zoom phone-shot" style="--d:640ms;left:1118px;top:300px;width:260px">
+      <img src="data:image/jpeg;base64,__IMG_EXPERIMENTS__" alt="Experiments" style="width:260px;height:578px">
+      <div style="font-size:23px;font-weight:640;margin-top:18px">Experiments</div>
+      <div style="font-size:18px;color:var(--muted);margin-top:4px">evaluation and on-device benchmark</div>
+    </div>
+  <div class="a" style="--d:800ms;position:absolute;left:1434px;top:330px;width:358px">
+    <div class="cap" style="letter-spacing:.1em;text-transform:uppercase">What is on screen</div>
+    <div class="item" style="margin-top:22px;font-size:21px"><span>The status card separates <b>armed</b>, <b>recording</b> and <b>classifier</b>, so the microphone state is always visible.</span></div>
+    <div class="item" style="font-size:21px"><span>Calibration runs itself; nothing changes until you press Apply.</span></div>
+    <div class="item" style="font-size:21px"><span>Every number in Experiments comes from the evaluation files.</span></div>
+  </div>
+</section>
+
+<!-- ======================================================= LIVE AT THE DOOR -->
+<section class="slide" data-title="Live at the door">
+  <h2 class="t a" style="--d:120ms">Live at the door</h2>
+  <div class="a zoom phone-shot" style="--d:250ms;left:128px;top:212px;width:286px">
+      <img src="data:image/jpeg;base64,__IMG_HISTORY__" alt="History" style="width:286px;height:636px">
+      <div style="font-size:23px;font-weight:640;margin-top:18px">History</div>
+      <div style="font-size:18px;color:var(--muted);margin-top:4px">42 events on the phone</div>
+    </div>
+  <div style="position:absolute;left:520px;top:300px;width:1170px">
+    <div class="a" data-step="1" style="display:flex;gap:34px;align-items:flex-start;padding:26px 30px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:14px">
+      <div class="mono" style="font-size:30px;font-weight:700;color:var(--blue)">20:29:32</div>
+      <div><div style="font-size:27px;font-weight:640">Leaving home · lock sound detected</div>
+        <div style="font-size:21px;color:var(--muted);margin-top:6px">melody 9.7 s after the microphone started · confidence 100 % · one window at p(lock) ≥ 0.50</div></div>
+    </div>
+    <div class="a" data-step="2" style="display:flex;gap:34px;align-items:flex-start;padding:26px 30px;border:1px solid var(--line);border-radius:14px;margin-top:18px">
+      <div class="mono" style="font-size:30px;font-weight:700">20:29:43</div>
+      <div><div style="font-size:27px;font-weight:640">Arriving home · door opened</div>
+        <div style="font-size:21px;color:var(--muted);margin-top:6px">confirmed by the magnetometer as an inward crossing, no Wi-Fi or button needed</div></div>
+    </div>
+    <div class="a" data-step="3" style="display:flex;gap:34px;align-items:flex-start;padding:26px 30px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:14px;margin-top:18px">
+      <div class="mono" style="font-size:30px;font-weight:700;color:var(--blue)">20:29:45</div>
+      <div><div style="font-size:27px;font-weight:640">…and locked behind you</div>
+        <div style="font-size:21px;color:var(--muted);margin-top:6px">the auto-lock melody, detected 6.1 s after the microphone started</div></div>
+    </div>
+    <div class="a" data-step="4" style="margin-top:34px;font-size:24px;line-height:1.45">Both directions of the same trip, with no interaction. The app's own header says “lock sound heard”, not “door locked”.</div>
+  </div>
 </section>
 
 <!-- ======================================================= EXPLORATION 2c -->

@@ -16,6 +16,8 @@ def build() -> pathlib.Path:
     html = (ROOT / "src" / "deck.html").read_text()
     b64 = lambda f: base64.b64encode((ROOT / "assets" / f).read_bytes()).decode()
     html = html.replace("__FONT_INTER__", b64("InterVariable.woff2")).replace("__FONT_MONO__", b64("JetBrainsMono.woff2"))
+    for shot in sorted((ROOT / "assets" / "screens").glob("*.jpg")):
+        html = html.replace(f"__IMG_{shot.stem.upper()}__", b64(f"screens/{shot.name}"))
     DIST.mkdir(exist_ok=True)
     out = DIST / "HearDeLock.html"
     out.write_text(html)

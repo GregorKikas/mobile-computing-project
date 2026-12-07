@@ -3,11 +3,11 @@ HearDeLock: speaker script
 
 Deck:     presentation/dist/HearDeLock.html  (open in Chrome, press F for full screen)
 Controls: Right arrow / Space / click = next build step,  Left arrow = back,  Home / End
-Length:   about 11-12 minutes at a calm pace (16 slides).
-          Andrii: slides 1-4, 9-12, 14-16.  Gregor: slides 5-8, 13.
+Length:   about 13 minutes at a calm pace (18 slides).
+          Andrii: slides 1-4, 9-12, 16-18.  Gregor: slides 5-8, 13-15.
 Cues:     [click] means advance once. Every click reveals the next piece of the slide, so say the
           sentence after the cue while it animates in.
-Short on time? Skip slide 6 (departures) and slides 14-15 (exploration). Never skip 11
+Short on time? Skip slide 6 (departures) and slide 14 (app screens). Never skip 11
           (final test).
 
 
@@ -156,7 +156,30 @@ Andrii, one more thing we tried.
 
 
 ------------------------------------------------------------------
-14  Exploration: one-shot enrolment             ANDRII   ~0:55
+14  The app on the phone                        GREGOR   ~0:35
+------------------------------------------------------------------
+This is the app on the Pixel. The top card keeps three states apart: armed, microphone
+recording, and classifier running. Right now it is armed with the microphone off. The Door
+sensor tab runs the calibration by itself, and nothing changes until you press Apply.
+Collect records one to three minutes of audio and asks you to confirm the melody, and the
+Experiments tab shows the evaluation numbers and runs the on-device benchmark.
+
+
+------------------------------------------------------------------
+15  Live at the door                            GREGOR   ~0:35
+------------------------------------------------------------------
+And this is real history from yesterday evening.
+[click]  Leaving at 20:29:32: the lock melody was found 9.7 seconds after the microphone
+         started, at 100 percent confidence.
+[click]  Eleven seconds later it registered the inward crossing as an arrival, with no
+         Wi-Fi and no button.
+[click]  And two seconds after that, the auto-lock melody behind the door.
+[click]  Both directions of one trip, with nothing to press. The app's own header says "lock
+         sound heard", not "door locked".
+
+
+------------------------------------------------------------------
+16  Exploration: one-shot enrolment             ANDRII   ~0:55
 ------------------------------------------------------------------
 A side exploration: can you enrol your own lock from three clips, with no
 training? We used Gregor's reviewed Pixel recordings: three hand-held locks from day one,
@@ -172,7 +195,7 @@ eleven pocket locks from day two.
 
 
 ------------------------------------------------------------------
-15  Exploration: fewer false alarms             ANDRII   ~0:50
+17  Exploration: fewer false alarms             ANDRII   ~0:50
 ------------------------------------------------------------------
 Can it fix E0's false alarms? On the same day-two test:
 [click]  E0 made two false lock events in 24 minutes of background, and on 240 public sounds
@@ -187,7 +210,7 @@ Can it fix E0's false alarms? On the same day-two test:
 
 
 ------------------------------------------------------------------
-16  Questions                                   BOTH     ~0:15
+18  Questions                                   BOTH     ~0:15
 ------------------------------------------------------------------
 To sum up: no new hardware, the microphone only at the door, and a small on-phone model
 that finds the lock in our tests. What's left: too many false alarms, a second door the
