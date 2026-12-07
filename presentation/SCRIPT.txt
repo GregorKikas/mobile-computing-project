@@ -3,12 +3,12 @@ HearDeLock: speaker script
 
 Deck:     presentation/dist/HearDeLock.html  (open in Chrome, press F for full screen)
 Controls: Right arrow / Space / click = next build step,  Left arrow = back,  Home / End
-Length:   about 11-13 minutes at a calm pace (18 slides, ~1,230 words).
-          Andrii: slides 1-4, 9-12, 14, 16-18.  Gregor: slides 5-8, 13, 15.
+Length:   about 10-11 minutes at a calm pace (15 slides).
+          Andrii: slides 1-4, 9-12, 14-15.  Gregor: slides 5-8, 13.
 Cues:     [click] means advance once. Every click reveals the next piece of the slide, so say the
           sentence after the cue while it animates in.
-Short on time? Skip slide 6 (departures) and slide 14 (exploration). Never skip 11 (final
-          test), 16 (scorecard) or 17 (limitations).
+Short on time? Skip slide 6 (departures) and slide 14 (exploration). Never skip 11
+          (final test).
 
 
 ------------------------------------------------------------------
@@ -152,6 +152,7 @@ A crossing turns the microphone on, and every window is scored.
 [click]  If we couldn't check, it says "Verification unavailable", never "unlocked", and we
          only ever report the sound, not the bolt. It runs as a foreground service the user
          arms once, which is how Android lets us start the microphone in the background.
+Andrii, one more thing we tried.
 
 
 ------------------------------------------------------------------
@@ -168,42 +169,12 @@ eleven pocket locks from day two.
 
 
 ------------------------------------------------------------------
-15  Changes from the proposal                   GREGOR   ~0:50
-------------------------------------------------------------------
-What changed from our proposal. Wi-Fi came back 13 to 21 seconds after walking in, too
-late, so the magnetometer became the trigger, and the barometer was rejected. The sound
-model became one question, lock or not, so the answer is "lock within three minutes",
-not "within ten seconds of the door closing". And two things fell short: the second door
-is only recorded on an iPhone, and battery and microphone time aren't measured yet.
-Andrii, the score.
-
-
-------------------------------------------------------------------
-16  Scorecard                                   ANDRII   ~0:40
-------------------------------------------------------------------
-Against our proposal's goals: two are met, the trigger at 91 percent and the int8 model,
-3.6 times smaller with the same decisions. Two are missed: an unseen door, 0 of 10, and
-false alerts, about five per hour instead of one per day. Our own door, 11 of 11, is too
-small to call, and microphone time isn't measured.
-
-
-------------------------------------------------------------------
-17  Limitations                                 ANDRII   ~0:45
-------------------------------------------------------------------
-So what we can't claim: the final test is 11 pocket locks at one door on one phone. False
-alarms are far too frequent. The second door isn't covered. The trigger's everyday false
-rate is unknown. And hearing the melody doesn't prove the bolt engaged.
-Next, we need a long everyday run, live departures with E0, Pixel recordings at a second
-door, and battery and microphone-time measurements.
-
-
-------------------------------------------------------------------
-18  Questions                                   BOTH     ~0:15
+15  Questions                                   BOTH     ~0:15
 ------------------------------------------------------------------
 To sum up: no new hardware, the microphone only at the door, and a small on-phone model
-that finds the lock in our tests, with false alarms and other doors as the next problems.
-Thank you, we're happy to take questions.
-
+that finds the lock in our tests. What's left: too many false alarms, a second door the
+model doesn't cover yet, and battery and microphone time still to measure. Thank you,
+we're happy to take questions.
 
 ==================================================================
 Likely questions (short answers)
