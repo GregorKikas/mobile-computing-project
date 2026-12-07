@@ -3,11 +3,11 @@ HearDeLock: speaker script
 
 Deck:     presentation/dist/HearDeLock.html  (open in Chrome, press F for full screen)
 Controls: Right arrow / Space / click = next build step,  Left arrow = back,  Home / End
-Length:   about 10-11 minutes at a calm pace (15 slides).
-          Andrii: slides 1-4, 9-12, 14-15.  Gregor: slides 5-8, 13.
+Length:   about 11-12 minutes at a calm pace (16 slides).
+          Andrii: slides 1-4, 9-12, 14-16.  Gregor: slides 5-8, 13.
 Cues:     [click] means advance once. Every click reveals the next piece of the slide, so say the
           sentence after the cue while it animates in.
-Short on time? Skip slide 6 (departures) and slide 14 (exploration). Never skip 11
+Short on time? Skip slide 6 (departures) and slides 14-15 (exploration). Never skip 11
           (final test).
 
 
@@ -161,15 +161,33 @@ Andrii, one more thing we tried.
 A side exploration, not in the app: can you enrol your own lock from three clips, with no
 training? We used Gregor's reviewed Pixel recordings: three hand-held locks from day one,
 eleven pocket locks from day two.
-[click]  Our CNN trained on three clips finds none; a frozen audio model finds a third.
+[click]  Our CNN trained on three clips finds none; a frozen audio model, AST, finds very
+         few.
 [click]  A "prominence" matcher, each frequency band minus its neighbours, finds all of them,
-         like E0, with similar false alarms.
-[click]  But it needs the melody marked by hand, can't tell two doors apart, and was the
-         best of nine methods on already-used test data. A lead, not a result.
+         like E0, with no false alarms in two hours of background.
+[click]  The catches: it needs the melody marked by hand. And both doors play almost the same
+         chime, so enrolled on the iPhone door it found 35 of 39 locks at the Pixel door. That
+         works across phones, but it can't tell these two doors apart. It's also the best of
+         several methods on test sessions we'd already used.
 
 
 ------------------------------------------------------------------
-15  Questions                                   BOTH     ~0:15
+15  Exploration: fewer false alarms             ANDRII   ~0:50
+------------------------------------------------------------------
+Can it fix E0's false alarms? On the same day-two test:
+[click]  E0 made two false lock events in 24 minutes of background, and on 240 public sounds
+         from a standard dataset it fired on 205.
+[click]  Requiring two windows in a row barely helps.
+[click]  A two-stage check, the cheap prominence filter first and the large AST model only
+         when it fires, still finds all 11 locks, with no false events and none of the 240
+         public sounds. The big model runs about 4 percent of the time. And the live logs show
+         every lock melody arrives within 13 seconds, so listening 25 seconds instead of
+         three minutes would cut microphone time per trigger about seven times. All of this
+         was tuned on the same sessions, so it's the next thing to test properly.
+
+
+------------------------------------------------------------------
+16  Questions                                   BOTH     ~0:15
 ------------------------------------------------------------------
 To sum up: no new hardware, the microphone only at the door, and a small on-phone model
 that finds the lock in our tests. What's left: too many false alarms, a second door the
@@ -202,6 +220,10 @@ A: Only in development, on a session we had designed it around. On new sessions 
 Q: Does it work at other doors?
 A: Not yet shown. Trained without our second door, it found 0 of 10 of its locks, though the
    melody has the same three notes. That's why we explore one-shot enrolment.
+
+Q: Why does E0 fire on so many public sounds?
+A: It was trained only on sounds from our two doors and homes; bells, alarms and other
+   tonal sounds were never negatives. That's what the two-stage exploration targets.
 
 Q: Privacy and battery?
 A: The microphone runs only after a door crossing, at most 3 minutes; audio is processed in
