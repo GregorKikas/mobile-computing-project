@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HearDeLock: Mobile Computing project</title>
+<style>
+@font-face{font-family:"Inter";src:url(data:font/woff2;base64,__FONT_INTER__) format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"JBMono";src:url(data:font/woff2;base64,__FONT_MONO__) format("woff2");font-weight:500;font-display:block}
+:root{
+  --bg:#FFFFFF; --panel:#F8FAFC; --panel2:#F1F5F9; --line:#E2E8F0; --line2:#CBD5E1;
+  --ink:#0F172A; --text:#1E293B; --muted:#64748B; --dim:#94A3B8;
+  --blue:#2563EB; --blue7:#1D4ED8; --blue4:#60A5FA; --blue2:#BFDBFE; --blue1:#DBEAFE; --blue0:#EFF6FF;
+  --navy:#1E3A8A; --red:#DC2626; --red0:#FEF2F2; --red2:#FECACA; --amber:#D97706; --amber0:#FFFBEB;
+  --ease:cubic-bezier(.22,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#E9EDF2;color:var(--ink);font-family:"Inter",system-ui,sans-serif;overflow:hidden;
+  font-feature-settings:"cv11","ss01","tnum";-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;display:grid;place-items:center}
+#deck{position:relative;width:1920px;height:1080px;transform-origin:center;background:var(--bg);overflow:hidden}
+
+.slide{position:absolute;inset:0;padding:110px 128px 0;opacity:0;visibility:hidden;transform:translateX(24px);
+  transition:opacity .45s var(--ease),transform .6s var(--ease),visibility 0s linear .5s}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .55s var(--ease) .08s,transform .7s var(--ease) .08s,visibility 0s}
+.slide.past{transform:translateX(-24px)}
+
+#bar{position:absolute;left:0;top:0;height:3px;background:var(--blue);transition:width .6s var(--ease);z-index:5}
+#foot{position:absolute;left:128px;right:128px;bottom:44px;display:flex;justify-content:space-between;align-items:center;
+  font-size:19px;color:var(--dim);z-index:5;pointer-events:none}
+#foot .brand{display:flex;gap:10px;align-items:center;font-weight:550}
+#foot .brand svg{width:20px;height:20px;color:var(--blue)}
+#foot .num{font-family:"JBMono",monospace;font-size:17px}
+
+.kicker{font-size:20px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);display:flex;gap:14px;align-items:center}
+.kicker .n{font-family:"JBMono",monospace;color:var(--dim);letter-spacing:0;font-weight:500}
+h2.t{font-size:60px;line-height:1.1;font-weight:650;letter-spacing:-.028em;margin-top:0;max-width:1560px;color:var(--ink)}
+h2.t em{font-style:normal;color:var(--blue)}
+.muted{color:var(--muted)}
+.mono{font-family:"JBMono",monospace}
+.cap{font-size:19px;color:var(--dim)}
+.chip{display:inline-flex;align-items:center;gap:12px;padding:11px 20px;border-radius:12px;background:var(--panel);
+  border:1px solid var(--line);font-size:22px;color:var(--text);white-space:nowrap}
+.chip svg{width:22px;height:22px;color:var(--blue)}
+.chip.blue{background:var(--blue0);border-color:var(--blue2);color:var(--blue7)}
+.chip.red{background:var(--red0);border-color:var(--red2);color:var(--red)} .chip.red svg{color:var(--red)}
+.chip.amber{background:var(--amber0);border-color:#FDE68A;color:#92400E} .chip.amber svg{color:var(--amber)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px}
+.ic{width:26px;height:26px;flex:none}
+.col-h{font-size:18px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;gap:10px;align-items:center}
+.col-h svg{width:22px;height:22px}
+
+svg text{font-family:"Inter",system-ui,sans-serif}
+svg text:where(:not([fill])){fill:var(--ink)}
+svg .mono{font-family:"JBMono",monospace}
+svg .mu{fill:var(--muted)} svg .di{fill:var(--dim)} svg .bl{fill:var(--blue)} svg .rd{fill:var(--red)} svg .am{fill:var(--amber)}
+
+/* motion */
+.a{opacity:0;transform:translateY(22px);transition:opacity .65s var(--ease) var(--d,0ms),transform .8s var(--ease) var(--d,0ms)}
+.a.zoom{transform:scale(.9)} .a.left{transform:translateX(-36px)} .a.right{transform:translateX(36px)} .a.fade{transform:none} .a.down{transform:translateY(-22px)}
+.a.on{opacity:1;transform:none}
+svg .a,svg .grow-x,svg .grow-y{transform-box:fill-box;transform-origin:center}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.3s var(--ease) var(--d,0ms)}
+.draw.on{stroke-dashoffset:0}
+.ring{stroke-dasharray:var(--p) 1;stroke-dashoffset:var(--p);transition:stroke-dashoffset 1.2s var(--ease) var(--d,0ms)} .ring.on{stroke-dashoffset:0}
+.grow-x{transform:scaleX(0);transform-origin:left center!important;transition:transform 1s var(--ease) var(--d,0ms)}
+.grow-x.on{transform:none}
+.grow-y{transform:scaleY(0);transform-origin:center bottom!important;transition:transform 1s var(--ease) var(--d,0ms)} .grow-y.on{transform:none}
+.flow{stroke-dasharray:10 26;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-36}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.slide:not(.active) *{animation-play-state:paused!important}
+
+body.static *{transition:none!important}
+body.print{overflow:visible;height:auto;background:#fff}
+body.print #stage{position:static;display:block}
+body.print #deck{transform:none!important;height:auto}
+body.print #bar,body.print #foot{display:none}
+body.print .slide{position:relative;opacity:1;visibility:visible;transform:none;width:1920px;height:1080px;break-after:page;overflow:hidden;background:#fff}
+@page{size:1920px 1080px;margin:0}
+
+/* specific */
+.hero{font-size:150px;font-weight:700;letter-spacing:-.05em;line-height:.95;margin-top:26px;color:var(--ink)}
+.hero span{color:var(--blue)}
+.lede{font-size:42px;line-height:1.28;font-weight:500;letter-spacing:-.015em;margin-top:40px;color:var(--ink)}
+.authors{display:flex;gap:20px;align-items:center;margin-top:110px;font-size:26px;color:var(--text)}
+.authors .sep{width:5px;height:5px;border-radius:50%;background:var(--dim)}
+.notif{position:absolute;display:flex;gap:18px;align-items:center;padding:20px 24px;border-radius:20px;width:450px;
+  background:#fff;border:1px solid var(--line);box-shadow:0 12px 32px rgba(15,23,42,.08),0 2px 6px rgba(15,23,42,.04)}
+.notif .app{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;flex:none;background:var(--blue0);color:var(--blue)}
+.notif .app svg{width:28px;height:28px}
+.notif .app.red{background:var(--red0);color:var(--red)}
+.notif .meta{font-size:17px;color:var(--muted);display:flex;justify-content:space-between}
+.notif .ttl{font-size:24px;font-weight:620;margin-top:3px;color:var(--ink)}
+.notif .sub{font-size:19px;color:var(--muted);margin-top:1px}
+.ripple{transform-box:view-box;transform-origin:400px 400px;animation:ripple 3.6s cubic-bezier(.2,.6,.3,1) infinite;opacity:0}
+@keyframes ripple{0%{transform:scale(.4);opacity:.7}100%{transform:scale(1.2);opacity:0}}
+.blink{animation:blink 1.8s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.bubble{font-size:88px;font-weight:650;letter-spacing:-.035em;line-height:1.04;color:var(--ink)}
+.bubble .q{color:var(--blue)}
+.bigstat{font-size:120px;font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--blue)}
+.wave-scroll{animation:wscroll 5s linear infinite}
+@keyframes wscroll{to{transform:translateX(-300px)}}
+.stage-card{position:absolute;top:0;width:300px}
+.stage-card .box{height:240px;border-radius:16px;border:1px solid var(--line);background:#fff;overflow:hidden;position:relative}
+.stage-card .lbl{font-size:25px;font-weight:620;margin-top:20px}
+.stage-card .sub{font-size:19px;color:var(--muted);margin-top:4px;line-height:1.35}
+.phone{position:absolute;width:390px;height:800px;border-radius:58px;border:1.5px solid var(--line2);background:var(--panel);
+  box-shadow:0 24px 60px rgba(15,23,42,.10),inset 0 0 0 9px #fff;overflow:hidden}
+.phone .clock{text-align:center;font-size:88px;font-weight:300;letter-spacing:-.03em;margin-top:92px;color:var(--ink)}
+.phone .date{text-align:center;font-size:20px;color:var(--muted)}
+.phone .notif{position:relative;width:auto;margin:0 20px 14px;padding:16px 18px;border-radius:20px;gap:14px;box-shadow:0 4px 14px rgba(15,23,42,.06)}
+.phone .notif .app{width:44px;height:44px;border-radius:12px}
+.phone .notif .app svg{width:24px;height:24px}
+.phone .notif .ttl{font-size:20px} .phone .notif .sub{font-size:16px} .phone .notif .meta{font-size:14px}
+.island{position:absolute;left:50%;top:24px;width:110px;height:32px;margin-left:-55px;border-radius:18px;background:var(--ink)}
+.micdot{position:absolute;top:36px;right:66px;width:10px;height:10px;border-radius:50%;background:var(--amber)}
+.item{display:flex;gap:16px;align-items:flex-start;font-size:25px;line-height:1.3;margin-top:24px;color:var(--ink)}
+.item svg{width:28px;height:28px;margin-top:1px;flex:none}
+.item .s{display:block;font-size:19px;color:var(--muted);margin-top:3px}
+.big-n{font-size:80px;font-weight:700;letter-spacing:-.04em;color:var(--blue);line-height:1}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+ <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5" fill="none" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+ <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5" fill="none" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+ <marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5" fill="none" stroke="#DC2626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+ <marker id="arrN" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5" fill="none" stroke="#0F172A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-unlock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-door" viewBox="0 0 24 24"><path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"/><path d="M2 20h20"/><path d="M14 12v.01"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-steps" viewBox="0 0 24 24"><path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-magnet" viewBox="0 0 24 24"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/><path d="M6 11v2"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-wave" viewBox="0 0 24 24"><path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9.5V3"/><path d="M7 15h10"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-pulse" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-touch" viewBox="0 0 24 24"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-volx" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-vol" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.36 18.36a9 9 0 0 0 0-12.73"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-git" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/></symbol>
+ <symbol fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+</svg>
+
+<div id="stage"><div id="deck">
+<div id="bar"></div>
+
+<!-- ======================================================= 1 TITLE -->
+<section class="slide" data-title="HearDeLock">
+  <div style="position:absolute;left:128px;top:220px;width:960px">
+    <h1 class="hero a" style="--d:250ms;margin-top:0">HearDe<span>Lock</span></h1>
+    <p class="lede a" style="--d:450ms">Did I lock the door?<br><span class="muted">Can your phone hear the answer?</span></p>
+    <div class="authors a" style="--d:650ms"><span>Gregor Ludvig Kikas</span><span class="sep"></span><span>Andrii Olkhovych</span></div>
+    <div class="a cap" style="--d:750ms;margin-top:14px;font-size:21px">Mobile Computing and Its Applications · SNU · Fall 2026</div>
+  </div>
+  <svg viewBox="0 0 800 800" style="position:absolute;right:80px;top:130px;width:780px;height:780px">
+    <circle cx="400" cy="400" r="300" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+    <circle cx="400" cy="400" r="210" fill="none" stroke="#EEF2F6" stroke-width="1.5"/>
+    <g fill="none" stroke="#2563EB" stroke-width="1.5">
+      <circle class="ripple" cx="400" cy="400" r="330"/>
+      <circle class="ripple" cx="400" cy="400" r="330" style="animation-delay:1.2s"/>
+      <circle class="ripple" cx="400" cy="400" r="330" style="animation-delay:2.4s"/>
+    </g>
+    <g class="a zoom" style="--d:300ms">
+      <rect x="315" y="215" width="170" height="370" rx="30" fill="#fff" stroke="#0F172A" stroke-width="2"/>
+      <rect x="341" y="247" width="118" height="58" rx="10" fill="#F1F5F9"/>
+      <circle cx="400" cy="276" r="8" fill="#2563EB" class="blink"/>
+      <g fill="none" stroke="#CBD5E1" stroke-width="2">
+        <circle cx="356" cy="345" r="13"/><circle cx="400" cy="345" r="13"/><circle cx="444" cy="345" r="13"/>
+        <circle cx="356" cy="391" r="13"/><circle cx="400" cy="391" r="13"/><circle cx="444" cy="391" r="13"/>
+        <circle cx="356" cy="437" r="13"/><circle cx="400" cy="437" r="13"/><circle cx="444" cy="437" r="13"/>
+      </g>
+      <use href="#i-lock" x="382" y="497" width="36" height="36" style="color:#2563EB"/>
+    </g>
+    <g fill="none" stroke="#2563EB" stroke-linecap="round" stroke-width="3">
+      <path class="draw" pathLength="1" style="--d:900ms" d="M520 340 q26 60 0 120"/>
+      <path class="draw" pathLength="1" style="--d:1050ms;opacity:.55" d="M552 312 q42 88 0 176"/>
+      <path class="draw" pathLength="1" style="--d:1200ms;opacity:.3" d="M584 284 q58 116 0 232"/>
+    </g>
+  </svg>
+  <div class="notif a right" style="--d:1400ms;right:130px;bottom:150px">
+    <div class="app"><svg><use href="#i-lock"/></svg></div>
+    <div style="flex:1"><div class="meta"><span>HearDeLock</span><span>now</span></div>
+      <div class="ttl">Lock sound detected</div><div class="sub">Front door · 08:42</div></div>
+  </div>
+</section>
+
+<!-- ======================================================= 2 PROBLEM -->
+<section class="slide" data-title="Problem">
+  <h2 class="t a" style="--d:120ms">Keypad locks can fail <em>silently</em></h2>
+  <div class="a left" style="--d:300ms;position:absolute;left:128px;top:370px">
+    <div class="bubble">“Did I lock<br>the door<span class="q">?</span>”</div>
+  </div>
+  <div class="a" data-step="4" style="position:absolute;left:128px;top:740px;display:flex;gap:30px;align-items:center">
+    <div class="bigstat"><span class="count" data-to="50">0</span>%+</div>
+    <div style="font-size:24px;line-height:1.4;color:var(--text);max-width:330px">of Korean households used a digital door lock, already in 2011 <span class="cap">[16]</span></div>
+  </div>
+  <svg viewBox="0 0 900 800" style="position:absolute;left:900px;top:200px;width:900px;height:800px">
+    <g class="a fade" style="--d:200ms" fill="none" stroke-linejoin="round">
+      <path d="M40 790 V40 H380 V790" stroke="#CBD5E1" stroke-width="2"/>
+      <rect x="58" y="58" width="304" height="732" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+      <rect x="92" y="100" width="236" height="250" rx="4" stroke="#E2E8F0" stroke-width="1.5"/>
+      <rect x="92" y="400" width="236" height="350" rx="4" stroke="#E2E8F0" stroke-width="1.5"/>
+      <rect x="270" y="300" width="70" height="240" rx="14" fill="#fff" stroke="#0F172A" stroke-width="2"/>
+      <rect x="282" y="316" width="46" height="30" rx="6" fill="#F1F5F9" stroke="none"/>
+      <g fill="#CBD5E1" stroke="none"><circle cx="292" cy="372" r="5"/><circle cx="305" cy="372" r="5"/><circle cx="318" cy="372" r="5"/>
+        <circle cx="292" cy="392" r="5"/><circle cx="305" cy="392" r="5"/><circle cx="318" cy="392" r="5"/>
+        <circle cx="292" cy="412" r="5"/><circle cx="305" cy="412" r="5"/><circle cx="318" cy="412" r="5"/></g>
+      <rect x="287" y="462" width="36" height="56" rx="6" stroke="#94A3B8" stroke-width="1.5"/>
+      <rect x="362" y="426" width="18" height="18" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.5"/>
+    </g>
+    <g class="a fade" data-step="1">
+      <path d="M305 331 H560" stroke="#94A3B8" stroke-width="1.5" fill="none"/>
+      <circle cx="305" cy="331" r="13" fill="#2563EB"/><text x="305" y="337" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+    </g>
+    <g class="a fade" data-step="2">
+      <path d="M371 435 H560" stroke="#94A3B8" stroke-width="1.5" fill="none"/>
+      <circle cx="371" cy="435" r="13" fill="#2563EB"/><text x="371" y="441" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+    </g>
+    <g class="a fade" data-step="3">
+      <path d="M305 490 V540 H560" stroke="#94A3B8" stroke-width="1.5" fill="none"/>
+      <circle cx="305" cy="490" r="13" fill="#2563EB"/><text x="305" y="496" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+    </g>
+  </svg>
+  <div class="a right" data-step="1" style="position:absolute;left:1478px;top:497px"><div style="font-size:27px;font-weight:620">Lock in manual mode</div><div class="muted" style="font-size:20px;margin-top:4px">auto-lock switched off</div></div>
+  <div class="a right" data-step="2" style="position:absolute;left:1478px;top:601px"><div style="font-size:27px;font-weight:620">Door didn’t fully latch</div><div class="muted" style="font-size:20px;margin-top:4px">the bolt has nowhere to go</div></div>
+  <div class="a right" data-step="3" style="position:absolute;left:1478px;top:706px"><div style="font-size:27px;font-weight:620">Battery drained</div><div class="muted" style="font-size:20px;margin-top:4px">no lock, no tune</div></div>
+</section>
+
+<!-- ======================================================= 3 RELATED WORK -->
+<section class="slide" data-title="Related work">
+  <h2 class="t a" style="--d:120ms">Our angle: <em>when</em> and <em>where</em> we listen</h2>
+  <svg viewBox="0 0 1664 700" style="position:absolute;left:128px;top:250px;width:1664px;height:700px">
+    <g class="a fade" style="--d:200ms">
+      <rect x="840" y="40" width="720" height="280" fill="#EFF6FF" opacity="0" id="quad" class="a fade" data-step="4"/>
+      <line x1="120" y1="600" x2="1580" y2="600" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="120" y1="600" x2="120" y2="20" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="840" y1="40" x2="840" y2="600" stroke="#E2E8F0" stroke-width="1.5"/>
+      <line x1="120" y1="320" x2="1560" y2="320" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="130" y="645" font-size="21" class="mu">needs a device at the door</text>
+      <text x="1570" y="645" font-size="21" class="mu" text-anchor="end">only your own phone</text>
+      <text transform="translate(82 590) rotate(-90)" font-size="21" class="mu">door opened / closed</text>
+      <text transform="translate(82 310) rotate(-90)" font-size="21" class="mu">lock state, incl. missing lock</text>
+    </g>
+    <g class="a zoom" data-step="1"><circle cx="293" cy="477" r="10" fill="#94A3B8"/>
+      <text x="314" y="474" font-size="23" font-weight="600">Phone mounted at the door</text><text x="314" y="501" font-size="18" class="mu">accel + mag + mic [11]</text></g>
+    <g class="a zoom" data-step="1" style="--d:120ms"><circle cx="552" cy="537" r="10" fill="#94A3B8"/>
+      <text x="573" y="534" font-size="23" font-weight="600">Active sound probing</text><text x="573" y="561" font-size="18" class="mu">dedicated phone at home [5]</text></g>
+    <g class="a zoom" data-step="1" style="--d:240ms"><circle cx="437" cy="387" r="10" fill="#94A3B8"/>
+      <text x="458" y="384" font-size="23" font-weight="600">Pressure + mic patent</text><text x="458" y="411" font-size="18" class="mu">device stays near the door [6]</text></g>
+    <g class="a zoom" data-step="2"><circle cx="1128" cy="510" r="10" fill="#94A3B8"/>
+      <text x="1149" y="507" font-size="23" font-weight="600">Magnetometer</text><text x="1149" y="534" font-size="18" class="mu">60–87 % accuracy [14, 18]</text></g>
+    <g class="a zoom" data-step="2" style="--d:150ms"><circle cx="1358" cy="432" r="10" fill="#94A3B8"/>
+      <text x="1337" y="429" font-size="23" font-weight="600" text-anchor="end">Barometer</text><text x="1337" y="456" font-size="18" class="mu" text-anchor="end">needs a pressure difference [17]</text></g>
+    <g class="a zoom" data-step="3"><circle cx="350" cy="197" r="10" fill="#94A3B8"/>
+      <text x="371" y="194" font-size="23" font-weight="600">TinyML lock-sound detector</text><text x="371" y="221" font-size="18" class="mu">always-listening board by the door [12]</text></g>
+    <g class="a zoom" data-step="3" style="--d:150ms"><circle cx="1272" cy="286" r="10" fill="#94A3B8"/>
+      <text x="1251" y="283" font-size="23" font-weight="600" text-anchor="end">Android / iOS custom sound alerts</text><text x="1251" y="310" font-size="18" class="mu" text-anchor="end">always listening · one alert per sound [3, 15]</text></g>
+    <g class="a zoom" data-step="4" style="--d:200ms">
+      <circle cx="1358" cy="130" r="30" fill="none" stroke="#2563EB" stroke-width="1.5" class="pulse"/>
+      <circle cx="1358" cy="130" r="15" fill="#2563EB"/>
+      <text x="1322" y="124" font-size="32" font-weight="700" text-anchor="end" class="bl">HearDeLock</text>
+      <text x="1322" y="155" font-size="19" class="mu" text-anchor="end">your own phone · mic only at the door</text>
+    </g>
+  </svg>
+  <div class="a" style="--d:400ms;position:absolute;left:128px;bottom:110px"><span class="cap">Listening for a lock sound isn’t new. What we add: context-triggered listening on your own phone. Builds on SoundSense [10], DeepEar [8], Ubicoustics [9].</span></div>
+</section>
+
+<!-- ======================================================= 4 ARCHITECTURE -->
+<section class="slide" data-title="Two-tier design">
+  <h2 class="t a" style="--d:120ms">Listen only when the door <em>matters</em></h2>
+  <svg viewBox="0 0 1664 640" style="position:absolute;left:128px;top:280px;width:1664px;height:640px">
+    <g class="a left" style="--d:250ms">
+      <rect x="0.75" y="0.75" width="470" height="590" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="30" y="48" font-size="17" font-weight="650" letter-spacing="1.8" class="mu">TIER 1 · ALWAYS ON · NO AUDIO</text>
+      <g>
+        <rect x="24" y="76" width="424" height="104" rx="12" fill="#fff" stroke="#2563EB" stroke-width="1.5"/>
+        <use href="#i-magnet" x="48" y="106" width="42" height="42" style="color:#2563EB"/>
+        <text x="110" y="122" font-size="25" font-weight="630">Magnetometer</text>
+        <text x="110" y="155" font-size="19" class="mu">dip + level change → crossing</text>
+        <rect x="350" y="92" width="84" height="28" rx="6" fill="#EFF6FF"/><text x="392" y="111" font-size="14" font-weight="700" class="bl" text-anchor="middle" letter-spacing="1">TRIGGER</text>
+      </g>
+      <g>
+        <rect x="24" y="196" width="424" height="104" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
+        <use href="#i-steps" x="48" y="226" width="42" height="42" style="color:#64748B"/>
+        <text x="110" y="242" font-size="25" font-weight="630">Step detector</text>
+        <text x="110" y="275" font-size="19" class="mu">walking or still · context only</text>
+      </g>
+      <g>
+        <rect x="24" y="316" width="424" height="104" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
+        <use href="#i-wifi" x="48" y="346" width="42" height="42" style="color:#64748B"/>
+        <text x="110" y="362" font-size="25" font-weight="630">Home Wi-Fi</text>
+        <text x="110" y="395" font-size="19" class="mu">leaving or arriving · context only</text>
+      </g>
+      <g>
+        <rect x="24" y="436" width="424" height="104" rx="12" fill="none" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="5 6"/>
+        <use href="#i-gauge" x="48" y="466" width="42" height="42" style="color:#CBD5E1"/>
+        <text x="110" y="482" font-size="25" font-weight="630" fill="#94A3B8" text-decoration="line-through">Barometer</text>
+        <text x="110" y="515" font-size="19" class="rd">tested at the door · rejected</text>
+      </g>
+    </g>
+    <g class="a zoom" data-step="1">
+      <path d="M472 128 H560 V290 H592" fill="none" stroke="#BFDBFE" stroke-width="1.75"/><path d="M472 128 H560 V290 H592" fill="none" stroke="#2563EB" stroke-width="1.75" class="flow"/>
+      <circle cx="660" cy="290" r="66" fill="#fff" stroke="#2563EB" stroke-width="1.75"/>
+      <circle cx="660" cy="290" r="84" fill="none" stroke="#BFDBFE" stroke-width="1.5" class="pulse"/>
+      <use href="#i-mic" x="636" y="266" width="48" height="48" style="color:#2563EB"/>
+      <text x="660" y="410" font-size="21" font-weight="620" text-anchor="middle">door crossing?</text>
+      <text x="660" y="438" font-size="19" class="bl" text-anchor="middle">→ mic on</text>
+      <path d="M726 290 H790 V146 H884" fill="none" stroke="#BFDBFE" stroke-width="1.75"/><path d="M726 290 H790 V146 H884" fill="none" stroke="#2563EB" stroke-width="1.75" class="flow"/>
+    </g>
+    <g class="a right" data-step="2">
+      <rect x="860.75" y="0.75" width="802" height="400" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="890" y="48" font-size="17" font-weight="650" letter-spacing="1.8" class="mu">TIER 2 · ONLY AT THE DOOR</text>
+      <g>
+        <rect x="888" y="76" width="168" height="140" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
+        <use href="#i-mic" x="952" y="96" width="40" height="40" style="color:#2563EB"/>
+        <text x="972" y="172" font-size="21" font-weight="620" text-anchor="middle">Microphone</text>
+        <text x="972" y="198" font-size="17" class="mu" text-anchor="middle">16 kHz</text>
+        <rect x="1080" y="76" width="168" height="140" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
+        <use href="#i-clock" x="1144" y="96" width="40" height="40" style="color:#2563EB"/>
+        <text x="1164" y="172" font-size="21" font-weight="620" text-anchor="middle">1 s windows</text>
+        <text x="1164" y="198" font-size="17" class="mu" text-anchor="middle">every 0.5 s</text>
+        <rect x="1272" y="76" width="168" height="140" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
+        <use href="#i-wave" x="1336" y="96" width="40" height="40" style="color:#2563EB"/>
+        <text x="1356" y="172" font-size="21" font-weight="620" text-anchor="middle">Log-mel</text>
+        <text x="1356" y="198" font-size="17" class="mu" text-anchor="middle">1 s · 64 bands</text>
+        <rect x="1464" y="76" width="168" height="140" rx="12" fill="#2563EB"/>
+        <use href="#i-cpu" x="1528" y="96" width="40" height="40" style="color:#fff"/>
+        <text x="1548" y="172" font-size="21" font-weight="620" text-anchor="middle" fill="#fff">int8 CNN</text>
+        <text x="1548" y="198" font-size="17" text-anchor="middle" fill="#BFDBFE">lock / not lock</text>
+        <g stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"><line x1="1058" y1="146" x2="1076" y2="146"/><line x1="1250" y1="146" x2="1268" y2="146"/><line x1="1442" y1="146" x2="1460" y2="146"/></g>
+      </g>
+      <g class="a" data-step="3">
+        <path d="M1548 218 V256" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+        <rect x="1272" y="262" width="360" height="110" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
+        <text x="1296" y="306" font-size="22" font-weight="620">Event state machine</text>
+        <text x="1296" y="338" font-size="18" class="mu">p(lock) ≥ 0.5 → lock event</text>
+        <path d="M1270 317 H1080" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+        <rect x="888" y="262" width="188" height="110" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/>
+        <use href="#i-bell" x="910" y="284" width="32" height="32" style="color:#2563EB"/>
+        <text x="952" y="308" font-size="22" font-weight="620">Answer</text>
+        <text x="910" y="348" font-size="18" class="mu">log or alert</text>
+      </g>
+    </g>
+  </svg>
+  <div class="a" data-step="3" style="--d:300ms;position:absolute;left:988px;top:740px;display:flex;gap:16px">
+    <span class="chip"><svg><use href="#i-clock"/></svg>mic ≤ 3 min</span>
+    <span class="chip"><svg><use href="#i-shield"/></svg>no audio stored</span>
+    <span class="chip"><svg><use href="#i-phone"/></svg>all on the phone</span>
+  </div>
+</section>
+
+<!-- ======================================================= 6 BARO vs MAG -->
+<section class="slide" data-title="Barometer vs magnetometer">
+  <h2 class="t a" style="--d:120ms">The steel door frame bends the magnetic field</h2>
+  <div class="a" data-step="1" style="position:absolute;left:128px;top:290px;width:720px">
+    <div class="col-h"><svg><use href="#i-gauge"/></svg>Barometer · pressure change
+      <span class="chip red a zoom" data-step="2" style="margin-left:auto;padding:6px 14px;font-size:16px;font-weight:700;letter-spacing:.1em">REJECTED FOR OUR DOOR</span></div>
+    <svg viewBox="0 0 720 460" style="width:720px;height:460px;margin-top:26px">
+      <g font-size="22"><text x="0" y="52">Standing still</text><text x="0" y="152">Door cycle</text><text x="0" y="252">Walking</text><text x="0" y="352">Sitting down</text></g>
+      <line x1="190" y1="10" x2="190" y2="390" stroke="#E2E8F0" stroke-width="1.5"/>
+      <rect x="190" y="30" width="23" height="30" rx="4" fill="#CBD5E1" class="grow-x" data-step="1" style="--d:200ms"/>
+      <rect x="190" y="130" width="152" height="30" rx="4" fill="#2563EB" class="grow-x" data-step="1" style="--d:350ms"/>
+      <rect x="266" y="130" width="76" height="30" rx="0" fill="#fff" opacity=".45" class="grow-x" data-step="1" style="--d:350ms"/>
+      <rect x="190" y="230" width="195" height="30" rx="4" fill="#CBD5E1" class="grow-x" data-step="1" style="--d:500ms"/>
+      <rect x="190" y="330" width="502" height="30" rx="4" fill="#94A3B8" class="grow-x" data-step="1" style="--d:650ms"/>
+      <g font-size="19" class="mono mu"><text x="226" y="52">0.009</text><text x="356" y="152" class="bl">0.03–0.06</text><text x="398" y="252">0.077</text><text x="692" y="402" text-anchor="end">0.198 hPa</text></g>
+      <text x="0" y="452" font-size="19" class="di a fade" data-step="2">sitting down moves the pressure more than the door</text>
+    </svg>
+  </div>
+  <div class="a" data-step="3" style="position:absolute;left:960px;top:290px;width:832px">
+    <div class="col-h" style="color:var(--blue)"><svg><use href="#i-magnet"/></svg>Magnetometer · |B| while crossing</div>
+    <svg viewBox="0 0 832 480" style="width:832px;height:480px;margin-top:26px">
+      <g stroke="#EEF2F6" stroke-width="1.5"><line x1="56" y1="60" x2="620" y2="60"/><line x1="56" y1="180" x2="620" y2="180"/><line x1="56" y1="300" x2="620" y2="300"/><line x1="56" y1="420" x2="620" y2="420"/></g>
+      <g font-size="16" class="mono di" text-anchor="end"><text x="46" y="66">48</text><text x="46" y="186">36</text><text x="46" y="306">24</text><text x="46" y="426">12</text></g>
+      <text x="56" y="20" font-size="16" class="mono di">µT</text>
+      <path id="magIn" class="draw" pathLength="1" data-step="4" fill="none" stroke="#0F172A" stroke-width="2"/>
+      <path id="magOut" class="draw" pathLength="1" data-step="3" style="--d:200ms" fill="none" stroke="#2563EB" stroke-width="3"/>
+      <g class="a" data-step="4">
+        <path d="M306 186 V354" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3 5"/>
+        <text x="318" y="410" font-size="21" font-weight="630">V-shaped dip</text>
+        <text x="318" y="436" font-size="18" class="mu">9–24 µT · 0.5–1.9 s</text>
+        <circle cx="620" cy="118" r="5" fill="#2563EB"/>
+        <text x="640" y="114" font-size="21" font-weight="630" class="bl">going out</text>
+        <text x="640" y="139" font-size="18" class="mu">level steps up</text>
+        <circle cx="620" cy="220" r="5" fill="#0F172A"/>
+        <text x="640" y="216" font-size="21" font-weight="630">coming in</text>
+        <text x="640" y="241" font-size="18" class="mu">level steps down</text>
+      </g>
+    </svg>
+  </div>
+  <div class="a" style="--d:400ms;position:absolute;left:128px;top:900px"><span class="cap">Automatic experiment at the door: phone in pocket, vibration cues, 2 sessions, the lock melody as reference · magnetometer trace is a sketch from measured ranges</span></div>
+</section>
+
+<!-- ======================================================= 7 DEPARTURES -->
+<section class="slide" data-title="Departures are the hard case">
+  <h2 class="t a" style="--d:120ms">Leaving looks like walking around</h2>
+  <svg viewBox="0 0 1664 560" style="position:absolute;left:128px;top:290px;width:1664px;height:560px">
+    <g class="a fade" style="--d:200ms">
+      <line x1="360" y1="500" x2="1640" y2="500" stroke="#CBD5E1" stroke-width="1.5"/>
+      <g id="dipTicks"></g>
+      <text x="1640" y="552" font-size="19" class="mu" text-anchor="end">dip depth (µT)</text>
+      <use href="#i-in" x="0" y="60" width="32" height="32" style="color:#0F172A"/><text x="48" y="85" font-size="26" font-weight="630">Coming in</text>
+      <use href="#i-out" x="0" y="200" width="32" height="32" style="color:#2563EB"/><text x="48" y="225" font-size="26" font-weight="630">Going out</text>
+    </g>
+    <g class="a fade" data-step="1">
+      <use href="#i-steps" x="0" y="340" width="32" height="32" style="color:#94A3B8"/><text x="48" y="365" font-size="26" font-weight="630">Walking, sitting</text>
+    </g>
+    <g id="dipDots"></g>
+    <g class="a fade" data-step="2">
+      <line x1="0" y1="30" x2="0" y2="470" stroke="#D97706" stroke-width="2" id="thrLine"/>
+      <text x="0" y="22" font-size="20" font-weight="650" class="am" id="thrLbl">threshold 8.5 µT</text>
+    </g>
+  </svg>
+  <div class="a" data-step="2" style="position:absolute;left:128px;top:890px;display:flex;gap:14px;align-items:center">
+    <span class="chip"><svg style="color:var(--ink)"><use href="#i-in"/></svg>arrivals caught 3 / 3</span>
+    <span class="chip red"><svg><use href="#i-out"/></svg>departures caught 1 / 3</span>
+    <span class="cap" style="margin-left:14px">Session 2 · 6 crossings, 3.8 min of ordinary movement</span>
+  </div>
+</section>
+
+<!-- ======================================================= 8 DETECTOR F -->
+<section class="slide" data-title="Shape, not depth">
+  <h2 class="t a" style="--d:120ms">Look at the shape, not just the depth</h2>
+  <div class="a left" style="--d:250ms;position:absolute;left:128px;top:290px;width:620px">
+    <svg viewBox="0 0 620 540" style="width:620px;height:540px">
+      <rect x=".75" y=".75" width="618" height="538" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="32" y="52" font-size="17" font-weight="650" letter-spacing="1.8" class="mu">DETECTOR F · ONE CROSSING</text>
+      <path class="draw" pathLength="1" style="--d:400ms" d="M40 330 C120 332 160 326 210 330 C240 333 250 360 270 420 C285 455 300 455 318 400 C335 330 350 230 380 214 C420 206 520 212 590 210" fill="none" stroke="#2563EB" stroke-width="3"/>
+      <g class="a" data-step="1">
+        <line x1="40" y1="330" x2="590" y2="330" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 6"/>
+        <line x1="300" y1="451" x2="430" y2="451" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 6"/>
+        <path d="M440 451 V216" stroke="#0F172A" stroke-width="1.75" marker-start="url(#arrN)" marker-end="url(#arrN)"/>
+        <text x="452" y="410" font-size="21" font-weight="630">rebound</text>
+        <path d="M540 330 V216" stroke="#2563EB" stroke-width="1.75" marker-start="url(#arrB)" marker-end="url(#arrB)"/>
+        <text x="552" y="290" font-size="21" font-weight="630" class="bl">step</text>
+        <text x="40" y="500" font-size="18" class="mu">decided 3 s after the dip</text>
+      </g>
+    </svg>
+  </div>
+  <div class="a" data-step="2" style="position:absolute;left:840px;top:290px;width:952px">
+    <svg id="scatter" viewBox="0 0 952 560" style="width:952px;height:560px"></svg>
+  </div>
+  <div class="a" data-step="2" style="position:absolute;left:840px;top:880px"><span class="cap">Boxes = measured range of every candidate in both calibration sessions</span></div>
+</section>
+
+<!-- ======================================================= 9 SHADOW TEST -->
+<section class="slide" data-title="Live shadow test">
+  <h2 class="t a" style="--d:120ms">Two live tests: <em>40 of 44</em> crossings</h2>
+  <svg id="shadowSvg" viewBox="0 0 1664 520" style="position:absolute;left:128px;top:300px;width:1664px;height:520px"></svg>
+  <div class="a" data-step="4" style="position:absolute;left:128px;top:850px;display:flex;gap:14px;align-items:center">
+    <span class="chip"><svg style="color:var(--red)"><use href="#i-alert"/></svg>false triggers in ≈ 50 min marked at home: old 2 · F 0</span>
+    <span class="chip blue"><svg><use href="#i-check"/></svg>direction right 40 / 40</span>
+    <span class="cap" style="margin-left:14px">95 % CI 78–97 % · one phone, one door · now the app’s trigger</span>
+  </div>
+</section>
+
+<!-- ======================================================= 11 PIPELINE -->
+<section class="slide" data-title="Audio pipeline">
+  <h2 class="t a" style="--d:120ms">From sound to a decision, on the phone</h2>
+  <div style="position:absolute;left:128px;top:300px;width:1664px;height:420px">
+    <div class="stage-card a" style="left:0;--d:250ms">
+      <div class="box"><svg viewBox="0 0 300 240" style="width:300px;height:240px"><g class="wave-scroll"><path id="wavA" fill="none" stroke="#2563EB" stroke-width="1.5"/></g></svg></div>
+      <div class="lbl">Microphone</div><div class="sub">16 kHz mono</div>
+    </div>
+    <div class="stage-card a" data-step="1" style="left:341px">
+      <div class="box"><svg viewBox="0 0 300 240" style="width:300px;height:240px">
+        <path id="wavB" fill="none" stroke="#94A3B8" stroke-width="1.5"/>
+        <g fill="none" stroke-width="2">
+          <rect x="14" y="40" width="130" height="160" rx="6" stroke="#2563EB" fill="rgba(37,99,235,.06)"/>
+          <rect x="79" y="52" width="130" height="136" rx="6" stroke="#60A5FA"/>
+          <rect x="144" y="64" width="130" height="112" rx="6" stroke="#BFDBFE"/></g>
+        <text x="79" y="226" font-size="15" class="mono mu" text-anchor="middle">1 s</text><text x="111" y="34" font-size="15" class="mono mu" text-anchor="middle">+0.5 s</text>
+      </svg></div>
+      <div class="lbl">Sliding windows</div><div class="sub">1 s, every 0.5 s</div>
+    </div>
+    <div class="stage-card a" data-step="2" style="left:682px">
+      <div class="box" style="display:grid;place-items:center"><canvas id="specSmall" width="98" height="64" style="width:270px;height:190px;image-rendering:pixelated;border-radius:6px"></canvas></div>
+      <div class="lbl">Log-mel</div><div class="sub">1 s · 98 frames × 64 mel</div>
+    </div>
+    <div class="stage-card a" data-step="3" style="left:1023px">
+      <div class="box"><svg viewBox="0 0 300 240" style="width:300px;height:240px">
+        <g fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5">
+          <rect x="30" y="36" width="34" height="164" rx="4"/><rect x="90" y="58" width="40" height="120" rx="4"/>
+          <rect x="156" y="78" width="46" height="80" rx="4"/><rect x="228" y="94" width="48" height="48" rx="4"/></g>
+        <g font-size="15" text-anchor="middle" class="mono mu"><text x="47" y="226">16</text><text x="110" y="226">32</text><text x="179" y="226">64</text><text x="252" y="226">128</text></g>
+      </svg></div>
+      <div class="lbl">CNN · 4 conv blocks</div><div class="sub">98,130 parameters · int8</div>
+    </div>
+    <div class="stage-card a" data-step="4" style="left:1364px">
+      <div class="box" style="padding:24px">
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:23px">
+          <div style="display:flex;gap:12px;align-items:center;color:#fff;background:var(--blue);border-radius:10px;padding:8px 12px;font-weight:620"><svg class="ic"><use href="#i-lock"/></svg>lock</div>
+          <div style="display:flex;gap:12px;align-items:center;padding:8px 12px;font-weight:620"><svg class="ic" style="color:var(--muted)"><use href="#i-volx"/></svg>not lock</div>
+          <div style="padding:0 12px 0 50px;font-size:18px;color:var(--muted);line-height:1.5">door sounds<br>keypad + unlock tune<br>speech, background</div>
+        </div>
+      </div>
+      <div class="lbl">2 classes</div><div class="sub">lock event: p(lock) ≥ 0.5</div>
+    </div>
+    <svg viewBox="0 0 1664 240" style="position:absolute;left:0;top:0;width:1664px;height:240px;pointer-events:none">
+      <g stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)">
+        <line class="a fade" data-step="1" x1="306" y1="120" x2="334" y2="120"/>
+        <line class="a fade" data-step="2" x1="647" y1="120" x2="675" y2="120"/>
+        <line class="a fade" data-step="3" x1="988" y1="120" x2="1016" y2="120"/>
+        <line class="a fade" data-step="4" x1="1329" y1="120" x2="1357" y2="120"/>
+      </g>
+    </svg>
+  </div>
+  <div class="a" data-step="4" style="--d:300ms;position:absolute;left:128px;top:810px;display:flex;gap:14px;align-items:center">
+    <span class="cap" style="margin-right:10px;letter-spacing:.1em">TRAINING</span>
+    <span class="chip"><svg><use href="#i-db"/></svg>164 recordings, 2 doors</span>
+    <span class="chip"><svg><use href="#i-wave"/></svg>±6 dB gain augmentation</span>
+    <span class="chip"><svg><use href="#i-flask"/></svg>chosen by leave-one-session-out</span>
+  </div>
+</section>
+
+<!-- ======================================================= 12 MODEL ON DEVICE -->
+<section class="slide" data-title="On-device model">
+  <h2 class="t a" style="--d:120ms">One second of audio, classified in <em>1.76 ms</em></h2>
+  <div class="a" data-step="1" style="position:absolute;left:128px;top:300px;width:480px">
+    <div class="col-h">Model size</div>
+    <div style="margin-top:34px">
+      <div style="display:flex;justify-content:space-between;font-size:22px"><span>float32</span><span class="mono muted">384.7 KiB</span></div>
+      <div class="grow-x" data-step="1" style="--d:200ms;height:36px;border-radius:6px;background:#CBD5E1;margin-top:10px;width:480px"></div>
+      <div style="display:flex;justify-content:space-between;font-size:22px;margin-top:30px"><span style="color:var(--blue);font-weight:620">int8</span><span class="mono" style="color:var(--blue)">106.4 KiB</span></div>
+      <div class="grow-x" data-step="1" style="--d:700ms;height:36px;border-radius:6px;background:var(--blue);margin-top:10px;width:133px"></div>
+    </div>
+    <div class="big-n" style="margin-top:46px"><span class="count" data-to="3.6" data-dec="1" data-step="1">3.6</span>× <span style="font-size:28px;font-weight:500;color:var(--muted);letter-spacing:0">smaller</span></div>
+  </div>
+  <div class="a" data-step="2" style="position:absolute;left:700px;top:300px;width:580px">
+    <div class="col-h">Latency · Pixel 7a</div>
+    <svg viewBox="0 0 580 340" style="width:580px;height:340px;margin-top:34px">
+      <rect x=".75" y="0.75" width="578" height="48" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="16" y="31" font-size="19" class="mu">1 s of audio</text>
+      <rect x="0" y="0" width="2" height="50" fill="#2563EB"/>
+      <path d="M1 50 L40 118 M2 50 L300 118" stroke="#BFDBFE" stroke-width="1.5" fill="none"/>
+      <rect x="40" y="118" width="260" height="48" rx="6" fill="#2563EB" class="grow-x" data-step="2" style="--d:400ms"/>
+      <text x="56" y="149" font-size="19" fill="#fff" font-weight="620">inference, zoomed 300×</text>
+      <text x="0" y="236" font-size="21" class="mu">median</text><text x="0" y="290" font-size="46" font-weight="700" class="bl">1.76 ms</text>
+      <text x="260" y="236" font-size="21" class="mu">p95</text><text x="260" y="290" font-size="46" font-weight="700">1.87 ms</text><text x="0" y="326" font-size="19" class="mu">with log-mel: 6.25 ms, about 1.3 % of real time</text>
+    </svg>
+  </div>
+  <div class="a" data-step="3" style="position:absolute;left:1380px;top:300px;width:412px">
+    <div class="col-h">Phone = training code</div>
+    <svg viewBox="0 0 412 220" style="width:412px;height:220px;margin-top:34px">
+      <path id="parA" fill="none" stroke="#BFDBFE" stroke-width="8" stroke-linecap="round"/>
+      <path id="parB" class="draw" data-step="3" pathLength="1" style="--d:300ms" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+      <g font-size="18"><rect x="0" y="202" width="22" height="8" rx="4" fill="#BFDBFE"/><text x="32" y="211" class="mu">Python</text>
+        <rect x="120" y="205" width="22" height="2.5" fill="#1D4ED8"/><text x="152" y="211" class="mu">Kotlin</text></g>
+    </svg>
+    <div style="font-size:22px;margin-top:26px;color:var(--muted)">p(lock) on the phone vs. Python</div>
+    <div style="font-size:44px;font-weight:700;color:var(--ink);margin-top:6px;letter-spacing:-.02em">≤ 5 × 10<sup style="font-size:24px">−7</sup></div>
+  </div>
+  <div class="a" data-step="3" style="--d:400ms;position:absolute;left:128px;top:880px">
+    <span class="chip blue"><svg><use href="#i-check"/></svg>Measured on the Pixel 7a with the trained E0 model, 200 real test windows</span>
+  </div>
+</section>
+
+<!-- ======================================================= RESULTS 1 -->
+<section class="slide" data-title="Final test">
+  <h2 class="t a" style="--d:120ms">On new sessions: <em>11 of 11</em> locks, but 3 false alarms</h2>
+  <svg viewBox="0 0 1664 470" style="position:absolute;left:128px;top:290px;width:1664px;height:470px"><text x="300" y="20" font-size="17" class="mu">lock recordings found (of 11)</text><text x="1020" y="20" font-size="17" class="mu">false lock events in 33.5 min</text><g class="a fade" data-step="1"><text x="0" y="100" font-size="27" font-weight="650" class="bl">E0</text><text x="0" y="128" font-size="18" class="mu">in the app</text><rect class="grow-x" data-step="1" x="300" y="80" width="560" height="38" rx="4" fill="#2563EB"/><text x="874" y="108" font-size="22" font-weight="650" class="mono">11/11</text><rect class="grow-x" data-step="1" style="--d:200ms" x="1020" y="80" width="150" height="38" rx="4" fill="#DC2626"/><text x="1184" y="108" font-size="22" font-weight="650" class="mono">3</text></g><g class="a fade" data-step="2"><text x="0" y="220" font-size="27" font-weight="650">E3</text><text x="0" y="248" font-size="18" class="mu">+ real background mixing</text><rect class="grow-x" data-step="2" x="300" y="200" width="560" height="38" rx="4" fill="#94A3B8"/><text x="874" y="228" font-size="22" font-weight="650" class="mono">11/11</text><rect class="grow-x" data-step="2" style="--d:200ms" x="1020" y="200" width="500" height="38" rx="4" fill="#DC2626"/><text x="1534" y="228" font-size="22" font-weight="650" class="mono">10</text></g><g class="a fade" data-step="2"><text x="0" y="340" font-size="27" font-weight="650">bin2</text><text x="0" y="368" font-size="18" class="mu">earlier model</text><rect class="grow-x" data-step="2" x="300" y="320" width="407" height="38" rx="4" fill="#CBD5E1"/><text x="721" y="348" font-size="22" font-weight="650" class="mono">8/11</text><rect class="grow-x" data-step="2" style="--d:200ms" x="1020" y="320" width="3" height="38" rx="4" fill="#CBD5E1"/><text x="1037" y="348" font-size="22" font-weight="650" class="mono">0</text></g><text x="0" y="440" font-size="19" class="mu a fade" data-step="2">E3 caught the same locks with 3× the false alarms. bin2 had none, but missed 3 of 11.</text></svg>
+  <div class="a" data-step="3" style="position:absolute;left:128px;top:860px;display:flex;gap:14px;align-items:center">
+    <span class="chip red"><svg><use href="#i-alert"/></svg>proposal goal: ≤ 1 false alert per day · E0: ≈ 5 per hour</span>
+    <span class="cap" style="margin-left:6px">11 / 11: 95 % CI 72–100 % · all pocket, Door 1, Pixel · no hand-held locks · new sessions</span>
+  </div>
+</section>
+
+<!-- ======================================================= RESULTS 2 -->
+<section class="slide" data-title="What the results taught us">
+  <h2 class="t a" style="--d:120ms">Better in development ≠ better on new data</h2>
+  <svg viewBox="0 0 900 470" style="position:absolute;left:128px;top:290px;width:900px;height:470px"><text x="0" y="20" font-size="17" class="mu">E3 (background mixing) vs. E0</text><g class="a fade" data-step="1" style="--d:0ms"><text x="0" y="84" font-size="23" font-weight="630">Development (leave-one-session-out)</text><text x="0" y="112" font-size="18" class="mu">pocket locks found</text><rect x="440" y="60" width="150" height="64" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/><text x="515" y="88" font-size="15" class="mu" text-anchor="middle">E0</text><text x="515" y="114" font-size="24" font-weight="700" class="mono bl" text-anchor="middle">8/14</text><rect x="610" y="60" width="150" height="64" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/><text x="685" y="88" font-size="15" class="mu" text-anchor="middle">E3</text><text x="685" y="114" font-size="24" font-weight="700" class="mono" text-anchor="middle">13/14</text><text x="780" y="100" font-size="19" font-weight="650" class="bl">E3 better</text></g><g class="a fade" data-step="1" style="--d:200ms"><text x="0" y="214" font-size="23" font-weight="630">Development</text><text x="0" y="242" font-size="18" class="mu">false lock events</text><rect x="440" y="190" width="150" height="64" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/><text x="515" y="218" font-size="15" class="mu" text-anchor="middle">E0</text><text x="515" y="244" font-size="24" font-weight="700" class="mono bl" text-anchor="middle">0</text><rect x="610" y="190" width="150" height="64" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/><text x="685" y="218" font-size="15" class="mu" text-anchor="middle">E3</text><text x="685" y="244" font-size="24" font-weight="700" class="mono" text-anchor="middle">3</text><text x="780" y="230" font-size="19" font-weight="650" class="rd">E3 worse</text></g><g class="a fade" data-step="1" style="--d:400ms"><text x="0" y="344" font-size="23" font-weight="630">Final test, new sessions</text><text x="0" y="372" font-size="18" class="mu">false lock events</text><rect x="440" y="320" width="150" height="64" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/><text x="515" y="348" font-size="15" class="mu" text-anchor="middle">E0</text><text x="515" y="374" font-size="24" font-weight="700" class="mono bl" text-anchor="middle">3</text><rect x="610" y="320" width="150" height="64" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/><text x="685" y="348" font-size="15" class="mu" text-anchor="middle">E3</text><text x="685" y="374" font-size="24" font-weight="700" class="mono" text-anchor="middle">10</text><text x="780" y="360" font-size="19" font-weight="650" class="rd">E3 worse</text></g><text x="0" y="450" font-size="19" class="mu a fade" data-step="1" style="--d:700ms">We kept E0. The development gain came from one session the methods were designed around.</text></svg>
+  <div style="position:absolute;left:1110px;top:290px;width:682px">
+    <div class="item a" data-step="2"><svg style="color:var(--blue)"><use href="#i-phone"/></svg><span>Why the earlier model missed pocket locks<span class="s">the melody was there, 5–20 dB weaker against a louder background; the model is sensitive to level</span></span></div>
+    <div class="item a" data-step="3"><svg style="color:var(--red)"><use href="#i-door"/></svg><span>A second door is not covered<span class="s">trained without Door 2, it found 0 of 10 Door 2 locks. Same three notes, tuned 0.3–1 % lower, and recorded on another phone</span></span></div>
+  </div>
+</section>
+
+<!-- ======================================================= 13 EVENT LOGIC -->
+<section class="slide" data-title="Event logic">
+  <h2 class="t a" style="--d:120ms">Sounds in, an <em>honest</em> answer out</h2>
+  <svg viewBox="0 0 1160 600" style="position:absolute;left:128px;top:300px;width:1160px;height:600px">
+    <g class="a left" style="--d:250ms">
+      <rect x=".75" y="240" width="200" height="110" rx="14" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
+      <use href="#i-magnet" x="22" y="275" width="38" height="38" style="color:#2563EB"/><text x="74" y="290" font-size="21" font-weight="620">Door</text><text x="74" y="317" font-size="21" font-weight="620">crossing</text>
+      <line x1="202" y1="295" x2="250" y2="295" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+      <rect x="256" y="240" width="200" height="110" rx="14" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
+      <use href="#i-mic" x="278" y="275" width="38" height="38" style="color:#2563EB"/><text x="330" y="290" font-size="21" font-weight="620">Mic on</text><text x="330" y="317" font-size="19" class="mu">≤ 3 min</text>
+      <line x1="458" y1="295" x2="506" y2="295" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+      <rect x="512" y="240" width="210" height="110" rx="14" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
+      <use href="#i-cpu" x="534" y="275" width="38" height="38" style="color:#2563EB"/><text x="586" y="290" font-size="21" font-weight="620">Score each</text><text x="586" y="317" font-size="19" class="mu">1 s window</text>
+    </g>
+    <g class="a left" data-step="1">
+      <path d="M724 280 C770 280 760 90 806 90" fill="none" stroke="#2563EB" stroke-width="1.75" marker-end="url(#arrB)"/>
+      <text x="756" y="160" font-size="18" class="bl" text-anchor="end">p(lock) ≥ 0.5</text>
+      <rect x="812" y="36" width="348" height="110" rx="14" fill="#2563EB"/>
+      <use href="#i-check" x="834" y="72" width="38" height="38" style="color:#fff"/><text x="886" y="86" font-size="22" font-weight="650" fill="#fff">Lock sound detected</text><text x="886" y="116" font-size="18" fill="#BFDBFE">mic stops, logged with time</text>
+    </g>
+    <g class="a left" data-step="2">
+      <path d="M724 295 H806" fill="none" stroke="#DC2626" stroke-width="1.75" marker-end="url(#arrR)"/>
+      <rect x="812.75" y="240" width="346" height="110" rx="14" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
+      <use href="#i-alert" x="834" y="276" width="38" height="38" style="color:#DC2626"/><text x="886" y="290" font-size="22" font-weight="650">Lock sound not detected</text><text x="886" y="319" font-size="18" class="mu">alert after the 3-min window</text>
+    </g>
+    <g class="a left" data-step="3">
+      <path d="M724 310 C770 310 760 500 806 500" fill="none" stroke="#94A3B8" stroke-width="1.75" stroke-dasharray="5 6" marker-end="url(#arr)"/>
+      <text x="756" y="440" font-size="18" class="mu" text-anchor="end">no model / mic silenced</text>
+      <rect x="812.75" y="444" width="346" height="110" rx="14" fill="#fff" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 6"/>
+      <use href="#i-help" x="834" y="480" width="38" height="38" style="color:#64748B"/><text x="886" y="494" font-size="22" font-weight="650">Verification unavailable</text><text x="886" y="523" font-size="18" class="mu">never “unlocked”</text>
+    </g>
+  </svg>
+  <div class="phone a right" style="--d:350ms;left:1400px;top:200px;height:740px">
+    <div class="island"></div><div class="micdot blink"></div>
+    <div class="clock">08:42</div><div class="date">Monitoring · mic on</div>
+    <div style="margin-top:56px">
+      <div class="notif a down" data-step="2">
+        <div class="app red"><svg><use href="#i-alert"/></svg></div>
+        <div style="flex:1"><div class="meta"><span>HearDeLock</span><span>now</span></div><div class="ttl">Lock sound not detected</div><div class="sub">within the observation period</div></div>
+      </div>
+      <div class="notif a down" data-step="1">
+        <div class="app"><svg><use href="#i-lock"/></svg></div>
+        <div style="flex:1"><div class="meta"><span>HearDeLock</span><span>08:42</span></div><div class="ttl">Lock sound detected</div><div class="sub">Front door</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="a" data-step="3" style="--d:300ms;position:absolute;left:128px;top:890px;width:1180px;line-height:1.5"><span class="cap">We report the sound, never that the bolt engaged · 30 unit tests<br>A user-armed foreground service lets the mic start from the background (checked on Android 17)</span></div>
+</section>
+
+<!-- ======================================================= EXPLORATION 2c -->
+<section class="slide" data-title="Exploration: clean Pixel labels">
+  <h2 class="t a" style="--d:120ms">Exploration: <em>3 enrolled clips</em> found every day-2 pocket lock</h2>
+  <svg viewBox="0 0 1120 460" style="position:absolute;left:128px;top:290px;width:1120px;height:460px"><text x="300" y="18" font-size="17" class="mu">day-2 pocket locks found (Pixel)</text><text x="900" y="18" font-size="17" class="mu" text-anchor="middle">false alarms / h</text><text x="1060" y="18" font-size="17" class="mu" text-anchor="middle">hard negs fired</text><g class="a fade" data-step="1" style="--d:0ms"><text x="0" y="88" font-size="24" font-weight="640">Our CNN</text><text x="0" y="114" font-size="17" class="mu">trained on the same 3 clips</text><rect class="grow-x" data-step="1" x="300" y="68" width="3" height="36" rx="4" fill="#CBD5E1"/><text x="315" y="94" font-size="20" font-weight="650" class="mono">0 / 11</text><text x="900" y="94" font-size="22" font-weight="650" class="mono" text-anchor="middle">0.0</text><text x="1060" y="94" font-size="22" font-weight="650" class="mono" text-anchor="middle">0 %</text></g><g class="a fade" data-step="1" style="--d:150ms"><text x="0" y="188" font-size="24" font-weight="640">AST</text><text x="0" y="214" font-size="17" class="mu">frozen, 3 clips</text><rect class="grow-x" data-step="1" x="300" y="168" width="160" height="36" rx="4" fill="#94A3B8"/><text x="472" y="194" font-size="20" font-weight="650" class="mono">20 / 55</text><text x="900" y="194" font-size="22" font-weight="650" class="mono" text-anchor="middle">1.0</text><text x="1060" y="194" font-size="22" font-weight="650" class="mono" text-anchor="middle">13 %</text></g><g class="a fade" data-step="2" style="--d:0ms"><text x="0" y="288" font-size="24" font-weight="640" class="bl">Prominence</text><text x="0" y="314" font-size="17" class="mu">3 clips, no training</text><rect class="grow-x" data-step="2" x="300" y="268" width="440" height="36" rx="4" fill="#2563EB"/><text x="752" y="294" font-size="20" font-weight="650" class="mono">55 / 55</text><text x="900" y="294" font-size="22" font-weight="650" class="mono" text-anchor="middle">3.6</text><text x="1060" y="294" font-size="22" font-weight="650" class="mono" text-anchor="middle">4 %</text></g><g class="a fade" data-step="2" style="--d:150ms"><text x="0" y="388" font-size="24" font-weight="640">E0</text><text x="0" y="414" font-size="17" class="mu">trained on all data</text><rect class="grow-x" data-step="2" x="300" y="368" width="440" height="36" rx="4" fill="#1E3A8A"/><text x="752" y="394" font-size="20" font-weight="650" class="mono">11 / 11</text><text x="900" y="394" font-size="22" font-weight="650" class="mono" text-anchor="middle">5.1</text><text x="1060" y="394" font-size="22" font-weight="650" class="mono" text-anchor="middle">5 %</text></g></svg>
+  <div style="position:absolute;left:1330px;top:300px;width:462px">
+    <div class="a" style="--d:250ms;font-size:22px;line-height:1.45;color:var(--muted)">Door 1, Pixel 7a, reviewed melody spans. Enrol 3 hand-held locks from day 1; test 11 pocket locks from day 2 (5 draws each).</div>
+    <div class="a" style="--d:350ms;font-size:20px;line-height:1.45;color:var(--muted);margin-top:14px"><b style="color:var(--ink)">Prominence:</b> each mel band minus its neighbours, so rumble cancels and narrow tones stay.</div>
+    <div class="item a" data-step="3"><svg style="color:var(--red)"><use href="#i-hand"/></svg><span>Needs a marked melody<span class="s">with automatic cropping it found 0 of 55</span></span></div>
+    <div class="item a" data-step="3" style="--d:150ms"><svg style="color:var(--red)"><use href="#i-door"/></svg><span>Can’t tell doors apart<span class="s">Door 2 enrolment fired on every Door 1 lock</span></span></div>
+  </div>
+  <div class="a" data-step="3" style="position:absolute;left:128px;top:880px;display:flex;align-items:center">
+    <span class="chip amber"><svg><use href="#i-flask"/></svg>Exploration, not in the app</span><span class="cap" style="margin-left:14px">Best of 9 methods, on sessions already used to test E0 · one door, one phone · unpushed, PR #1</span>
+  </div>
+</section>
+
+<!-- ======================================================= 16 CLOSE -->
+<section class="slide" data-title="Questions">
+  <div style="position:absolute;left:128px;top:250px">
+    <div class="a" style="--d:150ms;font-size:140px;font-weight:700;letter-spacing:-.05em;line-height:1;margin-top:26px">Questions?</div>
+    <div class="a" style="--d:400ms;display:flex;gap:14px;margin-top:64px">
+      <span class="chip"><svg><use href="#i-phone"/></svg>no new hardware</span>
+      <span class="chip"><svg><use href="#i-mic"/></svg>mic only at the door</span>
+      <span class="chip"><svg><use href="#i-shield"/></svg>early prototype</span>
+    </div>
+    <div class="a" style="--d:600ms;margin-top:64px;font-size:22px;color:var(--muted);display:flex;gap:12px;align-items:center">
+      <svg class="ic"><use href="#i-git"/></svg><span class="mono" style="font-size:21px">github.com/GregorKikas/mobile-computing-project</span>
+    </div>
+    <div class="a" style="--d:700ms;margin-top:18px;font-size:24px;color:var(--text)">Gregor Ludvig Kikas · Andrii Olkhovych</div>
+  </div>
+  <div class="notif a right" style="--d:900ms;right:150px;top:430px">
+    <div class="app"><svg><use href="#i-lock"/></svg></div>
+    <div style="flex:1"><div class="meta"><span>HearDeLock</span><span>08:42</span></div>
+      <div class="ttl">Lock sound detected</div><div class="sub">Front door · concept</div></div>
+  </div>
+</section>
+
+<div id="foot"><div class="brand"><svg><use href="#i-lock"/></svg>HearDeLock</div><div class="num" id="num"></div></div>
+</div></div>
+
+<script>
+(() => {
+const deck = document.getElementById('deck');
+const slides = [...document.querySelectorAll('.slide')];
+const Q = new URLSearchParams(location.search);
+const STATIC = Q.has('static') || Q.has('print');
+if (STATIC) document.body.classList.add('static');
+if (Q.has('print')) document.body.classList.add('print');
+
+const C = {blue:'#2563EB', blue7:'#1D4ED8', blue2:'#BFDBFE', blue1:'#DBEAFE', blue0:'#EFF6FF', ink:'#0F172A', muted:'#64748B', dim:'#94A3B8', line:'#E2E8F0', line2:'#CBD5E1', panel:'#F8FAFC', red:'#DC2626', red0:'#FEF2F2', red2:'#FECACA', amber:'#D97706'};
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const gauss = () => { let s=0; for (let i=0;i<4;i++) s+=rnd(); return (s-2)/0.58; };
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs={}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const txt = (parent, x, y, s, attrs={}) => { const t = el('text', {x, y, ...attrs}, parent); t.textContent = s; return t; };
+const pathOf = pts => pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+
+/* slide 5: experiment protocol + streams (schematic) */
+(() => {
+  const g = document.getElementById('expStages'), lanes = document.getElementById('expLanes'); if (!g) return;
+  const W = 1664, T = 450, px = W / T;
+  const stages = [['',15],['Baseline',45],['door',150],['Walking',120],['Sitting',60],['Interior doors',60]];
+  let x = 0;
+  stages.forEach(([name, dur], i) => {
+    const w = dur * px, door = name === 'door';
+    el('rect', {x:x+2, y:20, width:w-4, height:70, rx:10, fill: door?C.blue0:C.panel, stroke: door?C.blue:C.line, 'stroke-width':1.5}, g);
+    if (door) {
+      for (let c=0;c<6;c++){
+        const cx = x + (c+.5)*w/6, out = c%2===0;
+        if (c) el('line',{x1:x+c*w/6,y1:32,x2:x+c*w/6,y2:78,stroke:C.blue2,'stroke-width':1.5},g);
+        const u = el('use',{href: out?'#i-out':'#i-in', x:cx-14, y:41, width:28, height:28},g); u.style.color = out?C.blue:C.ink;
+      }
+      txt(g, x+w/2, 124, '6 door cycles · out, in, out, in …', {'font-size':20,'text-anchor':'middle','font-weight':620, class:'bl'});
+    } else if (name) {
+      txt(g, x+w/2, 62, name, {'font-size':21,'text-anchor':'middle','font-weight':600});
+      txt(g, x+w/2, 124, dur+' s', {'font-size':17,'text-anchor':'middle', class:'mono di'});
+    }
+    x += w;
+  });
+  const laneDefs = [
+    ['Magnetic field', C.blue, 1.8, t => { let lv = 0; for (let c=0;c<6;c++){ if (t>60+c*25+12) lv = (c%2===0)?1:0; } let v = lv*12 + gauss()*0.8;
+        for (let c=0;c<6;c++){ const d=t-(60+c*25+12); if (d>-1.2&&d<1.2) v -= (c%2? 20:11)*Math.cos(d/1.2*Math.PI/2); }
+        if (t>180&&t<300) v += Math.sin(t*1.7)*4 + Math.sin(t*.37)*5; return v; }],
+    ['Pressure', C.ink, 1.2, t => { let v = gauss()*1.1 + Math.sin(t*.05)*1.5; if (t>300&&t<360) v += ((Math.floor((t-300)/12)%2)?9:-1.5); return v; }],
+    ['Acceleration + steps', C.ink, 1.2, t => { let v = gauss()*0.8; if (t>180&&t<300) v = gauss()*7; for (let c=0;c<6;c++){ if (Math.abs(t-(60+c*25+10))<4) v = gauss()*6;} if (t>300&&t<360&&(t%12)<2) v=gauss()*8; return v; }],
+    ['Wi-Fi signal', C.dim, 1.2, t => 0.6*Math.sin(t*.02) + gauss()*0.25],
+    ['Audio', C.ink, 1.2, t => { let v = gauss()*1; for (let c=0;c<6;c++){ const tc=60+c*25+18.5; if (t>tc&&t<tc+1.6) v = gauss()*10; if (Math.abs(t-(tc-6.5))<.3) v=gauss()*11; } return v; }],
+  ];
+  laneDefs.forEach(([name,col,sw,f],i)=>{
+    const y0 = 200 + i*76;
+    const gg = el('g',{class:'a fade','data-step':1, style:`--d:${i*120}ms`},lanes);
+    txt(gg, 0, y0-8, name, {'font-size':17, class:'mu'});
+    if (name==='Wi-Fi signal') txt(gg, W, y0-8, 'same −64 dBm on both sides of the door', {'font-size':17, class:'di','text-anchor':'end'});
+    const pts=[]; for (let t=0;t<=T;t+=0.5) pts.push([t*px, y0+26 - f(t)]);
+    el('path',{d:pathOf(pts), fill:'none', stroke:col, 'stroke-width':sw, opacity: col===C.blue?1:.55, class:'draw', pathLength:1, 'data-step':1, style:`--d:${i*120}ms`},lanes);
+  });
+})();
+
+/* slide 6: magnetometer sketch */
+(() => {
+  const X = t => 56 + t*56.4, Y = v => 180 - (v-36)*10;
+  const mk = end => { const pts=[]; for (let t=0;t<=10;t+=0.05){ let v = 36; const d = t-4.4;
+      if (d>-0.7 && d<0.7) v -= 18*Math.pow(Math.cos(d/0.7*Math.PI/2),2);
+      if (t>4.6) v += (end-36)*Math.min(1,(t-4.6)/0.5);
+      v += Math.sin(t*9)*0.2 + Math.sin(t*3.3)*0.3; pts.push([X(t),Y(v)]); } return pathOf(pts); };
+  document.getElementById('magOut').setAttribute('d', mk(42.2));
+  document.getElementById('magIn').setAttribute('d', mk(32));
+})();
+
+/* slide 7: dip depths, session 2 (measured) */
+(() => {
+  const X = v => 360 + v*53.3, ticks = document.getElementById('dipTicks');
+  for (let v=0; v<=24; v+=4){ txt(ticks, X(v), 528, v, {'font-size':17,'text-anchor':'middle',class:'mono di'}); el('line',{x1:X(v),y1:494,x2:X(v),y2:506,stroke:C.line2,'stroke-width':1.5},ticks); }
+  const g = document.getElementById('dipDots');
+  el('rect',{x:X(4.4)-24,y:176,width:X(9.5)-X(4.4)+48,height:220,rx:14,fill:C.red0,stroke:C.red2,'stroke-width':1.5,class:'a fade','data-step':2},g);
+  txt(g, X(9.5)+40, 300, 'overlap', {'font-size':20,'font-weight':620,class:'rd a fade','data-step':2});
+  [18.9,15.8,19.7].forEach((v,i)=> el('circle',{cx:X(v),cy:76,r:13,fill:C.ink,class:'a zoom',style:`--d:${200+i*90}ms`},g));
+  [[7.4,1],[4.8,1],[9.0,0]].forEach(([v,miss],i)=>{
+    el('circle',{cx:X(v),cy:216,r:13,fill:C.blue,class:'a zoom',style:`--d:${300+i*90}ms`},g);
+    if (miss) { el('circle',{cx:X(v),cy:216,r:21,fill:'none',stroke:C.red,'stroke-width':2,class:'a zoom','data-step':2,style:`--d:${200+i*150}ms`},g);
+      txt(g, X(v), 262, 'missed', {'font-size':18,'text-anchor':'middle','font-weight':620,class:'rd a fade','data-step':2}); }
+  });
+  [[4.4,0],[4.8,0],[7.9,-20],[7.9,20],[8.2,0],[8.7,-20],[9.5,0]].forEach(([v,dy],i)=>
+    el('circle',{cx:X(v), cy:356+dy, r:11, fill:C.dim, class:'a zoom','data-step':1, style:`--d:${i*80}ms`},g));
+  const thr = X(8.5); const L = document.getElementById('thrLine'); L.setAttribute('x1',thr); L.setAttribute('x2',thr);
+  document.getElementById('thrLbl').setAttribute('x',thr+12);
+})();
+
+/* slide 8: rebound vs step (measured ranges) */
+(() => {
+  const s = document.getElementById('scatter');
+  const X = v => 120 + (v+8)*39, Y = v => 470 - v*21.5;
+  el('line',{x1:X(-8),y1:Y(0),x2:X(12),y2:Y(0),stroke:C.line2,'stroke-width':1.5},s);
+  el('line',{x1:X(-8),y1:Y(0),x2:X(-8),y2:Y(20),stroke:C.line2,'stroke-width':1.5},s);
+  el('line',{x1:X(0),y1:Y(0),x2:X(0),y2:Y(20),stroke:C.line,'stroke-width':1.5},s);
+  for (let v=-8; v<=12; v+=4) txt(s, X(v), Y(0)+28, (v>0?'+':'')+v, {'font-size':16,'text-anchor':'middle',class:'mono di'});
+  for (let v=0; v<=20; v+=5) txt(s, X(-8)-12, Y(v)+5, v, {'font-size':16,'text-anchor':'end',class:'mono di'});
+  txt(s, X(12), Y(0)+60, 'persistent step (µT)', {'font-size':19,'text-anchor':'end',class:'mu'});
+  txt(s, 0, 0, 'rebound (µT)', {'font-size':19, class:'mu', transform:`translate(${X(-8)-54} ${Y(0)}) rotate(-90)`});
+  const t = el('g',{class:'a fade','data-step':3},s);
+  el('rect',{x:X(3),y:Y(20),width:X(12)-X(3),height:Y(11)-Y(20),fill:C.blue0},t);
+  const box = (x1,x2,y1,y2,fill,stroke,label,sub,anchor,lx,ly,cls) => {
+    const g = el('g',{class:'a zoom','data-step':2},s);
+    el('rect',{x:X(x1),y:Y(y2),width:X(x2)-X(x1),height:Y(y1)-Y(y2),rx:6,fill,stroke,'stroke-width':1.75},g);
+    txt(g, lx, ly, label, {'font-size':21,'font-weight':640,'text-anchor':anchor, class:cls});
+    txt(g, lx, ly+24, sub, {'font-size':17,'text-anchor':anchor, class:'mu'});
+  };
+  box(6.2,7.9,12.5,17.3,'rgba(37,99,235,.15)',C.blue,'going out','6 crossings','start',X(8.5),Y(15.3),'bl');
+  box(-5.6,-1.0,11.5,16.9,'rgba(15,23,42,.08)',C.ink,'coming in','old detector catches these','middle',X(-3.3),Y(18.4),'');
+  box(-8,3.6,0,8.9,'#F8FAFC',C.line2,'walking, sitting, standing','step ≤ +3.6 · rebound ≤ 8.9','middle',X(-2.2),Y(4.9),'');
+  el('line',{x1:X(-8),y1:Y(11),x2:X(12),y2:Y(11),stroke:C.amber,'stroke-width':2,'stroke-dasharray':'7 6'},t);
+  el('line',{x1:X(3),y1:Y(0),x2:X(3),y2:Y(20),stroke:C.amber,'stroke-width':1.5,'stroke-dasharray':'7 6'},t);
+  txt(t, X(12)-6, Y(11)-10, 'rebound ≥ 11', {'font-size':19,'font-weight':650,'text-anchor':'end',class:'am'});
+  txt(t, X(3)+8, Y(20)+20, 'step ≥ +3', {'font-size':19,'font-weight':650,class:'am'});
+  s.insertBefore(t, s.children[3]);
+})();
+
+/* slide 9: two live shadow tests (counts; grouped by direction) */
+(() => {
+  const s = document.getElementById('shadowSvg');
+  const rows = [['Old dip detector','E',[0,0],[22,0],'22 / 44',1],['New shape detector','F',[18,0],[6,1],'25 / 44',2],['Both combined','E + F',[18,0],[22,0],'40 / 44',3]];
+  el('rect',{x:-4,y:120+2*140-52,width:1672,height:104,rx:14,fill:C.blue0,class:'a fade','data-step':3},s);
+  const hdr = el('g',{class:'a fade'},s);
+  const u1 = el('use',{href:'#i-out',x:445,y:10,width:28,height:28},hdr); u1.style.color=C.blue;
+  txt(hdr, 483, 32, '22 departures', {'font-size':21,'font-weight':640,class:'bl'});
+  const u2 = el('use',{href:'#i-in',x:975,y:10,width:28,height:28},hdr); u2.style.color=C.ink;
+  txt(hdr, 1013, 32, '22 arrivals', {'font-size':21,'font-weight':640});
+  el('line',{x1:0,y1:60,x2:1664,y2:60,stroke:C.line,'stroke-width':1.5},hdr);
+  rows.forEach(([name,code,out,inn,res,step],r)=>{
+    const y = 120 + r*140;
+    const g = el('g',{class:'a left','data-step':step},s);
+    txt(g, 24, y-4, name, {'font-size':26,'font-weight':640});
+    txt(g, 24, y+26, code, {'font-size':19,class:'mono mu'});
+    const dot = (cx, kind, d) => {
+      const c = el('circle',{cx, cy:y, r:9, class:'a zoom','data-step':step, style:`--d:${d}ms`},s);
+      if (kind==='hit') c.setAttribute('fill',C.blue);
+      else if (kind==='unc') c.setAttribute('fill',C.amber);
+      else { c.setAttribute('fill','#fff'); c.setAttribute('stroke',C.line2); c.setAttribute('stroke-width','1.75'); }
+    };
+    for (let i=0;i<22;i++) dot(455+i*21, i<out[0]?'hit':'miss', 150+i*20);
+    for (let i=0;i<22;i++) dot(985+i*21, i<inn[0]?'hit':(i<inn[0]+inn[1]?'unc':'miss'), 600+i*20);
+    txt(s, 1640, y+14, res, {'font-size':r===2?48:38,'font-weight':700,'text-anchor':'end',class:(r===2?'bl ':'')+'a fade','data-step':step,style:'--d:1100ms'});
+  });
+  const lg = el('g',{class:'a fade','data-step':2,style:'--d:1200ms'},s);
+  el('circle',{cx:995,cy:500,r:8,fill:C.amber},lg); txt(lg, 1012, 506, 'caught, direction uncertain', {'font-size':18,class:'mu'});
+  el('circle',{cx:1270,cy:500,r:8,fill:'#fff',stroke:C.line2,'stroke-width':1.75},lg); txt(lg, 1287, 506, 'missed', {'font-size':18,class:'mu'});
+})();
+
+/* spectrograms (illustrative, blue colour map) */
+const cmap = t => { t=Math.max(0,Math.min(1,t)); const st=[[255,255,255],[219,234,254],[147,197,253],[59,130,246],[29,78,216],[23,37,84]];
+  const p=t*(st.length-1), i=Math.floor(p), f=p-i, a=st[i], b=st[Math.min(i+1,st.length-1)]; return a.map((v,k)=>Math.round(v+(b[k]-v)*f)); };
+function spectro(cv, o){
+  if (!cv) return;
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, img = ctx.createImageData(W,H);
+  const fy = y => { const r = 1 - y/H; if (!o.mel) return r*8000; return 700*(Math.pow(10,r*2840/2595)-1); };
+  for (let x=0;x<W;x++){ const t = x/W*o.dur;
+    for (let y=0;y<H;y++){ const f = fy(y);
+      let v = 0.03 + 0.04*rnd() + 0.62*Math.exp(-f/260) + 0.16*Math.exp(-f/900) + 0.04*Math.sin(t*3.1+f/700)*Math.exp(-f/2000);
+      for (const [a,b,amp] of o.bursts||[]) if (t>a && t<b) v += amp*Math.exp(-(t-a)*6)*(0.6+0.4*rnd())*Math.exp(-f/3000);
+      for (const [a,b,fr,amp] of o.notes) if (t>a-0.01 && t<b+0.06){ const env = t<b?1:Math.exp(-(t-b)*40), bw = o.mel?70:75;
+        v += amp*env*Math.exp(-Math.pow((f-fr)/bw,2)) + 0.3*amp*env*Math.exp(-Math.pow((f-2*fr)/bw,2)); }
+      const c = cmap(Math.pow(Math.max(0,v),1.1)), k=(y*W+x)*4; img.data[k]=c[0]; img.data[k+1]=c[1]; img.data[k+2]=c[2]; img.data[k+3]=255; } }
+  ctx.putImageData(img,0,0);
+}
+const melody = t0 => [[t0,t0+.16,2625,.95],[t0+.2,t0+.36,3500,.95],[t0+.4,t0+.56,2625,.9],[t0+.6,t0+.76,3500,.9],[t0+.8,t0+1.02,2625,.85],[t0+.86,t0+1.02,3500,.8]];
+spectro(document.getElementById('specBig'), {dur:4, notes: melody(1.85).map(n=>[n[0],n[1],n[2],n[3]*.8]), bursts:[[0.7,1.0,.5]]});
+seed = 99;
+spectro(document.getElementById('specSmall'), {dur:1, mel:true, notes: melody(0.2).map(n=>[(n[0]-.2)*.85+.2,(n[1]-.2)*.85+.2,n[2],n[3]])});
+
+/* slide 10: timing around a crossing (measured ranges) */
+(() => {
+  const s = document.getElementById('leadSvg'); if (!s) return;
+  const X = t => 40 + (t+5)*106;
+  el('line',{x1:X(-5),y1:150,x2:X(10.3),y2:150,stroke:C.line2,'stroke-width':1.5},s);
+  for (let t=-4; t<=10; t+=2) { el('line',{x1:X(t),y1:146,x2:X(t),y2:154,stroke:C.line2,'stroke-width':1.5},s); txt(s, X(t), 180, (t>0?'+':'')+t+' s', {'font-size':15,'text-anchor':'middle',class:'mono di'}); }
+  el('rect',{x:X(-4.3),y:120,width:X(-3.4)-X(-4.3),height:20,rx:4,fill:C.amber},s);
+  txt(s, X(-3.85), 106, 'keypad (arrival)', {'font-size':18,'text-anchor':'middle',class:'am'});
+  el('line',{x1:X(0),y1:28,x2:X(0),y2:150,stroke:C.ink,'stroke-width':2},s);
+  txt(s, X(0)-12, 26, 'door-frame crossing', {'font-size':19,'font-weight':640,'text-anchor':'end'});
+  el('rect',{x:X(0),y:46,width:X(10.3)-X(0),height:22,rx:4,fill:C.blue},s);
+  txt(s, X(0)+12, 62, 'MIC ON · ARRIVAL', {'font-size':14,'font-weight':700,fill:'#fff','letter-spacing':1});
+  el('rect',{x:X(3.5),y:76,width:X(10.3)-X(3.5),height:22,rx:4,fill:C.blue1},s);
+  txt(s, X(3.5)+12, 92, 'MIC ON · DEPARTURE', {'font-size':14,'font-weight':700,class:'bl','letter-spacing':1});
+  el('rect',{x:X(6.0),y:112,width:X(7.8)-X(6.0),height:30,rx:4,fill:C.ink},s);
+  txt(s, X(7.8)+14, 134, 'lock melody, +6 to +7.8 s', {'font-size':19,'font-weight':640});
+  txt(s, X(3), 134, '≈ 6 s head start', {'font-size':17,'text-anchor':'middle',class:'mu'});
+})();
+
+/* slide 11: waveforms */
+(() => {
+  seed = 3;
+  const wave = (W, bursts) => { const pts=[]; for (let x=0;x<=W;x+=1.5){ let v = gauss()*3.5;
+      for (const [c,w,a] of bursts){ const d=x-c; if (d>0 && d<w) v += gauss()*a*Math.exp(-d/(w/3)); } pts.push([x,120+v]); } return pts; };
+  const one = [[40,60,50],[190,40,34]];
+  document.getElementById('wavA').setAttribute('d', pathOf(wave(600, [...one, ...one.map(([c,w,a])=>[c+300,w,a])])));
+  const pts = wave(300,[[60,60,50],[200,50,44]]).map(p=>[p[0],p[1]]);
+  document.getElementById('wavB').setAttribute('d', pathOf(pts));
+})();
+
+/* slide 12: parity curves */
+(() => {
+  const pts=[]; for (let i=0;i<=64;i++){ const x=6+i*400/64; const y=120 - 55*Math.exp(-Math.pow((i-40)/4,2)) - 40*Math.exp(-Math.pow((i-52)/3,2)) - 20*Math.exp(-i/8) + Math.sin(i*1.3)*4; pts.push([x,y]); }
+  const d = pathOf(pts); document.getElementById('parA').setAttribute('d',d); document.getElementById('parB').setAttribute('d',d);
+})();
+
+/* slide 14: Android lifecycle */
+(() => {
+  const s = document.getElementById('lifeSvg'); if (!s) return;
+  const nodes = [['i-touch','Tap “Start”','app in front',0,false],['i-shield','Armed','foreground service · mic off',0,false],
+    ['i-mic','Crossing → mic on','started from background',1,true],['i-moon','Screen off, Doze','sensors keep streaming',2,true],['i-clock','3-min hard cap','mic off on time',3,true]];
+  const step = 1664/5;
+  el('line',{x1:step/2,y1:90,x2:1664-step/2,y2:90,stroke:C.line,'stroke-width':1.5,class:'a fade'},s);
+  nodes.forEach(([ic,t,sub,st,ver],i)=>{
+    const cx = step*i + step/2;
+    const g = el('g',{class:'a zoom','data-step':st,style:`--d:${st?0:i*180}ms`},s);
+    el('circle',{cx,cy:90,r:58,fill: ver?C.blue0:'#fff',stroke: ver?C.blue:C.line2,'stroke-width':1.75},g);
+    const u = el('use',{href:'#'+ic,x:cx-26,y:64,width:52,height:52},g); u.style.color = ver?C.blue:C.muted;
+    txt(g, cx, 208, t, {'font-size':24,'font-weight':640,'text-anchor':'middle'});
+    txt(g, cx, 240, sub, {'font-size':18,'text-anchor':'middle',class:'mu'});
+    if (ver){ el('circle',{cx:cx+44,cy:46,r:17,fill:C.blue,stroke:'#fff','stroke-width':3},g); const c=el('use',{href:'#i-check',x:cx+33,y:35,width:22,height:22},g); c.style.color='#fff';
+      txt(g, cx, 282, 'VERIFIED ON PHONE', {'font-size':14,'text-anchor':'middle','font-weight':700,'letter-spacing':1.4,class:'bl'}); }
+  });
+})();
+
+/* ---------- navigation ---------- */
+const stepsOf = s => Math.max(0, ...[...s.querySelectorAll('[data-step]')].map(e => +e.dataset.step));
+const animated = s => s.querySelectorAll('.a,.draw,.ring,.grow-x,.grow-y,.count,[data-step]');
+let cur = 0, step = 0;
+function countUp(e, instant){
+  const to = +e.dataset.to, dec = +(e.dataset.dec||0);
+  if (instant) { e.textContent = to.toFixed(dec); return; }
+  const t0 = performance.now(), D = 1200;
+  const tick = now => { const k = Math.min(1,(now-t0)/D); e.textContent = (to*(1-Math.pow(1-k,3))).toFixed(dec); if (k<1 && e.classList.contains('on')) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function apply(s, k, instant){
+  animated(s).forEach(e => { const want = +(e.dataset.step||0) <= k, had = e.classList.contains('on');
+    e.classList.toggle('on', want); if (e.classList.contains('count') && want && !had) countUp(e, instant); });
+}
+const clear = s => animated(s).forEach(e => e.classList.remove('on'));
+function render(){
+  slides.forEach((s,i) => { s.classList.toggle('active', i===cur); s.classList.toggle('past', i<cur); });
+  const s = slides[cur];
+  if (STATIC) apply(s, step, true); else requestAnimationFrame(() => requestAnimationFrame(() => apply(s, step, false)));
+  document.getElementById('bar').style.width = ((cur+1)/slides.length*100)+'%';
+  document.getElementById('num').textContent = String(cur+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
+  if (!STATIC) history.replaceState(null,'','#'+(cur+1)+(step?'.'+step:''));
+}
+function go(i, k){ i = Math.max(0, Math.min(slides.length-1, i));
+  if (i !== cur) { const old = slides[cur]; setTimeout(() => { if (slides[cur] !== old) clear(old); }, 600); }
+  cur = i; step = k==null ? 0 : Math.max(0, Math.min(stepsOf(slides[i]), k)); render(); }
+function next(){ if (step < stepsOf(slides[cur])) { step++; render(); } else if (cur < slides.length-1) go(cur+1, 0); }
+function prev(){ if (step > 0) { step--; render(); } else if (cur > 0) go(cur-1, stepsOf(slides[cur-1])); }
+
+function fit(){ deck.style.transform = `scale(${Math.min(innerWidth/1920, innerHeight/1080)})`; }
+if (!Q.has('print')) { fit(); addEventListener('resize', fit); }
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (['ArrowRight','ArrowDown',' ','PageDown','Enter'].includes(k)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)) { e.preventDefault(); prev(); }
+  else if (k==='Home') go(0,0); else if (k==='End') go(slides.length-1,0);
+  else if (k==='f' || k==='F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+});
+deck.addEventListener('click', e => { if (e.clientX < innerWidth*0.25) prev(); else next(); });
+
+const hm = location.hash.match(/^#(\d+)(?:\.(\d+|max))?$/);
+if (hm) { cur = Math.min(slides.length-1, +hm[1]-1); step = hm[2]==='max' ? stepsOf(slides[cur]) : Math.min(stepsOf(slides[cur]), +(hm[2]||0)); }
+if (Q.has('print')) slides.forEach(s => apply(s, 99, true)); else render();
+})();
+</script>
+</body>
+</html>
