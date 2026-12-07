@@ -39,6 +39,8 @@ import com.heardelock.data.EffectiveClip
 import com.heardelock.experiment.DeviceBenchmark
 import com.heardelock.experiment.ExperimentAssets
 import com.heardelock.experiment.ExperimentBenchmark
+import com.heardelock.experiment.LatencyStats
+import com.heardelock.experiment.ModelBenchmark
 import com.heardelock.experiment.SessionReplay
 import com.heardelock.ml.ModelStatus
 import com.heardelock.sensors.CombinedCrossingDetector
@@ -59,7 +61,10 @@ fun ExperimentsScreen() {
     val app = HearDeLockApp.instance
     val scope = rememberCoroutineScope()
     val results = remember { ExperimentAssets.results(ctx) }
-    var bench by remember { mutableStateOf(ExperimentBenchmark.load(ctx)) }
+    // A benchmark saved on this phone is shown only if it measured the packaged run (older results, e.g. bin1, are ignored);
+    // otherwise the packaged, measured Pixel benchmark of these models is shown.
+    val packagedBench = remember { ExperimentAssets.packagedBenchmark(ctx) }
+    var bench by remember { mutableStateOf(ExperimentBenchmark.load(ctx)?.takeIf { it.run != null && it.run == results?.run } ?: packagedBench) }
     var benchRunning by remember { mutableStateOf(false) }
     var benchMsg by remember { mutableStateOf<String?>(null) }
 
@@ -67,21 +72,24 @@ fun ExperimentsScreen() {
         Spacer(Modifier.height(8.dp))
         Text("Experiments & model evaluation", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Every number below comes from the actual evaluation files or from measurements on this phone. " +
-            "The evaluation models here are EXPERIMENTAL and are not used for normal monitoring.", style = MaterialTheme.typography.bodySmall)
+            "This screen uses its own packaged copy of the evaluated models; it never changes monitoring, which loads assets/models.", style = MaterialTheme.typography.bodySmall)
         if (results == null) Text("No experiment results are packaged in this build (run ml export_experiment.py and rebuild). " +
             "Metrics: not yet available.", color = Color(0xFFC62828))
 
         SensorDemoCard()
         AudioCards(results?.threshold)
 
-        SectionCard("D. Model evaluation (held-out test set)") {
+        SectionCard("D. Model evaluation — full final test") {
             if (results == null) Text("not yet available", color = NotMeasured) else {
                 StatusRow("Run / model", "${results.run} · ${results.selectedModel}")
                 StatusRow("Split", results.splitType)
                 StatusRow("Test recordings", results.testRecordings)
                 StatusRow("Decision rule", "p(lock) ≥ %.2f in %d consecutive window(s)".format(Locale.US, results.threshold, results.consecutive))
-                Text("Model selection (cross-validation, grouped by recording):", style = MaterialTheme.typography.bodySmall)
-                results.cv.forEach { (k, p, f) -> StatusRow("  $k ($p params)", "CV macro-F1 %.3f".format(Locale.US, f)) }
+                if (results.cv.isNotEmpty()) {
+                    Text("Model selection (cross-validation, grouped by recording):", style = MaterialTheme.typography.bodySmall)
+                    results.cv.forEach { (k, p, f) -> StatusRow("  $k ($p params)", "CV macro-F1 %.3f".format(Locale.US, f)) }
+                }
+                results.selectionNote?.let { StatusRow("Selection", it) }
                 val w = results.window.getValue("fp32")
                 Text("FP32, window level (${w.nLock} lock / ${w.nNotLock} not_lock windows):", fontWeight = FontWeight.SemiBold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -96,6 +104,7 @@ fun ExperimentsScreen() {
                 StatusRow("Lock recordings detected", "${s.detected}/${s.positives} (missed ${s.missed}, false early ${s.falseEarly})")
                 StatusRow("Detection delay (median / max)", "${fmtNum(s.delayMedianS)} / ${fmtNum(s.delayMaxS)} s from melody start")
                 StatusRow("Negative recordings with a false event", "${s.negativesWithFalseEvent}/${s.negatives}")
+                s.falseLockEvents?.let { n -> StatusRow("False lock events", "$n in " + (s.negativeAudioS?.let { "%.1f min".format(Locale.US, it / 60) } ?: "–") + " of negative audio") }
                 StatusRow("False alarms per hour", (s.falseAlarmsPerHour?.let { fmtNum(it) } ?: "–") + (s.falseAlarmNote?.let { " ($it)" } ?: ""))
             }
         }
@@ -105,32 +114,51 @@ fun ExperimentsScreen() {
                 val f = results.window.getValue("fp32"); val i = results.window.getValue("int8")
                 CompareBars("Model size (KiB)", results.sizeBytes["fp32"]!! / 1024.0, results.sizeBytes["int8"]!! / 1024.0, " KiB", higherIsBetter = false)
                 results.sizeReductionPercent?.let { Text("Size reduction: %.1f %%".format(Locale.US, it), style = MaterialTheme.typography.labelSmall) }
-                CompareBars("Accuracy (held-out windows)", f.accuracy, i.accuracy)
+                CompareBars("Accuracy (full final test windows)", f.accuracy, i.accuracy)
                 CompareBars("Precision (lock)", f.precision, i.precision)
                 CompareBars("Recall (lock)", f.recall, i.recall)
                 CompareBars("F1 (lock)", f.f1, i.f1)
-                Text("Confusion matrices — FP32:", style = MaterialTheme.typography.bodySmall); ConfusionMatrixView(f.cm)
+                Text("Confusion matrices (full final test) — FP32:", style = MaterialTheme.typography.bodySmall); ConfusionMatrixView(f.cm)
                 Text("INT8:", style = MaterialTheme.typography.bodySmall); ConfusionMatrixView(i.cm)
-                val b = bench
-                CompareBars("Pixel inference latency, median (ms)", b?.models?.get("fp32")?.inference?.medianMs, b?.models?.get("int8")?.inference?.medianMs, " ms", false)
-                CompareBars("Pixel inference latency, p95 (ms)", b?.models?.get("fp32")?.inference?.p95Ms, b?.models?.get("int8")?.inference?.p95Ms, " ms", false)
-                CompareBars("Pixel preprocessing + inference, median (ms)", b?.models?.get("fp32")?.total?.medianMs, b?.models?.get("int8")?.total?.medianMs, " ms", false)
-                CompareBars("Desktop (host) model latency, median (ms) — NOT phone", results.host["fp32"]?.modelMedianMs, results.host["int8"]?.modelMedianMs, " ms", false)
-                Text(b?.let { "On-device benchmark: ${it.device}, ${it.timestamp}, ${it.threads} threads, ${it.warmup} warm-up runs, " +
-                    "${it.models.values.first().inference.runs} timed runs per model on ${it.models.values.first().windows} identical test windows; " +
-                    "max |p(lock) − Python| FP32 ${fmtNum(it.models["fp32"]?.maxAbsDiffVsPython)}, INT8 ${fmtNum(it.models["int8"]?.maxAbsDiffVsPython)}" }
-                    ?: "Pixel latency: not yet measured on this phone — run the benchmark.", style = MaterialTheme.typography.labelSmall)
-                Button(enabled = !benchRunning, onClick = {
-                    benchRunning = true; benchMsg = "Benchmark running (FP32 and INT8)…"
-                    scope.launch {
-                        val r = withContext(Dispatchers.Default) { ExperimentBenchmark.run(ctx) }
-                        if (r != null) { val f2 = withContext(Dispatchers.IO) { ExperimentBenchmark.save(ctx, r) }; bench = r; benchMsg = "Saved ${f2.name} (exports folder)" }
-                        else benchMsg = "Benchmark unavailable: experiment models or test windows are missing in this build"
-                        benchRunning = false
-                    }
-                }) { Text(if (benchRunning) "Running…" else "Run on-device benchmark (FP32 vs INT8)") }
-                benchMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                results.host["fp32"]?.modelMedianMs?.let {
+                    CompareBars("Desktop (host) model latency, median (ms) — NOT phone", results.host["fp32"]?.modelMedianMs, results.host["int8"]?.modelMedianMs, " ms", false)
+                }
+                Text("Phone latency: see F. On-device benchmark.", style = MaterialTheme.typography.labelSmall)
             }
+        }
+
+        SectionCard("F. On-device benchmark (Pixel 7a)") {
+            val b = bench
+            if (b == null) Text("Pixel latency: not yet measured for these models — run the benchmark.", color = NotMeasured) else {
+                StatusRow("Device / time", "${b.device} · ${b.timestamp}")
+                StatusRow("Models", b.run ?: "–")
+                StatusRow("Runs", "${b.threads} threads, ${b.warmup} warm-up + ${b.models.values.first().inference.runs} timed runs per model")
+                b.subset?.let { StatusRow("Input windows", "${it.windows} identical windows (${it.lock} lock / ${it.notLock} not_lock)") }
+                Text("These benchmark windows are a latency / parity subset, NOT the accuracy result: accuracy is the full final test in D.",
+                    style = MaterialTheme.typography.labelSmall, color = Color(0xFFC62828))
+                val fp = b.models["fp32"]; val i8 = b.models["int8"]
+                StatusRow("Model size FP32 / INT8", "${fp?.sizeBytes ?: "–"} / ${i8?.sizeBytes ?: "–"} bytes" +
+                    (if (fp != null && i8 != null) " (INT8 %.0f %% smaller)".format(Locale.US, 100.0 * (1 - i8.sizeBytes.toDouble() / fp.sizeBytes)) else ""))
+                fun lat(m: ModelBenchmark?, pick: (ModelBenchmark) -> LatencyStats) = m?.let { pick(it) }?.let { "%.2f / %.2f ms".format(Locale.US, it.medianMs, it.p95Ms) } ?: "–"
+                StatusRow("Inference median / p95 — INT8", lat(i8) { it.inference })
+                StatusRow("Inference median / p95 — FP32", lat(fp) { it.inference })
+                StatusRow("Preprocessing (log-mel) — INT8 run", lat(i8) { it.preprocessing })
+                StatusRow("Total (preprocessing + inference) — INT8", lat(i8) { it.total })
+                StatusRow("Total (preprocessing + inference) — FP32", lat(fp) { it.total })
+                CompareBars("Inference median (ms)", fp?.inference?.medianMs, i8?.inference?.medianMs, " ms", false)
+                b.agreement?.let { (a, n) -> StatusRow("FP32 vs INT8 decisions", if (a == n) "agree on all $n benchmark windows" else "agree on $a of $n benchmark windows") }
+                StatusRow("max |p(lock) − Python|", "FP32 ${fmtNum(fp?.maxAbsDiffVsPython)}, INT8 ${fmtNum(i8?.maxAbsDiffVsPython)}")
+            }
+            Button(enabled = !benchRunning && results != null, onClick = {
+                benchRunning = true; benchMsg = "Benchmark running (FP32 and INT8)…"
+                scope.launch {
+                    val r = withContext(Dispatchers.Default) { ExperimentBenchmark.run(ctx) }
+                    if (r != null) { val f2 = withContext(Dispatchers.IO) { ExperimentBenchmark.save(ctx, r) }; bench = r; benchMsg = "Saved ${f2.name} (exports folder)" }
+                    else benchMsg = "Benchmark unavailable: experiment models or test windows are missing in this build"
+                    benchRunning = false
+                }
+            }) { Text(if (benchRunning) "Running…" else "Run on-device benchmark again (FP32 vs INT8)") }
+            benchMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
         Spacer(Modifier.height(24.dp))
     }

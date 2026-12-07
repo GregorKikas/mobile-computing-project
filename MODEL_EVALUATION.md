@@ -122,6 +122,23 @@ So `bin2` is more conservative: it removes the false alarms, at the cost of pock
 FP32 and INT8 make the same decision on all 200 windows (max |Δp| 0.012). At one window every 0.5 s, INT8 uses about
 1.3 % of the real-time budget.
 
+**Update (2026-12-07): the extra 0.6 gate has been REMOVED from the app.** The model metadata's rule (E0: p(lock) ≥ 0.50
+in 1 window) is now the only decision rule. The deployed result is therefore the "without gate" result: INT8 11/11
+lock recordings, 3 false lock events in 33.5 min. Both rules give the same INT8 result on the final test.
+
+**Deployed decision path before the removal, re-evaluated** (2026-12-07; `ml/src/evaluation/evaluate_gate.py`; result
+`evaluation_gate_0.6.json`):
+- **The rule on the phone:** the event state machine also requires the lock event's confidence at emission to be
+  ≥ 0.6 (`EventStateMachine.Config.minConfidence`). With K = 1 that is the first window ≥ 0.50; a rejected run is not
+  rescued by later windows.
+- **Re-evaluation on the same final-test sessions:**
+  - **INT8 (installed):** unchanged. 11/11 lock recordings, 3 false lock events in 33.5 min, median delay 0.53 s.
+  - **FP32:** 11/11, 2 false events. The iPhone-background event at 0.59 is rejected.
+- **Margins:** lock events fire at confidence ≥ 0.996, so the gate cannot cost a lock detection here. The INT8 false
+  events are at 0.836, 0.648 and 0.602, two of them close to the gate.
+- **Status:** these sessions were already used; this re-evaluates the frozen model under the deployed rule, not a new
+  independent test.
+
 **Known limits** (also stored in the model metadata): no independent Door 2 validation; no hand-held locks in the
 final test; the false-alarm rate is far above the proposal's goal of at most 1 per day.
 

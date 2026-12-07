@@ -54,6 +54,44 @@ class ExperimentDataTest {
         assertEquals(b, DeviceBenchmark.parse(b.toJson().toString()))
     }
 
+    @Test fun parsesAFinalCombinedEvaluationWithoutCvOrHostLatency() {
+        val sess = """{"detected": 11, "positive_recordings": 11, "missed": 0, "false_early_events": 0, "negative_recordings_with_false_event": 3,
+            "negative_recordings": 14, "negative_audio_s": 2010.0, "false_alarms_per_hour": 5.38, "false_lock_events": 3, "delay_s": {"median": 0.528, "max": 0.614}}"""
+        val j = """{"run": "final_combined_20261207/E0", "selected_model": "cnn", "split_type": "final test = new sessions", "cv": {},
+            "selection_note": "leave-one-session-out", "decision": {"threshold": 0.5, "consecutive": 1},
+            "fp32": {"window": ${win(1.0, 3)}, "session": $sess, "test_recordings": {"lock": 11, "not_lock": 14}}, "int8": {"window": ${win(1.0, 3)}, "session": $sess},
+            "optimization": {"fp32": {"size_bytes": 393920}, "int8": {"size_bytes": 108944}, "size_reduction_percent": 72.3}}"""
+        val r = ExperimentResults.parse(j)
+        assertTrue(r.cv.isEmpty()); assertTrue(r.host.isEmpty()); assertEquals("leave-one-session-out", r.selectionNote)
+        assertEquals(3, r.session.getValue("fp32").falseLockEvents); assertEquals(2010.0, r.session.getValue("fp32").negativeAudioS!!, 1e-9)
+        assertEquals("lock 11 · not_lock 14", r.testRecordings)
+        assertNull(ExperimentResults.parse(json).session.getValue("fp32").falseLockEvents)        // older exports still parse
+    }
+
+    @Test fun benchmarkKeepsItsRunSubsetAndAgreement() {
+        val l = LatencyStats.of(listOf(1.0, 2.0, 3.0))
+        val m = ModelBenchmark("int8", 108944, l, l, l, 1.0, 1.0, 1.0, 1.0, listOf(listOf(18, 0), listOf(1, 181)), 5e-7, 200)
+        val b = DeviceBenchmark("t", "Google Pixel 7a", 2, 20, mapOf("int8" to m), "final_combined_20261207/E0", BenchmarkSubset(200, 18, 182, "subset"), 200 to 200)
+        val back = DeviceBenchmark.parse(b.toJson().put("subset", org.json.JSONObject().put("windows", 200).put("lock", 18).put("not_lock", 182).put("note", "subset"))
+            .put("fp32_int8_agreement", org.json.JSONObject().put("agree", 200).put("windows", 200)).toString())
+        assertEquals(b, back)
+        val old = DeviceBenchmark.parse(DeviceBenchmark("t", "Google Pixel 7a", 2, 20, mapOf("int8" to m)).toJson().toString())
+        assertNull("an untagged (older) local result has no run, so the screen does not show it for a different model", old.run)
+    }
+
+    @Test fun packagedBenchmarkMatchesThePackagedEvaluationWhenPresent() {
+        val dir = File("experiment-assets/experiments")
+        val bf = File(dir, "device_benchmark_pixel7a.json")
+        if (!bf.exists()) return                                    // only in local builds with exported experiment assets
+        val r = ExperimentResults.parse(File(dir, "evaluation.json").readText())
+        val b = DeviceBenchmark.parse(bf.readText())
+        assertEquals("benchmark and evaluation must describe the same models", r.run, b.run)
+        val n = org.json.JSONObject(File(dir, "test_windows.json").readText()).getInt("count")
+        assertEquals(n, b.subset!!.windows)
+        val full = r.window.getValue("fp32").cm.flatten().sum()
+        assertTrue("the full final evaluation ($full windows) must not be the benchmark subset ($n)", full > n)
+    }
+
     @Test fun parsesTestWindows() {
         val bb = ByteBuffer.allocate(2 * 2 * 3).order(ByteOrder.LITTLE_ENDIAN); shortArrayOf(1, 2, 3, -1, -2, -3).forEach { bb.putShort(it) }
         val tw = TestWindows.parse("""{"count": 2, "samples_per_window": 3, "labels": ["lock", "not_lock"], "subtype": ["", "keypad"],

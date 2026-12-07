@@ -62,11 +62,13 @@ class EventStateMachineTest {
         assertTrue(l.events[0].detail.contains("after the door-close signal"))
     }
 
-    @Test fun lowConfidenceLockEventsAreIgnored() {
+    @Test fun everyConfirmedLockEventIsAcceptedTheModelMetadataAloneDefinesTheRule() {
+        // LockEventDetector already applied the metadata rule (e.g. E0: p(lock) >= 0.50 in 1 window); no second gate.
         armedAtHome()
         sm.handle(SmInput.DoorOpeningOnset(1_000, "barometer"))
-        val o = sm.handle(SmInput.SoundDetected(3_000, "lock", 0.4f))
-        assertTrue(o.events.isEmpty()); assertTrue(sm.micOn)
+        val o = sm.handle(SmInput.SoundDetected(3_000, "lock", 0.51f))
+        assertEquals(listOf(LoggedEventType.LOCK_SOUND_DETECTED), types(o))
+        assertNotNull(o.stopMic); assertFalse(sm.micOn)
     }
 
     @Test fun threeMinuteTimeoutWithoutLockIsLockNotDetected() {

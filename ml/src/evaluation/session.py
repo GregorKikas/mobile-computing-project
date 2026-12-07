@@ -6,6 +6,12 @@ Mirrors android LockEventDetector + MonitoringEngine:
 * a LOCK EVENT is confirmed when K consecutive windows have p(lock) >= T; consecutive positive windows belong to the
   same event (no duplicates); a new event needs a new run of positives after REFRACTORY_S;
 * stop-after-lock: the recording stops at the first confirmed event; otherwise it ends at the 180 s timeout.
+* optional confidence gate (``min_confidence``; default None = the deployed app since 2026-12-07, which has NO second
+  gate: the model metadata's T and K alone define the rule). It reproduces the former EventStateMachine minConfidence
+  (0.6, removed 2026-12-07) for re-evaluations: an event whose
+  confidence at emission (its peak so far, i.e. the first positive window when K = 1) is below the gate is REJECTED by
+  the state machine. Recording continues, and the detector keeps that event's state, so later positive windows of the
+  same run are merged into the rejected event and the refractory period starts from it (exactly as on the phone).
 Recording duration is never an input: the detector only sees the window probabilities in time order.
 """
 from __future__ import annotations
@@ -59,7 +65,7 @@ class LockEventDetector:
 
 
 def replay(starts_s: np.ndarray, p_lock: np.ndarray, threshold: float, consecutive: int, stop_after_lock: bool = True,
-           timeout_s: float = MAX_RECORDING_SECONDS) -> list[LockEvent]:
+           timeout_s: float = MAX_RECORDING_SECONDS, min_confidence: float | None = None) -> list[LockEvent]:
     det = LockEventDetector(threshold, consecutive)
     events = []
     for s, p in sorted(zip(starts_s.tolist(), p_lock.tolist())):
@@ -67,6 +73,8 @@ def replay(starts_s: np.ndarray, p_lock: np.ndarray, threshold: float, consecuti
             break
         ev = det.feed(s, p)
         if ev is not None:
+            if min_confidence is not None and ev.peak_p < min_confidence:
+                continue                                  # rejected by the state machine; the detector state remains
             events.append(ev)
             if stop_after_lock:
                 break
@@ -74,7 +82,7 @@ def replay(starts_s: np.ndarray, p_lock: np.ndarray, threshold: float, consecuti
 
 
 def evaluate_sessions(recordings: list[dict], probs_by_rec: dict[str, tuple[np.ndarray, np.ndarray]], threshold: float,
-                      consecutive: int, late_tolerance_s: float = 3.0) -> dict:
+                      consecutive: int, late_tolerance_s: float = 3.0, min_confidence: float | None = None) -> dict:
     """recordings: dicts with id, label (lock/not_lock), melody [s, e] or None, duration_s, subtype, position.
     probs_by_rec[id] = (window starts in s, p_lock). Positive: detected if the first event is confirmed within
     [melody start, melody end + late_tolerance_s]; an earlier event is a FALSE EARLY event (in stop-after-lock mode it
@@ -83,8 +91,8 @@ def evaluate_sessions(recordings: list[dict], probs_by_rec: dict[str, tuple[np.n
     rows, neg_s, cont_false = [], 0.0, 0
     for r in recordings:
         st, p = probs_by_rec[r["id"]]
-        ev = replay(st, p, threshold, consecutive, stop_after_lock=True)
-        allev = replay(st, p, threshold, consecutive, stop_after_lock=False)
+        ev = replay(st, p, threshold, consecutive, stop_after_lock=True, min_confidence=min_confidence)
+        allev = replay(st, p, threshold, consecutive, stop_after_lock=False, min_confidence=min_confidence)
         row = {"id": r["id"], "label": r["label"], "subtype": r.get("subtype"), "position": r.get("position"),
                "duration_s": r["duration_s"], "events_stop_mode": len(ev), "events_continuing": len(allev),
                "first_event_s": ev[0].decision_s if ev else None}
@@ -115,7 +123,7 @@ def evaluate_sessions(recordings: list[dict], probs_by_rec: dict[str, tuple[np.n
                     "positives": sum(1 for x in pos if g(x) == k)}
                 for k in sorted({g(x) for x in rows})}
     return {
-        "threshold": threshold, "consecutive": consecutive, "refractory_s": REFRACTORY_S, "late_tolerance_s": late_tolerance_s,
+        "threshold": threshold, "consecutive": consecutive, "min_confidence": min_confidence, "refractory_s": REFRACTORY_S, "late_tolerance_s": late_tolerance_s,
         "positive_recordings": len(pos), "detected": tp, "missed": sum(x["outcome"] == "missed" for x in pos),
         "false_early_events": sum(x["outcome"] == "false_early_event" for x in pos),
         "late_events": sum(x["outcome"] == "late_event" for x in pos),

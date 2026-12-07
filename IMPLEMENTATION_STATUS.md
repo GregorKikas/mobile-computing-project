@@ -84,6 +84,23 @@ Eligible: 109 recordings (27 lock: 14 hand / 13 pocket; 82 not_lock), 859 s, 5 o
 | Audio pipeline: every 1 s window on the 0.5 s grid of the microphone episode → log-mel → LiteRT → `LockEventDetector` (p(lock) ≥ T in K windows, merged, 5 s refractory); no audio stored while monitoring | ✅ (logic) / 🟡 (live) | Window grid + event rule parity with Python (`LockEventDetectorTest`, 42 shared cases); `AudioPipelineTest`; not yet run live with a monitoring model (none installed) |
 | LiteRT inference (int8 / fp32, 2 outputs) | ✅ | `ModelInferenceTest` on the Pixel 7a (2-output fixture); experiment models: on-device p(lock) = Python to 4 decimals |
 | MODEL NOT AVAILABLE behaviour | ✅ | Shown on device; `classify()` returns null; nothing simulated (still the case for builds without a monitoring model) |
+| **Redundant 0.6 confidence gate removed** (2026-12-07; `EventStateMachine`) | ✅ built and INSTALLED 2026-12-07 16:42:56 (backup `data/phone_backup_20261207_164236/`, 156 files verified and identical after the install; Home: E0 INT8 loaded, DISARMED) | The model metadata (`LockEventDetector`, E0: p ≥ 0.50, K = 1) alone defines the lock rule; every confirmed lock event is accepted.
+
+E0 final-test result unchanged (INT8 11/11, 3 false events). `EventStateMachineTest` 30 (low-confidence test replaced by "every confirmed lock event is accepted"); JVM 111 + 5 opt-in; Python 32/32 |
+| **E0 re-evaluated with the deployed 0.6 confidence gate** (2026-12-07; `src/evaluation/evaluate_gate.py`; replay `min_confidence` matches the phone) | ✅ | Final-test sessions, INT8 (installed): unchanged, 11/11 lock, 3 false lock events in 33.5 min, delay 0.53 s.
+
+Lock events at confidence ≥ 0.996; false events at 0.836 / 0.648 / 0.602. FP32 would drop to 2 false events (one at 0.59).
+
+Monitoring logic unchanged |
+| **Experiments tab shows E0** (2026-12-07; `ml/src/export/export_experiment_final.py`) | ✅ built and installed | D = E0 full final test: CM [[18, 0], [5, 4250]], 11/11 lock, P 0.783 / R 1.000, 3 false lock events in 33.5 min, delay 0.53 s.
+
+New section F = measured Pixel 7a benchmark from the packaged file, labelled as a 200-window latency subset (its confusion matrix is not shown).
+
+A benchmark saved on the phone is shown only if it measured the same run, so the stale bin1 result is hidden.
+
+`bin2` assets saved in `data/experiment_assets_bin2_snapshot_20261207_161709/`. Release APK 78 → 47 MB.
+
+**Installed 2026-12-07 16:23:05** (in-place update; backup `data/phone_backup_20261207_162242/`, 156 files verified and identical after the install; first install unchanged). Verified on the phone: D shows the E0 full final test, F shows the Pixel benchmark labelled as a subset, no bin1/bin2 text; Home shows E0 INT8 loaded, DISARMED |
 | **Monitoring model: E0 INT8** (final combined training; approved by the user 2026-12-07) | ✅ packaged and INSTALLED on the Pixel 7a 2026-12-07 15:37:25 (in-place update; backup `data/phone_backup_20261207_153655/`, 156 files verified; first-install time unchanged; all 156 files identical after the install; the app shows "Loaded: heardelock_cnn_final_combined_20261207_E0_int8 (INT8, 106 KiB)", DISARMED, microphone off) · ✅ Pixel benchmark 15:59: INT8 inference 1.76 ms median (FP32 3.04), total 6.25 ms; p(lock) equals Python to 5e-7 (debug build `com.heardelock.debug` alongside production) · first live monitoring session 15:44–15:51 by the user (History: 3 × Lock sound detected, 1 × Departure not verified; ground truth not yet reviewed) | `assets/models/heardelock.tflite` (108,944 B) + metadata (decision p ≥ 0.50, K = 1; limitations). Final test 11/11 lock, 3 false events in 33.5 min. JVM tests 108/108 (+5 opt-in), debug and release build. Next: on-device benchmark, live crossings |
 | Event state machine (binary): lock event ends the episode; door close never stops the mic; results Lock sound detected / Lock sound not detected within the observation period / Arrival — no lock sound heard / Verification unavailable; late crossing confirmation restores the 3-min window | ✅ | `EventStateMachineTest` 30 (incl. Android silencing → *Verification unavailable*, never *not detected*) + `DoorTriggerPipelineTest` 4 |
 | Alerts ("Lock sound not detected within the observation period", high priority) | 🟡 | Notification code done; not triggered physically (needs a monitoring model + a real door) |

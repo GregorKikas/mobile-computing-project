@@ -46,6 +46,8 @@ cd ml && .venv/Scripts/python -m pytest -q tests
   are used only by the Experiments screen. Installing a monitoring model needs `export_android.py --approve-production`
   and the user's approval.
 - `EventStateMachine` is pure Kotlin and fully unit-tested; extend the tests whenever transitions change.
+- The lock decision rule (p(lock) ≥ T in K windows) comes ONLY from the model metadata via `LockEventDetector`. Never add
+  a second confidence threshold in `EventStateMachine` (the old 0.6 `minConfidence` was removed on 2026-12-07).
 - Microphone with the screen off: every capture runs inside a `microphone` foreground service started from a visible
   tap. Collect uses `CollectRecordingService` (per recording); monitoring uses `MonitoringService`, armed with the mic
   off, and opens `AudioRecord` only from `startMic` after a state-machine trigger. Never record in a screen
@@ -57,6 +59,8 @@ cd ml && .venv/Scripts/python -m pytest -q tests
   benchmarks install ALONGSIDE the production app `com.heardelock`. They never replace it or touch its data. Check
   with `aapt2 dump badging` before installing anything. `android/app/benchmark-assets/` (git-ignored,
   debug-only; `ml/src/export/export_benchmark.py`) overrides the Experiments assets for the on-device benchmark.
+- Experiments tab assets = E0 (`export_experiment_final.py`): the full final evaluation plus the measured Pixel benchmark
+  (a 200-window latency subset, never shown as accuracy). Re-export them whenever the monitoring model changes.
 - Monitoring model: E0 INT8 (`final_combined_20261207/E0`), exported with `export_android.py --approve-production`
   after the user's approval on 2026-12-07.
 - `export_android.py` refuses synthetic runs; keep it that way.

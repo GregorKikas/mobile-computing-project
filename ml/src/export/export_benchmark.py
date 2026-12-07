@@ -4,8 +4,8 @@ on-device benchmark (androidTest ExperimentBenchmarkTest -> ExperimentBenchmark.
 Target: android/app/benchmark-assets/experiments/ (git-ignored; packaged ONLY into the debug build, application id
 com.heardelock.debug, where it overrides assets/experiments/). The production (release) app is never affected.
 Files: model_fp32.tflite and model_int8.tflite (byte copies of the evaluated files), model_metadata.json (class order and
-decision rule), test_windows.bin/json (identical raw 1 s int16 windows for both models, with Python's p(lock) for parity),
-and evaluation.json (marker only).
+decision rule) and test_windows.bin/json (identical raw 1 s int16 windows for both models, with Python's p(lock) for parity).
+The evaluation.json comes from the main experiment assets (export_experiment_final.py).
 Windows: the run's FINAL-TEST labelled windows: every lock window plus evenly spaced not_lock windows (default 200 in total).
 
 Usage: python -m src.export.export_benchmark --run final_combined_20261207/E0 [--n 200]
@@ -51,7 +51,6 @@ def main():
         "labels": ["lock" if w.y[i] == 0 else "not_lock" for i in keep], "subtype": [str(w.subtype[i]) for i in keep],
         "source": "final-test labelled windows (all lock + evenly spaced not_lock)",
         "python_p_lock_fp32": py["fp32"], "python_p_lock_int8": py["int8"]}, indent=1), encoding="utf-8")
-    (OUT / "evaluation.json").write_text(json.dumps({"run": a.run, "note": "debug-build benchmark assets only (no evaluation tables)"}), encoding="utf-8")
     agree = float(np.mean((np.array(py["fp32"]) >= md["decision"]["threshold"]) == (np.array(py["int8"]) >= md["decision"]["threshold"])))
     print(f"benchmark assets for {a.run}: {len(raw)} windows ({len(lock)} lock); FP32 {(d / 'model_fp32.tflite').stat().st_size} B "
           f"sha256 {hashlib.sha256((d / 'model_fp32.tflite').read_bytes()).hexdigest()[:16]}, INT8 {(d / 'model_int8.tflite').stat().st_size} B "

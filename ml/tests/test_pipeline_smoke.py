@@ -357,3 +357,19 @@ def test_iphone_import_resamples_properly_splits_long_recordings_and_skips_unkno
     spec = np.abs(np.fft.rfft(y[:16000].astype(float))); f = np.fft.rfftfreq(16000, 1 / 16000)
     assert abs(f[spec.argmax()] - 3000) <= 1.0                                 # pitch preserved by real resampling
     assert abs(np.sqrt(np.mean((y[:16000] / 32768.0) ** 2)) - 0.1 / np.sqrt(2)) < 0.005   # level kept as recorded
+
+
+def test_confidence_gate_matches_the_phone_state_machine():
+    import numpy as np
+    from src.evaluation.session import replay
+    st = np.arange(0, 20, 0.5)
+    p = np.zeros(len(st))
+    p[2], p[3] = 0.55, 0.99          # run 1: first window below the gate, then a strong window (merged into the rejected event)
+    p[6] = 0.95                      # run 2 starts 2 s later: still inside the 5 s refractory of the rejected event
+    p[20] = 0.90                     # run 3 at 10 s: a new event after the refractory period
+    no_gate = replay(st, p, 0.5, 1, stop_after_lock=False)
+    assert [round(e.decision_s, 1) for e in no_gate] == [2.0, 11.0]          # run 2 is blocked by the refractory period anyway
+    gated = replay(st, p, 0.5, 1, stop_after_lock=False, min_confidence=0.6)
+    assert [round(e.decision_s, 1) for e in gated] == [11.0]                  # run 1 rejected (0.55 at emission), not rescued by 0.99
+    assert replay(st, p, 0.5, 1, stop_after_lock=True, min_confidence=0.6)[0].decision_s == 11.0
+    assert replay(st, p, 0.5, 1, stop_after_lock=False, min_confidence=None) == no_gate   # default unchanged

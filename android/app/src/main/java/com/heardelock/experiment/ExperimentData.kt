@@ -28,12 +28,15 @@ object ExperimentAssets {
     const val METADATA = "$DIR/model_metadata.json"
     const val WINDOWS_JSON = "$DIR/test_windows.json"
     const val WINDOWS_BIN = "$DIR/test_windows.bin"
+    /** The MEASURED Pixel benchmark of the packaged models (ml/src/export/export_experiment_final.py); null if absent. */
+    const val BENCHMARK = "$DIR/device_benchmark_pixel7a.json"
     fun model(variant: String) = "$DIR/model_$variant.tflite"
     val VARIANTS = listOf("fp32", "int8")
 
     fun present(ctx: Context) = runCatching { ctx.assets.list(DIR)?.contains("evaluation.json") == true }.getOrDefault(false)
     fun results(ctx: Context): ExperimentResults? = runCatching { ExperimentResults.parse(ctx.assets.open(EVALUATION).bufferedReader().readText()) }.getOrNull()
     fun classifier(ctx: Context, variant: String, threads: Int = 2) = TfliteSoundClassifier.load(ctx, model(variant), METADATA, threads)
+    fun packagedBenchmark(ctx: Context): DeviceBenchmark? = runCatching { DeviceBenchmark.parse(ctx.assets.open(BENCHMARK).bufferedReader().readText()) }.getOrNull()
     fun testWindows(ctx: Context): TestWindows? = runCatching {
         TestWindows.parse(ctx.assets.open(WINDOWS_JSON).bufferedReader().readText(), ctx.assets.open(WINDOWS_BIN).use { it.readBytes() })
     }.getOrNull()
@@ -59,12 +62,12 @@ data class WindowMetrics(val accuracy: Double?, val precision: Double?, val reca
 
 data class SessionMetrics(val detected: Int, val positives: Int, val missed: Int, val falseEarly: Int, val negativesWithFalseEvent: Int,
                           val negatives: Int, val negativeAudioS: Double?, val falseAlarmsPerHour: Double?, val falseAlarmNote: String?,
-                          val delayMedianS: Double?, val delayMaxS: Double?) {
+                          val delayMedianS: Double?, val delayMaxS: Double?, val falseLockEvents: Int? = null) {
     companion object {
         fun parse(o: JSONObject) = SessionMetrics(o.optInt("detected"), o.optInt("positive_recordings"), o.optInt("missed"), o.optInt("false_early_events"),
             o.optInt("negative_recordings_with_false_event"), o.optInt("negative_recordings"), o.d("negative_audio_s"), o.d("false_alarms_per_hour"),
             o.optString("false_alarms_per_hour_note").ifEmpty { null }.takeIf { o.has("false_alarms_per_hour_note") && !o.isNull("false_alarms_per_hour_note") },
-            o.optJSONObject("delay_s")?.d("median"), o.optJSONObject("delay_s")?.d("max"))
+            o.optJSONObject("delay_s")?.d("median"), o.optJSONObject("delay_s")?.d("max"), o.i("false_lock_events"))
     }
 }
 
@@ -75,11 +78,13 @@ data class ExperimentResults(
     val cv: List<Triple<String, Int, Double>>, val testRecordings: String, val excluded: Int,
     val window: Map<String, WindowMetrics>, val session: Map<String, SessionMetrics>,
     val sizeBytes: Map<String, Long>, val sizeReductionPercent: Double?, val host: Map<String, HostLatency>,
+    /** How the model / epoch / threshold were selected, when there is no CV table (final_combined runs). */
+    val selectionNote: String? = null,
 ) {
     companion object {
         fun parse(text: String): ExperimentResults {
             val o = JSONObject(text)
-            val cv = o.getJSONObject("cv").let { c -> c.keys().asSequence().map { k -> c.getJSONObject(k).let { Triple(k, it.optInt("params"), it.optDouble("cv_macro_f1")) } }.toList() }
+            val cv = o.optJSONObject("cv")?.let { c -> c.keys().asSequence().map { k -> c.getJSONObject(k).let { Triple(k, it.optInt("params"), it.optDouble("cv_macro_f1")) } }.toList() } ?: emptyList()
             val opt = o.getJSONObject("optimization")
             val variants = ExperimentAssets.VARIANTS
             return ExperimentResults(
@@ -89,9 +94,10 @@ data class ExperimentResults(
                 variants.associateWith { WindowMetrics.parse(o.getJSONObject(it).getJSONObject("window")) },
                 variants.associateWith { SessionMetrics.parse(o.getJSONObject(it).getJSONObject("session")) },
                 variants.associateWith { opt.getJSONObject(it).getLong("size_bytes") }, opt.d("size_reduction_percent"),
-                variants.associateWith { v -> opt.getJSONObject(v).getJSONObject("host_latency").let { h ->
-                    HostLatency(h.getJSONObject("model_only").d("median_ms"), h.getJSONObject("model_only").d("p95_ms"),
-                        h.getJSONObject("preprocessing_plus_model").d("median_ms"), h.getJSONObject("preprocessing_plus_model").d("p95_ms")) } },
+                variants.mapNotNull { v -> opt.getJSONObject(v).optJSONObject("host_latency")?.let { h ->
+                    v to HostLatency(h.getJSONObject("model_only").d("median_ms"), h.getJSONObject("model_only").d("p95_ms"),
+                        h.getJSONObject("preprocessing_plus_model").d("median_ms"), h.getJSONObject("preprocessing_plus_model").d("p95_ms")) } }.toMap(),
+                o.optString("selection_note").ifEmpty { null },
             )
         }
     }
@@ -144,9 +150,17 @@ data class ModelBenchmark(val variant: String, val sizeBytes: Long, val preproce
     }
 }
 
-data class DeviceBenchmark(val timestamp: String, val device: String, val threads: Int, val warmup: Int, val models: Map<String, ModelBenchmark>) {
+/** The benchmark window subset (latency / parity inputs; NOT the accuracy result). */
+data class BenchmarkSubset(val windows: Int, val lock: Int, val notLock: Int, val note: String?)
+
+data class DeviceBenchmark(val timestamp: String, val device: String, val threads: Int, val warmup: Int, val models: Map<String, ModelBenchmark>,
+                           /** The evaluated run whose models were measured (null for older results: such a result is not shown). */
+                           val run: String? = null, val subset: BenchmarkSubset? = null,
+                           /** FP32 vs INT8 decisions that agree on the subset (agree, windows). */
+                           val agreement: Pair<Int, Int>? = null) {
     fun toJson() = JSONObject().apply {
         put("timestamp", timestamp); put("device", device); put("threads", threads); put("warmup", warmup)
+        run?.let { put("run", it) }
         put("note", "measured on this phone: preprocessing = log-mel of a 1 s window; inference = quantise + LiteRT invoke + dequantise")
         put("models", JSONObject().apply { models.forEach { (k, v) -> put(k, v.toJson()) } })
     }
@@ -154,7 +168,10 @@ data class DeviceBenchmark(val timestamp: String, val device: String, val thread
         fun parse(text: String): DeviceBenchmark {
             val o = JSONObject(text); val m = o.getJSONObject("models")
             return DeviceBenchmark(o.getString("timestamp"), o.getString("device"), o.getInt("threads"), o.getInt("warmup"),
-                m.keys().asSequence().associateWith { ModelBenchmark.parse(m.getJSONObject(it)) })
+                m.keys().asSequence().associateWith { ModelBenchmark.parse(m.getJSONObject(it)) },
+                o.optString("run").ifEmpty { null },
+                o.optJSONObject("subset")?.let { BenchmarkSubset(it.optInt("windows"), it.optInt("lock"), it.optInt("not_lock"), it.optString("note").ifEmpty { null }) },
+                o.optJSONObject("fp32_int8_agreement")?.let { it.optInt("agree") to it.optInt("windows") })
         }
     }
 }
@@ -209,6 +226,7 @@ object ExperimentBenchmark {
         val lm = LogMelProcessor()
         val floats = tw.windows.map { w -> FloatArray(w.size) { w[it] / 32768f } }
         val models = LinkedHashMap<String, ModelBenchmark>()
+        val probs = HashMap<String, List<Float>>(); var decisionT = 0.5f
         for (v in ExperimentAssets.VARIANTS) {
             val clf = ExperimentAssets.classifier(ctx, v, threads)
             val st = clf.status as? ModelStatus.Loaded ?: continue
@@ -221,6 +239,7 @@ object ExperimentBenchmark {
                 pre += (t1 - t0) / 1e6; inf += (t2 - t1) / 1e6; tot += (t2 - t0) / 1e6
             }
             val p = feats.map { clf.classify(it)!!.probabilities[AudioConfig.LOCK] ?: 0f }
+            probs[v] = p; decisionT = clf.decision.threshold
             val cm = BinaryMetrics.confusion(tw.labels, p, clf.decision.threshold)
             val py = tw.pythonP[v].orEmpty()
             models[v] = ModelBenchmark(v, st.sizeBytes, LatencyStats.of(pre), LatencyStats.of(inf), LatencyStats.of(tot), BinaryMetrics.accuracy(cm),
@@ -228,7 +247,12 @@ object ExperimentBenchmark {
                 if (py.size == p.size) p.indices.maxOf { kotlin.math.abs(p[it] - py[it]) } else null, p.size)
         }
         if (models.isEmpty()) return null
-        return DeviceBenchmark(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()), "${Build.MANUFACTURER} ${Build.MODEL}", threads, WARMUP, models)
+        val ps = ExperimentAssets.VARIANTS.mapNotNull { v -> probs[v] }
+        val agree = if (ps.size == 2) ps[0].indices.count { (ps[0][it] >= decisionT) == (ps[1][it] >= decisionT) } to ps[0].size else null
+        val subset = BenchmarkSubset(tw.windows.size, tw.labels.count { it == AudioConfig.LOCK }, tw.labels.count { it != AudioConfig.LOCK },
+            "latency / parity subset - NOT the accuracy result")
+        return DeviceBenchmark(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()), "${Build.MANUFACTURER} ${Build.MODEL}", threads, WARMUP, models,
+            ExperimentAssets.results(ctx)?.run, subset, agree)
     }
 
     fun resultFile(ctx: Context) = File(File(ctx.filesDir, "experiments").apply { mkdirs() }, "device_benchmark.json")

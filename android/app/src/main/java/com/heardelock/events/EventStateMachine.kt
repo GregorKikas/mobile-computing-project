@@ -89,7 +89,6 @@ class EventStateMachine(val config: Config = Config()) {
         val cancelledTriggerGraceMs: Long = 15_000,
         val departureLookbackMs: Long = 10 * 60_000,
         val arrivalMinAwayMs: Long = 60_000,
-        val minConfidence: Float = 0.6f,
         /** false = MODEL NOT AVAILABLE: episodes end with VERIFICATION_UNAVAILABLE instead of a lock result. */
         val modelAvailable: Boolean = true,
     )
@@ -199,8 +198,9 @@ class EventStateMachine(val config: Config = Config()) {
             is SmInput.SoundDetected -> {
                 val ep = episode
                 // Only a confirmed lock event counts. "not_lock" and any other label are ignored: they never end the
-                // episode early and never prove that the door is unlocked.
-                if (ep != null && input.label == "lock" && input.confidence >= config.minConfidence) {
+                // episode early and never prove that the door is unlocked. The decision rule (p(lock) >= T in K windows)
+                // is applied ONLY by LockEventDetector, from the model's metadata; there is no second confidence gate here.
+                if (ep != null && input.label == "lock") {
                     val probs = input.probabilities.ifEmpty { null }
                     ep.lockHeard = true
                     val after = (t - ep.startMs) / 1000.0
