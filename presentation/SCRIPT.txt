@@ -3,11 +3,11 @@ HearDeLock: speaker script
 
 Deck:     presentation/dist/HearDeLock.html  (open in Chrome, press F for full screen)
 Controls: Right arrow / Space / click = next build step,  Left arrow = back,  Home / End
-Length:   about 22 minutes at a calm pace. Andrii: slides 1-4, 11-15, 18-24. Gregor: slides 5-10, 16-17.
+Length:   about 24 minutes at a calm pace. Andrii: slides 1-4, 11-15, 18-26. Gregor: slides 5-10, 16-17.
 Cues:     [click] means advance once. Every click reveals the next piece of the slide, so say the
           sentence after the cue while it animates in.
-Short on time? Skip slide 5 (method), 10 (trigger limits), 17 (Android) and 20-21
-          (exploration details). Don't skip slide 14 (final test) or 22 (limitations).
+Short on time? Skip slide 5 (method), 10 (trigger limits), 17 (Android) and 20 and 22-23
+          (exploration details). Don't skip slide 14 (final test) or 24 (limitations).
 
 
 ------------------------------------------------------------------
@@ -307,7 +307,39 @@ embedding, a prototype.
 
 
 ------------------------------------------------------------------
-20  Exploration: other doors                    ANDRII   ~0:45
+20  Exploration: front ends                     ANDRII   ~0:50
+------------------------------------------------------------------
+Since then I tried changing what goes into the matcher, keeping everything causal and with
+no door-specific numbers.
+[click]  Plain AST, AST after a high-pass filter, and a level-normalising front end all stay
+         weak on the next-day files.
+[click]  What works is a "prominence" front end: each frequency band minus its neighbours.
+         Pocket rumble and slow tilt cancel out, narrow tones stay. On the next-day files it
+         reaches 0.98 in hand and 0.80 in the pocket, catching 80 and 68 percent at about
+         two false alarms per hour.
+[click]  The catch: on its own it fires on 58 of 240 public sounds. Combining it with AST
+         brings that to 30, but halves the recall. And this uses the same disputed next-day
+         files, so it's a lead, not a result.
+
+
+------------------------------------------------------------------
+21  Exploration: clean Pixel labels             ANDRII   ~1:00
+------------------------------------------------------------------
+To get away from the disputed files, I re-ran this on Gregor's recordings from Door 1 on
+the Pixel, where every melody span was reviewed. Enrol three hand-held locks from day one,
+then test eleven pocket locks from day two.
+[click]  Our CNN trained on those three clips finds none, and AST alone finds about a third.
+[click]  The prominence matcher finds all of them, which is the same recall as E0, our model
+         trained on all the data. Its false alarms are in the same range: about 3.6 per hour
+         against E0's 5, and 4 percent of hard negatives like keypad tones.
+[click]  Two catches. It needs the melody marked by hand at enrolment; with automatic
+         cropping it found nothing. And it can't tell doors apart: enrolled on Door 2, it
+         fired on every Door 1 lock. So it's a promising way to enrol a new lock, on one
+         door and one phone, not something in the app yet.
+
+
+------------------------------------------------------------------
+22  Exploration: other doors                    ANDRII   ~0:45
 ------------------------------------------------------------------
 We also wanted to check we hadn't tuned everything to our own door, so we used the public
 ESC-50 dataset.
@@ -319,7 +351,7 @@ ESC-50 dataset.
 
 
 ------------------------------------------------------------------
-21  Exploration: cost and lessons               ANDRII   ~0:45
+23  Exploration: cost and lessons               ANDRII   ~0:45
 ------------------------------------------------------------------
 [click]  The catch is size. AST is about 86 megabytes in int8, roughly 800 times our CNN.
          We only measured its speed on a laptop, not yet on a phone. It could be acceptable
@@ -333,7 +365,7 @@ ESC-50 dataset.
 
 
 ------------------------------------------------------------------
-22  Limitations                                 ANDRII   ~1:00
+24  Limitations                                 ANDRII   ~1:00
 ------------------------------------------------------------------
 Before the plan, here is what we can't claim.
 
@@ -356,13 +388,14 @@ departures with E0.
 
 
 ------------------------------------------------------------------
-23  Status and targets                          ANDRII   ~0:50
+25  Status and targets                          ANDRII   ~0:50
 ------------------------------------------------------------------
 Where we are. Done: the app and its service, the combined door trigger at 40 of 44 live
 crossings, and the E0 lock model running on the phone.
 
 [click]  In progress: a new recording session to compare E0 and E3 fairly, Pixel
-         recordings at the second door, and the one-shot exploration.
+         recordings at the second door, and one-shot enrolment, which matched E0's recall
+         on Door 1 in a first test.
 [click]  Next: a long everyday run for false triggers, live departures and arrivals, and
          battery and microphone time.
 [click]  Against our proposal targets: 11 of 11 at our own door, but pocket-only and small.
@@ -372,7 +405,7 @@ crossings, and the E0 lock model running on the phone.
 
 
 ------------------------------------------------------------------
-24  Questions                                   BOTH     ~0:15
+26  Questions                                   BOTH     ~0:15
 ------------------------------------------------------------------
 To sum up: no new hardware, the microphone runs only at the door, and a small model on the
 phone already finds the lock in our tests. False alarms and other doors are the next
