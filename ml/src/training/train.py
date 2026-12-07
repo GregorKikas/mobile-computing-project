@@ -74,6 +74,22 @@ def split_dev_test(recs, test_occasion: str = "auto", test_position: str | None 
             f"test = collection occasion {choice} (held out; not used for model selection)")
 
 
+USED_EVALUATION_FILE = Path("dataset/raw/evaluation_history.json")
+
+
+def check_test_not_used(test, history: Path = USED_EVALUATION_FILE) -> None:
+    """Refuses a final test set that contains recordings of an already-used evaluation occasion
+    (dataset/raw/evaluation_history.json): such data is development data and cannot be an independent test again."""
+    if not test or not history.exists():
+        return
+    used = {Path(f).name for v in json.loads(history.read_text(encoding="utf-8")).values() for f in v.get("recordings", [])}
+    hit = sorted(Path(r.filename).name for r in test if Path(r.filename).name in used)
+    if hit:
+        raise SystemExit(f"refused: {len(hit)} test recording(s) belong to an already-used evaluation occasion ({history}); "
+                         f"they are development data now. Hold out a NEW collection occasion, or use --test-occasion none "
+                         f"(e.g. {hit[:3]})")
+
+
 def macro_f1(y, p_lock, t=0.5):
     from sklearn.metrics import f1_score
     pred = np.where(p_lock >= t, 0, 1)
@@ -151,6 +167,7 @@ def main():
             r.excluded = "failed validation"
     recs = usable(all_recs)
     dev, test, split_type = split_dev_test(recs, a.test_occasion, a.test_position)
+    check_test_not_used(test)
     print(json.dumps(summary(all_recs), indent=1))
     print(f"split: {split_type}; recordings dev/test = {len(dev)}/{len(test)}")
     for name, part in (("dev", dev), ("test", test)):

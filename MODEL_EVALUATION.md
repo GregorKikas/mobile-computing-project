@@ -95,6 +95,101 @@ So `bin2` is more conservative: it removes the false alarms, at the cost of pock
 
 **Not production-ready.**
 
+### Controlled experiments (2026-12-07): volume, background mixing, normalisation; leave-one-session-out
+
+**EXPERIMENTAL; no model is selected or exported.**
+- **Code:** `ml/src/experiments/loso.py`.
+- **Results:** `ml/models/exp_loso_20261207/` (git-ignored), including `report.md` with every table and
+  `false_events_summary.json`.
+
+**Setup:**
+- **Factors:** each configuration changes one factor of the `bin2` recipe. The four-block CNN, the data
+  (110 recordings, Door 1) and the seeds stay the same.
+- **Folds:** one per collection session, 5 in all.
+  - occ0 has no lock recording and only measures false positives.
+  - occ3 has only 2 lock and 2 not_lock recordings.
+  - occ4 (23:22–23:54) is **design-informed**: these methods were designed after studying its errors.
+- **Selection:** epoch and threshold are chosen on the pooled out-of-fold predictions they are reported on. The
+  numbers are optimistic; the comparison is the point.
+- **Augmentation sources:** background for mixing always comes from training sessions. Background mixing is applied
+  equally to not_lock windows, so loud background is never a cue for "lock".
+- **Stress tests:** use only the held-out session's own windows and background.
+
+| Config | Change | Pocket rec. | Hand rec. | Precision / recall (window) | Macro-F1 | CM [[TP,FN],[FP,TN]] | Real false lock events* |
+|---|---|---|---|---|---|---|---|
+| E0 | `bin2` recipe (±6 dB, global normalisation) | 8/14 | 14/14 | 1.000 / 0.647 | 0.891 | [[22, 12], [0, 1489]] | 0 |
+| E1 | ±12 dB gain | 8/14 | 14/14 | 0.880 / 0.647 | 0.870 | [[22, 12], [3, 1486]] | 2 |
+| E2 | ±20 dB gain | 8/14 | 14/14 | 0.880 / 0.647 | 0.870 | [[22, 12], [3, 1486]] | 2 |
+| **E3** | **real background at 5/10/15/20 dB** | **13/14** | 14/14 | 0.906 / **0.853** | **0.938** | [[29, 5], [3, 1486]] | 3 (2 recordings) |
+| E4 | per-window level normalisation | 8/14 | 14/14 | 1.000 / 0.647 | 0.891 | [[22, 12], [0, 1489]] | 0 |
+| E5 | per-band normalisation | 10/14 | 14/14 | 0.889 / 0.706 | 0.891 | [[24, 10], [3, 1486]] | 3 (keypad / unlock) |
+| E6 | ±20 dB + background | 13/14 | 14/14 | 0.848 / 0.824 | 0.916 | [[28, 6], [5, 1484]] | 4 |
+| E7 | ±20 dB + background + per-window | 8/14 | 14/14 | 0.957 / 0.647 | 0.884 | [[22, 12], [1, 1488]] | 1 |
+
+\* In 11.5 min of negative audio, excluding two old door_close clips that end with the real lock melody's onset. These
+are counts; 11.5 min is far too little for a per-hour rate.
+
+**Findings:**
+- **Real-background mixing (E3) is the only change that recovers the weak pocket melodies.** It detects 13/14 pocket
+  recordings against 8/14 and is better at every stress ratio: pocket windows at 5/10/15/20 dB 8/7/11/12 of 19,
+  against 6/6/6/6.
+- **E3's cost** is 3 false events in two ordinary hand recordings (23:39:51, and the 170 s TV/music recording
+  23:50:06).
+- **Gain augmentation alone (E1, E2) does not help pocket recall**, but it removes the baseline's collapse when audio
+  is 20 dB louder (false-positive windows 74/506 → 3/506).
+- **Per-window normalisation (E4, E7) does not help pocket recall,** and it cancels the background-mixing gain when
+  combined (E7). Quiet audio (−20 dB) also gets worse, probably because of the log floor.
+- **Per-band normalisation (E5)** recovers 2 pocket recordings but raises false events on keypad / unlock melodies.
+- **Every configuration is perfect without the design-informed occ4 fold.** All differences come from occ4, so the
+  evidence is weak and biased in favour of the new methods.
+- **Model cost:** the size is unchanged. INT8 is 108,944–109,472 B and agrees with Keras on 100 % of predictions. The
+  normalisation layers convert to INT8 without problems.
+
+**Conclusion:** E3 is the most promising candidate for the next independent test. It is not adopted. A NEW collection
+session must decide it, before any model is retrained for production. Monitoring keeps MODEL NOT AVAILABLE.
+
+### Investigation (2026-12-07): bin2 pocket misses, keypad / unlock audit, Door 2
+
+Diagnosis only: nothing was retrained or tuned, and no threshold, annotation or model changed. **The 23:22–23:54 occasion is now marked
+as a USED evaluation set** (`ml/dataset/raw/evaluation_history.json`). It is development data from now on, and the next
+final test must be a new occasion.
+
+**Pocket misses (23:35:34, 23:43:39, 23:46:14, 23:52:21):** the complete locking melody is present in all four.
+- **Same melody:** same notes (≈ 2612 → 2090/4179 → 3507 Hz) and same timing as the detected recordings.
+- **Weaker melody:** much lower melody-to-background ratio, middle note 5–13 dB and last note 16–20 dB, against
+  15–25 and 27–38 dB in most detected ones.
+- **Louder background:** −56 to −61 dBFS, against −72 to −76 dBFS for every development pocket lock recording.
+- **Best p(lock):** at any window offset 0.05–0.72, so the 0.5 s grid is not the main cause.
+- **The door thud** before the melody raises p in 2 of the 4 (0.05 → 0.41 and 0.12 → 0.41), a mild reliance on context.
+
+**Level sensitivity:** Door 1 lock recordings that score 1.0 fall to 0.01–0.09 when turned up by 26 dB, and
+level-matching the missed recordings down makes them worse. Training gain augmentation is only ±6 dB, with fixed
+input normalisation.
+
+**Development data:** only 5 pocket lock recordings (4 lock windows; the 20:04:01 window was dropped), all 3 s clips,
+all with quiet backgrounds, from 2 occasions. Cross-validation grouped by recording reached 1.000 against a held-out
+recall of 0.59: it shares occasions between folds and has 2–3 positives per fold, so it is optimistic.
+
+**Keypad and unlock melody** (Door 1, eligible, checked by eye on spectrograms):
+- **12 recordings with keypad beeps** (2656 Hz). **11 of them also contain the electronic unlock melody**: an
+  alternating ≈ 4062/4344 Hz figure with half-frequency partials, about 0.6–0.8 s after the bolt click.
+- 12:49:17 ends before its unlock melody. No unlock-only recording was confirmed.
+- 5 of the 11 are confirmed by an automatic detector that is 9/10 with 0 false on Door 2. The other 6 are faint and
+  confirmed by eye.
+- **Split:** 4 keypad / 3 unlock in the earlier occasions, 8 / 8 in 23:22–23:54. **By position (unlock):** pocket 6,
+  hand 5.
+- The `negative_subtype` field holds a single value. Two recordings carry keypad content without a keypad subtype:
+  20:03:16 (door_open) and 23:53:30 (unspecified). A multi-value content tag would need a new sidecar file; not applied.
+
+**Door 2 audio** (`door-audio-2026-12-07.zip`):
+- **Recorder:** an iPhone at 22.05 kHz, 25 dB louder than the Pixel, no app metadata and no position.
+- **Content:** 10 lock, 10 opening (keypad 2437 Hz + unlock 4031/4312 Hz), 5 door sounds, 3 background (9 min).
+- **Melody:** the lock melody has the same three-note figure (2590 → 4168 → 3473 Hz), 0.3–1.0 % lower than Door 1's,
+  with a different ratio per note, so the lock itself is tuned differently.
+- **Frozen bin2 (p ≥ 0.80):** 0 of 10 Door 2 locks (max p 0.003), 0 false events in 18 negatives (1,598 windows).
+  Level-matching does not help (max 0.047). The cross-door result is confounded by the different device.
+- **Melody intervals** come from the tone rule only (a proxy, not reviewed).
+
 ## 1. Data (`bin1`; export `heardelock_dataset_20261206_200728`, Pixel 7a, one door)
 
 | | Recordings | Audio | Hand / pocket |

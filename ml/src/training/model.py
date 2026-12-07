@@ -7,20 +7,61 @@ Candidates (selected by recording-grouped cross-validation, train.py):
   cnn_small  3 conv blocks (8/16/32) + global max pooling (a short melody anywhere in the window); ~6k parameters
   cnn        the proposal's 4-block CNN (16/32/64/128) + global average pooling; ~98k parameters
 All use only TFLite builtin ops that have int8 kernels (conv, max-pool, mean, max, concat, fully connected, softmax).
+
+Input normalisation (``norm``; experiments 2026-12-07, default "global" = bin1/bin2):
+  global  (x - mean) / std with one training-set scalar mean and variance (level-DEPENDENT: a gain change shifts x)
+  window  subtract the window's own mean log-mel first: a gain change (a constant log offset) cancels exactly
+  band    subtract each mel band's mean over the window's 98 frames: cancels gain AND the stationary background spectrum
+The per-window / per-band step is a layer inside the model, so the phone's preprocessing does not change.
 """
 from __future__ import annotations
 
+import numpy as np
 import tensorflow as tf
 from tensorflow.keras import layers, regularizers
 
 from src.preprocessing.features import CLASS_LABELS, N_FRAMES, N_MELS
 
 CANDIDATES = ("linear", "cnn_small", "cnn")
+NORMS = ("global", "window", "band")
 
 
-def build_model(mean: float, var: float, kind: str = "cnn", n_classes: int = len(CLASS_LABELS)) -> tf.keras.Model:
+@tf.keras.utils.register_keras_serializable(package="heardelock")
+class WindowMeanNorm(layers.Layer):
+    """x - mean over the whole window (log-mel): removes the overall level."""
+    def call(self, x):
+        return x - tf.reduce_mean(x, axis=[1, 2, 3], keepdims=True)
+
+
+@tf.keras.utils.register_keras_serializable(package="heardelock")
+class BandMeanNorm(layers.Layer):
+    """x - mean over time per mel band: removes the overall level and the stationary background spectrum."""
+    def call(self, x):
+        return x - tf.reduce_mean(x, axis=1, keepdims=True)
+
+
+def pre_normalise(X: np.ndarray, norm: str) -> np.ndarray:
+    """NumPy twin of the per-window / per-band layer (used to compute the Normalization statistics)."""
+    if norm == "global":
+        return X
+    if norm == "window":
+        return X - X.mean(axis=(1, 2, 3), keepdims=True)
+    if norm == "band":
+        return X - X.mean(axis=1, keepdims=True)
+    raise ValueError(f"unknown norm {norm!r}; choose from {NORMS}")
+
+
+def build_model(mean: float, var: float, kind: str = "cnn", n_classes: int = len(CLASS_LABELS), norm: str = "global") -> tf.keras.Model:
+    """[mean], [var]: statistics of pre_normalise(X_train, norm)."""
     inp = layers.Input(shape=(N_FRAMES, N_MELS, 1), name="log_mel")
-    x = layers.Normalization(mean=mean, variance=var, name="norm")(inp)
+    x = inp
+    if norm == "window":
+        x = WindowMeanNorm(name="window_norm")(x)
+    elif norm == "band":
+        x = BandMeanNorm(name="band_norm")(x)
+    elif norm != "global":
+        raise ValueError(f"unknown norm {norm!r}; choose from {NORMS}")
+    x = layers.Normalization(mean=mean, variance=var, name="norm")(x)
     if kind == "linear":
         x = layers.Reshape((N_FRAMES, N_MELS))(x)
         x = layers.Concatenate()([layers.GlobalMaxPooling1D()(x), layers.GlobalAveragePooling1D()(x)])

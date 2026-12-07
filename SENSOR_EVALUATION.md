@@ -722,6 +722,30 @@ local and not in Git.
   strongest non-crossing candidates seen so far (9.5 µT at home, 9.9 µT in the corridor, §8–10).
 - Any change to the threshold needs a long everyday recording with raw data to measure its false-trigger cost.
 
+## 14. Door 2: Sensor Logger recordings (2026-12-06 15:11 pocket, 15:13 hand), replay only
+
+**Recordings:** `2026-12-06_15-11-21.zip` (pocket, 124 s) and `2026-12-06_15-13-31.zip` (hand, 61 s).
+- **Recorded on an iPhone 15 Pro, not the Pixel 7a.** The iOS calibrated magnetometer runs at 100 Hz.
+- **The uncalibrated field reads 750–850 µT**, dominated by the phone's own magnets, so only the calibrated field is
+  meaningful.
+- **No annotations**, and the number and direction of crossings are not recorded.
+
+**Signal:**
+- **No door-frame dips:** |B| varies smoothly between 46 and 54 µT. There are no short dips deeper than 2.2 µT, against
+  12 (pocket) and 5 (hand) dips deeper than 5 µT in the Door 1 Pixel recordings.
+- **Continuous rotation:** the heading turns about 360° every 5–10 s, with no straight-walking stretches (Door 1 had
+  13–23).
+- **Not a constant sensor offset:** removing one does not remove the ≈ 6 µT swings.
+
+**Replay of the frozen production `CombinedCrossingDetector`** (`SensorLoggerReplayTest`, 20 Hz and 100 Hz):
+- **No crossing at all** in either recording: no event from the dip detector and none from the combined detector.
+- The level-change detector logged 12 broad dips (≈ 5–6 µT, about every 10 s) in the pocket recording, each discarded
+  as longer than 2.5 s. It logged nothing in the hand recording.
+
+**Not established:** detection and direction accuracy. These need the true crossing count and directions. The
+missing dip may come from Door 2's frame or from iOS's calibrated output; a Pixel recording at Door 2 would decide.
+No thresholds were changed, and no everyday false-trigger rate can be drawn from these recordings.
+
 ## 13. Decision (2026-12-06): combined detector accepted for the apartment door
 
 The user accepted the combined magnetometer detector for the apartment-door prototype, with both algorithms

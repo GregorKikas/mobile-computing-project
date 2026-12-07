@@ -43,6 +43,22 @@ Legend:
 | Home Wi-Fi context (no scans, UNKNOWN_SSID handling, RSSI, timestamps) | 🟡 | Implemented; departure/arrival via real Wi-Fi changes not tested |
 | Step detector (supporting context only) | ✅/🟡 | Registered on the phone; "stationary" displayed; not used as a trigger |
 | ~~Four sound classes~~ → **binary `lock` / `not_lock`** (2026-12-06): non-destructive mapping lock→lock, door_open/door_close/other/unlock→not_lock; negative subtypes are metadata only; models with another class order refused in the app and both exports | ✅ | `SoundClassesTest` (Kotlin ↔ Python classes, mapping, window grid), `DatasetModelTest`, pytest binary-mapping tests |
+| **Controlled LOSO experiments E0–E7** (2026-12-07; `ml/src/experiments/loso.py`, results `ml/models/exp_loso_20261207/`) | ✅ run · EXPERIMENTAL, nothing selected | Leave-one-session-out on Door 1 (5 sessions; occ4 flagged design-informed).
+
+Real-background mixing at melody-to-background ratios 5/10/15/20 dB (E3): pocket 13/14 (baseline 8/14), window recall 0.853 vs 0.647, macro-F1 0.938 vs 0.891, but 3 real false events vs 0.
+
+Gain ±12/±20 dB: no pocket gain, but robust to +20 dB input. Per-window normalisation: no gain. Per-band: keypad false events.
+
+All differences come from the design-informed session; a NEW session must decide.
+
+New guard: `train.py` refuses a test set from `evaluation_history.json`. New options in `prepare.py` / `model.py` keep bin1/bin2 defaults |
+| **Investigation 2026-12-07** (no training or tuning): bin2 pocket misses, keypad / unlock audit, Door 2 | ✅ analysed | Pocket misses: complete melody present, but weak (lower melody-to-background ratio) over louder backgrounds; the model is level-sensitive (±6 dB gain augmentation); development has only 5 quiet pocket lock clips (4 windows).
+
+Keypad audit: 12 recordings with keypad beeps, 11 with the unlock melody (included in keypad recordings; no standalone recordings needed).
+
+Occasion 23:22–23:54 marked USED (`ml/dataset/raw/evaluation_history.json`).
+
+Door 2 (iPhone recordings): the production detector fires 0 times (no frame dips in iOS's calibrated field); the lock melody has the same figure, 0.3–1 % lower; frozen bin2 detects 0/10 Door 2 locks with 0 false. That is cross-door AND cross-device; it needs Pixel recordings via Collect. MODEL_EVALUATION.md and SENSOR_EVALUATION.md §14 |
 | **Run `bin2`** (2026-12-07; test = whole occasion 23:22–23:54, never used for selection, threshold or calibration) | ✅ trained and evaluated · EXPERIMENTAL only | CV: linear 0.827, small CNN 0.948, **four-block CNN 1.000** (selected, 17 epochs); rule p(lock) ≥ 0.80, K = 1.
 
 Held-out, FP32 = INT8: precision 1.000, recall 0.591, macro-F1 0.869, CM [[13, 9], [0, 1150]]; sessions 11/15 (pocket 5/9), 0/21 false.

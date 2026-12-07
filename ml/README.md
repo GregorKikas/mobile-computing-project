@@ -37,6 +37,8 @@ All commands run from `ml/` with the venv's python (`.venv\Scripts\python -m ...
 | `python -m src.sensors.analyze_trace <trace.csv>` | Plots a door-sensor trace exported from the app |
 | `python -m src.dataset.make_synthetic_smoke` | SYNTHETIC smoke-test data (pipeline check only; flagged, never exportable) |
 | `python -m src.export.make_instrumented_fixture --run smoke` | Test-APK-only model fixture for the on-device inference test |
+| `python -m src.experiments.loso --config E3_bgsnr` / `--report` | Controlled leave-one-session-out experiments (volume, background mixing, normalisation); results in `models/exp_loso_20261207/` |
+| `python -m src.evaluation.compare_runs --base bin1 --target bin2` | Compares two runs on the target's held-out inputs (refuses if they overlap) |
 | `python -m src.evaluation.make_lock_event_vectors` | Regenerates the window-grid / lock-event parity vectors shared with Kotlin |
 
 ## Layout

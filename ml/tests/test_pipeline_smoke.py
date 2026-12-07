@@ -260,3 +260,73 @@ def test_validator_flags_bad_files_and_durations(tmp_path):
     iss = rep["issues"]
     assert "wrong_duration" in iss and "not_mono" in iss and "corrupted" in iss and "missing_file" in iss
     assert rep["valid_clips"] == 1 and not any("e.wav" in s for s in iss["wrong_duration"])
+
+
+# ---- Controlled-experiment options (2026-12-07): defaults must reproduce the bin1/bin2 recipe ----
+
+def test_augment_defaults_are_unchanged_and_clipping_can_be_avoided():
+    import numpy as np
+    from src.training.prepare import augment
+    x = (np.random.default_rng(0).normal(0, 0.02, 16000)).astype(np.float32)
+    a = augment(x, np.random.default_rng(1), [])
+    b = augment(x, np.random.default_rng(1), [], gain_db=6.0, avoid_clipping=False)
+    assert np.array_equal(a, b)                                    # explicit defaults = old behaviour
+    loud = (np.sin(np.arange(16000) / 3) * 0.9).astype(np.float32)
+    y = augment(loud, np.random.default_rng(2), [], gain_db=20.0, avoid_clipping=True)
+    assert np.max(np.abs(y)) <= 0.99 + 1e-6 and not np.any(np.abs(y) >= 1.0)
+
+
+def test_background_mixing_hits_the_target_ratio():
+    import numpy as np
+    from src.training.prepare import melody_power, mix_background
+    rng = np.random.default_rng(0)
+    x = rng.normal(0, 0.01, 16000); x[4000:12000] += 0.1 * np.sin(2 * np.pi * 2600 * np.arange(8000) / 16000)
+    ref = melody_power(x, (0.25, 0.75)); n = rng.normal(0, 0.05, 16000)
+    m = mix_background(x, ref, n, 10.0)
+    added = m - x
+    assert abs(10 * np.log10(ref / np.mean(added ** 2)) - 10.0) < 1e-6
+
+
+def test_build_windows_snr_option_adds_copies_only_when_enabled():
+    import numpy as np
+    from src.dataset.labels import Recording
+    from src.training.prepare import build_windows
+    rng = np.random.default_rng(0)
+    x = rng.normal(0, 0.01, 48000).astype(np.float32)
+    x[16000:24000] += (0.1 * np.sin(2 * np.pi * 3500 * np.arange(8000) / 16000)).astype(np.float32)
+    r = Recording(id="a", filename="a.wav", path="a.wav", original_label="lock", label="lock", subtype=None, position="pocket",
+                  session_id="s", timestamp_ms=0, num_samples=48000, melody=(1.0, 1.5))
+    base = build_windows([r], {"a": x}, np.random.default_rng(1), train=True, n_aug=0)
+    more = build_windows([r], {"a": x}, np.random.default_rng(1), train=True, n_aug=0,
+                         aug={"snr_levels": [5, 10, 15, 20], "snr_pool": [rng.normal(0, 0.02, 32000)], "mel_powers": [1e-3]})
+    n_lock, n_neg = int((base.y == 0).sum()), int((base.y == 1).sum())
+    assert n_lock > 0 and n_neg > 0
+    assert int((more.y == 0).sum()) == n_lock * (1 + 4)       # one copy per level for every lock window
+    assert int((more.y == 1).sum()) == n_neg * 2              # one copy at a random level for every not_lock window
+    assert np.max(np.abs(more.X)) < 1e9 and len(set(more.y)) == 2
+
+
+def test_window_and_band_normalisation_cancel_gain():
+    import numpy as np
+    from src.training.model import build_model, pre_normalise
+    rng = np.random.default_rng(0)
+    X = rng.normal(-8, 2, (4, 98, 64, 1)).astype(np.float32)
+    for norm in ("window", "band"):
+        m = build_model(0.0, 1.0, "cnn_small", norm=norm)
+        p1 = m.predict(X, verbose=0); p2 = m.predict(X + 4.6, verbose=0)   # +20 dB gain = +4.6 in ln-power log-mel
+        assert np.allclose(p1, p2, atol=1e-5), norm
+        assert np.allclose(pre_normalise(X, norm), pre_normalise(X + 4.6, norm), atol=1e-5)
+    g = build_model(-8.0, 4.0, "cnn_small")
+    assert not np.allclose(g.predict(X, verbose=0), g.predict(X + 4.6, verbose=0), atol=1e-3)   # global: level-dependent
+
+
+def test_an_already_used_evaluation_occasion_is_refused_as_final_test(tmp_path):
+    import json, pytest
+    from types import SimpleNamespace
+    from src.training.train import check_test_not_used
+    h = tmp_path / "evaluation_history.json"
+    h.write_text(json.dumps({"occ": {"status": "USED", "recordings": ["clips/lock/a.wav"]}}))
+    check_test_not_used([SimpleNamespace(filename="clips/lock/b.wav")], h)              # new recordings: allowed
+    check_test_not_used([], h)                                                         # no test set: allowed
+    with pytest.raises(SystemExit):
+        check_test_not_used([SimpleNamespace(filename="clips/lock/a.wav"), SimpleNamespace(filename="clips/lock/b.wav")], h)
