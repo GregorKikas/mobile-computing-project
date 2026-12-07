@@ -1,0 +1,1588 @@
+{
+  "device_note": "Recorded on iPhone 15 Pro (22,050 Hz mono PCM-16 WAV; ~143-194 ms leading digital zeros).",
+  "pocket_trim_policy": "Uniform deterministic trim of first 4.5s and last 3.5s on in_pocket clips to remove phone placement/removal fabric noise.",
+  "summary": {
+    "total_foreground_clips": 35,
+    "total_background_files": 4,
+    "s1_bg_minutes": 9.09,
+    "s2_bg_minutes": 9.84,
+    "total_bg_minutes": 18.93
+  },
+  "pocket_vs_hand_attenuation_db": {
+    "100-500Hz_delta_db": -0.61,
+    "500-1500Hz_delta_db": 0.54,
+    "1500-3000Hz_delta_db": 1.61,
+    "3000-4500Hz_delta_db": -3.28,
+    "4500-6500Hz_delta_db": -5.29
+  },
+  "clips": [
+    {
+      "id": "s1_lock_20261207-001834",
+      "session": "session1_midnight",
+      "category": "locking_sound",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/locking sound/20261207-001834.wav",
+      "sr": 22050,
+      "duration_s": 20.062,
+      "leading_zeros_ms": 193.8,
+      "spans": {
+        "lock_melody": [
+          9.818,
+          10.368
+        ]
+      },
+      "snr_db": 26.31,
+      "stats": {
+        "peak_dbfs": -14.42,
+        "median_rms_dbfs": -44.12,
+        "p95_rms_dbfs": -41.11
+      },
+      "onset_diag": {
+        "raw_onset_count": 39,
+        "raw_first_onsets_s": [
+          0.18,
+          0.6,
+          1.02,
+          1.44,
+          1.86
+        ],
+        "trimmed_onset_count": 1,
+        "trimmed_first_onsets_s": [
+          9.62
+        ]
+      }
+    },
+    {
+      "id": "s1_lock_20261207-001925",
+      "session": "session1_midnight",
+      "category": "locking_sound",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/locking sound/20261207-001925.wav",
+      "sr": 22050,
+      "duration_s": 15.232,
+      "leading_zeros_ms": 148.6,
+      "spans": {
+        "lock_melody": [
+          8.151,
+          8.701
+        ]
+      },
+      "snr_db": 28.7,
+      "stats": {
+        "peak_dbfs": -17.05,
+        "median_rms_dbfs": -51.06,
+        "p95_rms_dbfs": -42.46
+      },
+      "onset_diag": {
+        "raw_onset_count": 35,
+        "raw_first_onsets_s": [
+          0.16,
+          0.58,
+          1.0,
+          1.42,
+          1.84
+        ],
+        "trimmed_onset_count": 2,
+        "trimmed_first_onsets_s": [
+          7.56,
+          8.3
+        ]
+      }
+    },
+    {
+      "id": "s1_lock_20261207-001948",
+      "session": "session1_midnight",
+      "category": "locking_sound",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/locking sound/20261207-001948.wav",
+      "sr": 22050,
+      "duration_s": 14.861,
+      "leading_zeros_ms": 144.2,
+      "spans": {
+        "lock_melody": [
+          8.181,
+          8.731
+        ]
+      },
+      "snr_db": 28.67,
+      "stats": {
+        "peak_dbfs": -15.84,
+        "median_rms_dbfs": -47.66,
+        "p95_rms_dbfs": -38.93
+      },
+      "onset_diag": {
+        "raw_onset_count": 34,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 3,
+        "trimmed_first_onsets_s": [
+          4.32,
+          7.66,
+          8.12
+        ]
+      }
+    },
+    {
+      "id": "s1_lock_20261207-002009",
+      "session": "session1_midnight",
+      "category": "locking_sound",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/locking sound/20261207-002009.wav",
+      "sr": 22050,
+      "duration_s": 15.232,
+      "leading_zeros_ms": 148.7,
+      "spans": {
+        "lock_melody": [
+          7.323,
+          7.873
+        ]
+      },
+      "snr_db": 27.88,
+      "stats": {
+        "peak_dbfs": -15.64,
+        "median_rms_dbfs": -49.15,
+        "p95_rms_dbfs": -45.12
+      },
+      "onset_diag": {
+        "raw_onset_count": 34,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 1,
+        "trimmed_first_onsets_s": [
+          6.76
+        ]
+      }
+    },
+    {
+      "id": "s1_lock_20261207-002033",
+      "session": "session1_midnight",
+      "category": "locking_sound",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/locking sound/20261207-002033.wav",
+      "sr": 22050,
+      "duration_s": 15.232,
+      "leading_zeros_ms": 148.5,
+      "spans": {
+        "lock_melody": [
+          7.293,
+          7.843
+        ]
+      },
+      "snr_db": 28.72,
+      "stats": {
+        "peak_dbfs": -14.29,
+        "median_rms_dbfs": -49.73,
+        "p95_rms_dbfs": -41.2
+      },
+      "onset_diag": {
+        "raw_onset_count": 34,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 3,
+        "trimmed_first_onsets_s": [
+          1.66,
+          6.7,
+          7.42
+        ]
+      }
+    },
+    {
+      "id": "s1_lock_20261207-002053",
+      "session": "session1_midnight",
+      "category": "locking_sound",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/locking sound/20261207-002053.wav",
+      "sr": 22050,
+      "duration_s": 14.489,
+      "leading_zeros_ms": 148.8,
+      "spans": {
+        "lock_melody": [
+          7.154,
+          7.704
+        ]
+      },
+      "snr_db": 27.92,
+      "stats": {
+        "peak_dbfs": -13.93,
+        "median_rms_dbfs": -46.35,
+        "p95_rms_dbfs": -41.29
+      },
+      "onset_diag": {
+        "raw_onset_count": 34,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 1,
+        "trimmed_first_onsets_s": [
+          6.6
+        ]
+      }
+    },
+    {
+      "id": "s1_lock_20261207-002113",
+      "session": "session1_midnight",
+      "category": "locking_sound",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/locking sound/20261207-002113.wav",
+      "sr": 22050,
+      "duration_s": 14.861,
+      "leading_zeros_ms": 143.9,
+      "spans": {
+        "lock_melody": [
+          8.78,
+          9.33
+        ]
+      },
+      "snr_db": 28.1,
+      "stats": {
+        "peak_dbfs": -13.7,
+        "median_rms_dbfs": -49.23,
+        "p95_rms_dbfs": -40.04
+      },
+      "onset_diag": {
+        "raw_onset_count": 34,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 1,
+        "trimmed_first_onsets_s": [
+          8.22
+        ]
+      }
+    },
+    {
+      "id": "s1_lock_20261207-002133",
+      "session": "session1_midnight",
+      "category": "locking_sound",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/locking sound/20261207-002133.wav",
+      "sr": 22050,
+      "duration_s": 14.861,
+      "leading_zeros_ms": 148.6,
+      "spans": {
+        "lock_melody": [
+          7.553,
+          8.103
+        ]
+      },
+      "snr_db": 28.77,
+      "stats": {
+        "peak_dbfs": -14.22,
+        "median_rms_dbfs": -43.63,
+        "p95_rms_dbfs": -39.73
+      },
+      "onset_diag": {
+        "raw_onset_count": 34,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 1,
+        "trimmed_first_onsets_s": [
+          6.98
+        ]
+      }
+    },
+    {
+      "id": "s1_lock_20261207-002154",
+      "session": "session1_midnight",
+      "category": "locking_sound",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/locking sound/20261207-002154.wav",
+      "sr": 22050,
+      "duration_s": 14.489,
+      "leading_zeros_ms": 143.8,
+      "spans": {
+        "lock_melody": [
+          6.515,
+          7.065
+        ]
+      },
+      "snr_db": 28.89,
+      "stats": {
+        "peak_dbfs": -18.26,
+        "median_rms_dbfs": -45.34,
+        "p95_rms_dbfs": -40.33
+      },
+      "onset_diag": {
+        "raw_onset_count": 34,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 3,
+        "trimmed_first_onsets_s": [
+          4.2,
+          4.9,
+          5.96
+        ]
+      }
+    },
+    {
+      "id": "s1_lock_20261207-002230",
+      "session": "session1_midnight",
+      "category": "locking_sound",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/locking sound/20261207-002230.wav",
+      "sr": 22050,
+      "duration_s": 14.861,
+      "leading_zeros_ms": 153.8,
+      "spans": {
+        "lock_melody": [
+          6.705,
+          7.255
+        ]
+      },
+      "snr_db": 25.84,
+      "stats": {
+        "peak_dbfs": -19.35,
+        "median_rms_dbfs": -52.24,
+        "p95_rms_dbfs": -45.1
+      },
+      "onset_diag": {
+        "raw_onset_count": 33,
+        "raw_first_onsets_s": [
+          0.16,
+          0.58,
+          1.0,
+          1.42,
+          1.84
+        ],
+        "trimmed_onset_count": 2,
+        "trimmed_first_onsets_s": [
+          6.1,
+          6.7
+        ]
+      }
+    },
+    {
+      "id": "s1_open_20261207-002304",
+      "session": "session1_midnight",
+      "category": "opening_the_door",
+      "target_type": "unlock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/opening the door/20261207-002304.wav",
+      "sr": 22050,
+      "duration_s": 9.288,
+      "leading_zeros_ms": 143.9,
+      "spans": {
+        "unlock_melody": [
+          4.849,
+          5.349
+        ]
+      },
+      "snr_db": 18.5,
+      "stats": {
+        "peak_dbfs": -1.37,
+        "median_rms_dbfs": -43.25,
+        "p95_rms_dbfs": -31.25
+      },
+      "onset_diag": {
+        "raw_onset_count": 22,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 6,
+        "trimmed_first_onsets_s": [
+          0.28,
+          2.0,
+          4.68,
+          5.58,
+          6.76
+        ]
+      }
+    },
+    {
+      "id": "s1_open_20261207-002321",
+      "session": "session1_midnight",
+      "category": "opening_the_door",
+      "target_type": "unlock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/opening the door/20261207-002321.wav",
+      "sr": 22050,
+      "duration_s": 8.173,
+      "leading_zeros_ms": 148.7,
+      "spans": {
+        "unlock_melody": [
+          4.719,
+          5.219
+        ]
+      },
+      "snr_db": 17.28,
+      "stats": {
+        "peak_dbfs": -2.51,
+        "median_rms_dbfs": -46.29,
+        "p95_rms_dbfs": -33.14
+      },
+      "onset_diag": {
+        "raw_onset_count": 20,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 3,
+        "trimmed_first_onsets_s": [
+          5.02,
+          5.88,
+          6.3
+        ]
+      }
+    },
+    {
+      "id": "s1_open_20261207-002340",
+      "session": "session1_midnight",
+      "category": "opening_the_door",
+      "target_type": "unlock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/opening the door/20261207-002340.wav",
+      "sr": 22050,
+      "duration_s": 8.173,
+      "leading_zeros_ms": 153.7,
+      "spans": {
+        "unlock_melody": [
+          4.171,
+          4.671
+        ]
+      },
+      "snr_db": 17.73,
+      "stats": {
+        "peak_dbfs": -1.19,
+        "median_rms_dbfs": -48.25,
+        "p95_rms_dbfs": -35.44
+      },
+      "onset_diag": {
+        "raw_onset_count": 20,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 4,
+        "trimmed_first_onsets_s": [
+          4.9,
+          5.7,
+          6.12,
+          6.74
+        ]
+      }
+    },
+    {
+      "id": "s1_open_20261207-002354",
+      "session": "session1_midnight",
+      "category": "opening_the_door",
+      "target_type": "unlock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/opening the door/20261207-002354.wav",
+      "sr": 22050,
+      "duration_s": 8.545,
+      "leading_zeros_ms": 148.6,
+      "spans": {
+        "unlock_melody": [
+          4.5,
+          5.0
+        ]
+      },
+      "snr_db": 16.72,
+      "stats": {
+        "peak_dbfs": -4.83,
+        "median_rms_dbfs": -45.35,
+        "p95_rms_dbfs": -31.77
+      },
+      "onset_diag": {
+        "raw_onset_count": 20,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 4,
+        "trimmed_first_onsets_s": [
+          0.5,
+          4.76,
+          5.8,
+          6.72
+        ]
+      }
+    },
+    {
+      "id": "s1_open_20261207-002423",
+      "session": "session1_midnight",
+      "category": "opening_the_door",
+      "target_type": "unlock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/opening the door/20261207-002423.wav",
+      "sr": 22050,
+      "duration_s": 7.059,
+      "leading_zeros_ms": 143.8,
+      "spans": {
+        "unlock_melody": [
+          3.372,
+          3.872
+        ]
+      },
+      "snr_db": 16.09,
+      "stats": {
+        "peak_dbfs": -3.41,
+        "median_rms_dbfs": -39.63,
+        "p95_rms_dbfs": -29.52
+      },
+      "onset_diag": {
+        "raw_onset_count": 17,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 7,
+        "trimmed_first_onsets_s": [
+          0.68,
+          1.1,
+          3.96,
+          4.66,
+          5.46
+        ]
+      }
+    },
+    {
+      "id": "s1_open_20261207-002435",
+      "session": "session1_midnight",
+      "category": "opening_the_door",
+      "target_type": "unlock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/opening the door/20261207-002435.wav",
+      "sr": 22050,
+      "duration_s": 8.173,
+      "leading_zeros_ms": 143.8,
+      "spans": {
+        "unlock_melody": [
+          4.071,
+          4.571
+        ]
+      },
+      "snr_db": 18.81,
+      "stats": {
+        "peak_dbfs": -2.31,
+        "median_rms_dbfs": -43.83,
+        "p95_rms_dbfs": -29.62
+      },
+      "onset_diag": {
+        "raw_onset_count": 20,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 4,
+        "trimmed_first_onsets_s": [
+          1.3,
+          4.68,
+          5.96,
+          6.48
+        ]
+      }
+    },
+    {
+      "id": "s1_open_20261207-002447",
+      "session": "session1_midnight",
+      "category": "opening_the_door",
+      "target_type": "unlock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/opening the door/20261207-002447.wav",
+      "sr": 22050,
+      "duration_s": 8.173,
+      "leading_zeros_ms": 148.6,
+      "spans": {
+        "unlock_melody": [
+          4.38,
+          4.88
+        ]
+      },
+      "snr_db": 20.75,
+      "stats": {
+        "peak_dbfs": -6.21,
+        "median_rms_dbfs": -43.97,
+        "p95_rms_dbfs": -30.84
+      },
+      "onset_diag": {
+        "raw_onset_count": 20,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 4,
+        "trimmed_first_onsets_s": [
+          1.14,
+          4.82,
+          6.32,
+          6.8
+        ]
+      }
+    },
+    {
+      "id": "s1_open_20261207-002501",
+      "session": "session1_midnight",
+      "category": "opening_the_door",
+      "target_type": "unlock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/opening the door/20261207-002501.wav",
+      "sr": 22050,
+      "duration_s": 8.173,
+      "leading_zeros_ms": 143.8,
+      "spans": {
+        "unlock_melody": [
+          3.712,
+          4.212
+        ]
+      },
+      "snr_db": 17.8,
+      "stats": {
+        "peak_dbfs": -7.43,
+        "median_rms_dbfs": -42.55,
+        "p95_rms_dbfs": -31.08
+      },
+      "onset_diag": {
+        "raw_onset_count": 20,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 4,
+        "trimmed_first_onsets_s": [
+          0.92,
+          4.24,
+          5.42,
+          5.94
+        ]
+      }
+    },
+    {
+      "id": "s1_open_20261207-002522",
+      "session": "session1_midnight",
+      "category": "opening_the_door",
+      "target_type": "unlock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/opening the door/20261207-002522.wav",
+      "sr": 22050,
+      "duration_s": 7.059,
+      "leading_zeros_ms": 143.8,
+      "spans": {
+        "unlock_melody": [
+          3.183,
+          3.683
+        ]
+      },
+      "snr_db": 19.02,
+      "stats": {
+        "peak_dbfs": -2.6,
+        "median_rms_dbfs": -43.24,
+        "p95_rms_dbfs": -28.24
+      },
+      "onset_diag": {
+        "raw_onset_count": 17,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 5,
+        "trimmed_first_onsets_s": [
+          0.28,
+          3.02,
+          3.64,
+          4.76,
+          5.2
+        ]
+      }
+    },
+    {
+      "id": "s1_open_20261207-002535",
+      "session": "session1_midnight",
+      "category": "opening_the_door",
+      "target_type": "unlock_melody",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/opening the door/20261207-002535.wav",
+      "sr": 22050,
+      "duration_s": 7.802,
+      "leading_zeros_ms": 148.6,
+      "spans": {
+        "unlock_melody": [
+          3.362,
+          3.862
+        ]
+      },
+      "snr_db": 10.32,
+      "stats": {
+        "peak_dbfs": -3.45,
+        "median_rms_dbfs": -35.48,
+        "p95_rms_dbfs": -29.1
+      },
+      "onset_diag": {
+        "raw_onset_count": 19,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 3,
+        "trimmed_first_onsets_s": [
+          0.76,
+          4.24,
+          5.28
+        ]
+      }
+    },
+    {
+      "id": "s1_door_20261207-002638",
+      "session": "session1_midnight",
+      "category": "door_sounds",
+      "target_type": "mechanical_door",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/door sounds/20261207-002638.wav",
+      "sr": 22050,
+      "duration_s": 9.66,
+      "leading_zeros_ms": 148.6,
+      "spans": {
+        "mechanical_door": [
+          6.0,
+          6.8
+        ]
+      },
+      "snr_db": 18.07,
+      "note": null,
+      "stats": {
+        "peak_dbfs": -12.71,
+        "median_rms_dbfs": -44.49,
+        "p95_rms_dbfs": -35.98
+      },
+      "onset_diag": {
+        "raw_onset_count": 23,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 5,
+        "trimmed_first_onsets_s": [
+          1.52,
+          3.04,
+          6.06,
+          7.7,
+          8.16
+        ]
+      }
+    },
+    {
+      "id": "s1_door_20261207-002654",
+      "session": "session1_midnight",
+      "category": "door_sounds",
+      "target_type": "mechanical_door",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/door sounds/20261207-002654.wav",
+      "sr": 22050,
+      "duration_s": 5.944,
+      "leading_zeros_ms": 143.9,
+      "spans": {
+        "mechanical_door": [
+          2.55,
+          3.6
+        ]
+      },
+      "snr_db": 16.61,
+      "note": "contains stray 4867 Hz beep around 3.2s",
+      "stats": {
+        "peak_dbfs": -10.24,
+        "median_rms_dbfs": -39.69,
+        "p95_rms_dbfs": -33.83
+      },
+      "onset_diag": {
+        "raw_onset_count": 14,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 4,
+        "trimmed_first_onsets_s": [
+          1.3,
+          2.88,
+          4.32,
+          4.84
+        ]
+      }
+    },
+    {
+      "id": "s1_door_20261207-002711",
+      "session": "session1_midnight",
+      "category": "door_sounds",
+      "target_type": "mechanical_door",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/door sounds/20261207-002711.wav",
+      "sr": 22050,
+      "duration_s": 18.947,
+      "leading_zeros_ms": 148.6,
+      "spans": {
+        "mechanical_door": [
+          10.55,
+          12.4
+        ]
+      },
+      "snr_db": 17.85,
+      "note": null,
+      "stats": {
+        "peak_dbfs": -10.81,
+        "median_rms_dbfs": -39.37,
+        "p95_rms_dbfs": -31.52
+      },
+      "onset_diag": {
+        "raw_onset_count": 41,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 16,
+        "trimmed_first_onsets_s": [
+          2.04,
+          2.64,
+          3.64,
+          5.92,
+          6.8
+        ]
+      }
+    },
+    {
+      "id": "s1_door_20261207-002736",
+      "session": "session1_midnight",
+      "category": "door_sounds",
+      "target_type": "mechanical_door",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/door sounds/20261207-002736.wav",
+      "sr": 22050,
+      "duration_s": 12.26,
+      "leading_zeros_ms": 143.8,
+      "spans": {
+        "mechanical_door": [
+          2.3,
+          3.4
+        ]
+      },
+      "snr_db": 16.79,
+      "note": null,
+      "stats": {
+        "peak_dbfs": -9.1,
+        "median_rms_dbfs": -40.14,
+        "p95_rms_dbfs": -33.61
+      },
+      "onset_diag": {
+        "raw_onset_count": 29,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 7,
+        "trimmed_first_onsets_s": [
+          1.06,
+          2.34,
+          2.8,
+          6.28,
+          6.74
+        ]
+      }
+    },
+    {
+      "id": "s1_door_20261207-002829",
+      "session": "session1_midnight",
+      "category": "door_sounds",
+      "target_type": "mechanical_door",
+      "position": "hand",
+      "path": "dataset/exports/door-audio-2026-12-07/door sounds/20261207-002829.wav",
+      "sr": 22050,
+      "duration_s": 12.26,
+      "leading_zeros_ms": 143.8,
+      "spans": {
+        "mechanical_door": [
+          8.0,
+          8.9
+        ]
+      },
+      "snr_db": 16.55,
+      "note": null,
+      "stats": {
+        "peak_dbfs": -12.31,
+        "median_rms_dbfs": -40.46,
+        "p95_rms_dbfs": -30.32
+      },
+      "onset_diag": {
+        "raw_onset_count": 29,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 7,
+        "trimmed_first_onsets_s": [
+          0.9,
+          1.36,
+          2.12,
+          4.26,
+          8.02
+        ]
+      }
+    },
+    {
+      "id": "s2_hand_20261207-124320",
+      "session": "session2_daytime",
+      "category": "s2_in_hand",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/in hand/20261207-124320.wav",
+      "sr": 22050,
+      "duration_s": 13.746,
+      "trimmed_duration_s": null,
+      "trim_s": null,
+      "leading_zeros_ms": 158.8,
+      "spans": {
+        "lock_melody": [
+          8.93,
+          9.48
+        ],
+        "double_beep": [
+          6.565,
+          7.154
+        ]
+      },
+      "trimmed_spans": null,
+      "snr_db": 8.6,
+      "stats": {
+        "peak_dbfs": -3.61,
+        "median_rms_dbfs": -36.22,
+        "p95_rms_dbfs": -32.57
+      },
+      "onset_diag": {
+        "raw_onset_count": 31,
+        "raw_first_onsets_s": [
+          0.16,
+          0.58,
+          1.0,
+          1.42,
+          1.84
+        ],
+        "trimmed_onset_count": 1,
+        "trimmed_first_onsets_s": [
+          7.1
+        ]
+      }
+    },
+    {
+      "id": "s2_hand_20261207-124347",
+      "session": "session2_daytime",
+      "category": "s2_in_hand",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/in hand/20261207-124347.wav",
+      "sr": 22050,
+      "duration_s": 13.003,
+      "trimmed_duration_s": null,
+      "trim_s": null,
+      "leading_zeros_ms": 153.8,
+      "spans": {
+        "lock_melody": [
+          7.752,
+          8.302
+        ],
+        "double_beep": [
+          5.447,
+          6.037
+        ]
+      },
+      "trimmed_spans": null,
+      "snr_db": 7.15,
+      "stats": {
+        "peak_dbfs": -4.45,
+        "median_rms_dbfs": -40.35,
+        "p95_rms_dbfs": -35.49
+      },
+      "onset_diag": {
+        "raw_onset_count": 30,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 3,
+        "trimmed_first_onsets_s": [
+          0.4,
+          5.32,
+          6.1
+        ]
+      }
+    },
+    {
+      "id": "s2_hand_20261207-124414",
+      "session": "session2_daytime",
+      "category": "s2_in_hand",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/in hand/20261207-124414.wav",
+      "sr": 22050,
+      "duration_s": 11.146,
+      "trimmed_duration_s": null,
+      "trim_s": null,
+      "leading_zeros_ms": 143.5,
+      "spans": {
+        "lock_melody": [
+          5.448,
+          5.998
+        ],
+        "double_beep": [
+          3.262,
+          3.852
+        ]
+      },
+      "trimmed_spans": null,
+      "snr_db": 6.58,
+      "stats": {
+        "peak_dbfs": -5.68,
+        "median_rms_dbfs": -38.48,
+        "p95_rms_dbfs": -28.66
+      },
+      "onset_diag": {
+        "raw_onset_count": 26,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 2,
+        "trimmed_first_onsets_s": [
+          3.7,
+          4.16
+        ]
+      }
+    },
+    {
+      "id": "s2_hand_20261207-124440",
+      "session": "session2_daytime",
+      "category": "s2_in_hand",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/in hand/20261207-124440.wav",
+      "sr": 22050,
+      "duration_s": 12.632,
+      "trimmed_duration_s": null,
+      "trim_s": null,
+      "leading_zeros_ms": 148.6,
+      "spans": {
+        "lock_melody": [
+          6.156,
+          6.706
+        ],
+        "double_beep": [
+          3.801,
+          4.41
+        ]
+      },
+      "trimmed_spans": null,
+      "snr_db": 10.85,
+      "stats": {
+        "peak_dbfs": -4.53,
+        "median_rms_dbfs": -38.9,
+        "p95_rms_dbfs": -34.47
+      },
+      "onset_diag": {
+        "raw_onset_count": 30,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 4,
+        "trimmed_first_onsets_s": [
+          0.36,
+          3.62,
+          4.3,
+          4.74
+        ]
+      }
+    },
+    {
+      "id": "s2_hand_20261207-124506",
+      "session": "session2_daytime",
+      "category": "s2_in_hand",
+      "target_type": "lock_melody",
+      "position": "hand",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/in hand/20261207-124506.wav",
+      "sr": 22050,
+      "duration_s": 13.003,
+      "trimmed_duration_s": null,
+      "trim_s": null,
+      "leading_zeros_ms": 143.5,
+      "spans": {
+        "lock_melody": [
+          7.772,
+          8.322
+        ],
+        "double_beep": [
+          5.397,
+          5.977
+        ]
+      },
+      "trimmed_spans": null,
+      "snr_db": 5.58,
+      "stats": {
+        "peak_dbfs": -7.4,
+        "median_rms_dbfs": -34.37,
+        "p95_rms_dbfs": -26.46
+      },
+      "onset_diag": {
+        "raw_onset_count": 31,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 1,
+        "trimmed_first_onsets_s": [
+          5.88
+        ]
+      }
+    },
+    {
+      "id": "s2_pocket_20261207-124535",
+      "session": "session2_daytime",
+      "category": "s2_in_pocket",
+      "target_type": "lock_melody",
+      "position": "pocket",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/in pocket/20261207-124535.wav",
+      "sr": 22050,
+      "duration_s": 19.319,
+      "trimmed_duration_s": 11.319,
+      "trim_s": [
+        4.5,
+        3.5
+      ],
+      "leading_zeros_ms": 153.7,
+      "spans": {
+        "lock_melody": [
+          11.733,
+          12.283
+        ],
+        "double_beep": [
+          9.468,
+          10.047
+        ]
+      },
+      "trimmed_spans": {
+        "lock_melody": [
+          7.233,
+          7.783
+        ],
+        "double_beep": [
+          4.968,
+          5.547
+        ]
+      },
+      "snr_db": 10.55,
+      "stats": {
+        "peak_dbfs": -0.86,
+        "median_rms_dbfs": -30.3,
+        "p95_rms_dbfs": -22.48
+      },
+      "onset_diag": {
+        "raw_onset_count": 41,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 6,
+        "trimmed_first_onsets_s": [
+          10.08,
+          14.8,
+          15.48,
+          16.04,
+          16.88
+        ]
+      }
+    },
+    {
+      "id": "s2_pocket_20261207-124609",
+      "session": "session2_daytime",
+      "category": "s2_in_pocket",
+      "target_type": "lock_melody",
+      "position": "pocket",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/in pocket/20261207-124609.wav",
+      "sr": 22050,
+      "duration_s": 20.805,
+      "trimmed_duration_s": 12.805,
+      "trim_s": [
+        4.5,
+        3.5
+      ],
+      "leading_zeros_ms": 143.7,
+      "spans": {
+        "lock_melody": [
+          11.175,
+          11.725
+        ],
+        "double_beep": [
+          8.989,
+          9.569
+        ]
+      },
+      "trimmed_spans": {
+        "lock_melody": [
+          6.675,
+          7.225
+        ],
+        "double_beep": [
+          4.489,
+          5.069
+        ]
+      },
+      "snr_db": 12.05,
+      "stats": {
+        "peak_dbfs": -0.54,
+        "median_rms_dbfs": -36.54,
+        "p95_rms_dbfs": -20.72
+      },
+      "onset_diag": {
+        "raw_onset_count": 47,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 17,
+        "trimmed_first_onsets_s": [
+          1.94,
+          2.76,
+          3.74,
+          4.22,
+          5.36
+        ]
+      }
+    },
+    {
+      "id": "s2_pocket_20261207-124648",
+      "session": "session2_daytime",
+      "category": "s2_in_pocket",
+      "target_type": "lock_melody",
+      "position": "pocket",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/in pocket/20261207-124648.wav",
+      "sr": 22050,
+      "duration_s": 17.833,
+      "trimmed_duration_s": 9.833,
+      "trim_s": [
+        4.5,
+        3.5
+      ],
+      "leading_zeros_ms": 153.8,
+      "spans": {
+        "lock_melody": [
+          10.247,
+          10.797
+        ],
+        "double_beep": [
+          7.992,
+          8.581
+        ]
+      },
+      "trimmed_spans": {
+        "lock_melody": [
+          5.747,
+          6.297
+        ],
+        "double_beep": [
+          3.492,
+          4.081
+        ]
+      },
+      "snr_db": 8.23,
+      "stats": {
+        "peak_dbfs": -0.19,
+        "median_rms_dbfs": -35.82,
+        "p95_rms_dbfs": -21.26
+      },
+      "onset_diag": {
+        "raw_onset_count": 42,
+        "raw_first_onsets_s": [
+          0.16,
+          0.58,
+          1.0,
+          1.42,
+          1.84
+        ],
+        "trimmed_onset_count": 10,
+        "trimmed_first_onsets_s": [
+          1.52,
+          2.26,
+          4.62,
+          7.86,
+          8.4
+        ]
+      }
+    },
+    {
+      "id": "s2_pocket_20261207-124720",
+      "session": "session2_daytime",
+      "category": "s2_in_pocket",
+      "target_type": "lock_melody",
+      "position": "pocket",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/in pocket/20261207-124720.wav",
+      "sr": 22050,
+      "duration_s": 16.347,
+      "trimmed_duration_s": 8.347,
+      "trim_s": [
+        4.5,
+        3.5
+      ],
+      "leading_zeros_ms": 153.8,
+      "spans": {
+        "lock_melody": [
+          10.666,
+          11.216
+        ],
+        "double_beep": [
+          8.421,
+          9.02
+        ]
+      },
+      "trimmed_spans": {
+        "lock_melody": [
+          6.166,
+          6.716
+        ],
+        "double_beep": [
+          3.921,
+          4.52
+        ]
+      },
+      "snr_db": 6.2,
+      "stats": {
+        "peak_dbfs": -1.31,
+        "median_rms_dbfs": -36.84,
+        "p95_rms_dbfs": -22.19
+      },
+      "onset_diag": {
+        "raw_onset_count": 38,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 16,
+        "trimmed_first_onsets_s": [
+          1.08,
+          1.86,
+          2.34,
+          3.38,
+          3.82
+        ]
+      }
+    },
+    {
+      "id": "s2_pocket_20261207-124750",
+      "session": "session2_daytime",
+      "category": "s2_in_pocket",
+      "target_type": "lock_melody",
+      "position": "pocket",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/in pocket/20261207-124750.wav",
+      "sr": 22050,
+      "duration_s": 19.691,
+      "trimmed_duration_s": 11.691,
+      "trim_s": [
+        4.5,
+        3.5
+      ],
+      "leading_zeros_ms": 153.9,
+      "spans": {
+        "lock_melody": [
+          12.532,
+          13.082
+        ],
+        "double_beep": [
+          10.127,
+          10.716
+        ]
+      },
+      "trimmed_spans": {
+        "lock_melody": [
+          8.032,
+          8.582
+        ],
+        "double_beep": [
+          5.627,
+          6.216
+        ]
+      },
+      "snr_db": 7.88,
+      "stats": {
+        "peak_dbfs": -0.72,
+        "median_rms_dbfs": -34.62,
+        "p95_rms_dbfs": -21.41
+      },
+      "onset_diag": {
+        "raw_onset_count": 42,
+        "raw_first_onsets_s": [
+          0.14,
+          0.56,
+          0.98,
+          1.4,
+          1.82
+        ],
+        "trimmed_onset_count": 8,
+        "trimmed_first_onsets_s": [
+          1.22,
+          2.08,
+          3.28,
+          3.7,
+          10.78
+        ]
+      }
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "session1_midnight_bg_20261207-002858",
+      "session": "session1_midnight",
+      "path": "dataset/exports/door-audio-2026-12-07/background noise/20261207-002858.wav",
+      "sr": 22050,
+      "duration_s": 184.645,
+      "leading_zeros_ms": 148.6,
+      "stats": {
+        "peak_dbfs": -6.61,
+        "median_rms_dbfs": -44.95,
+        "p95_rms_dbfs": -37.51
+      }
+    },
+    {
+      "id": "session1_midnight_bg_20261207-003244",
+      "session": "session1_midnight",
+      "path": "dataset/exports/door-audio-2026-12-07/background noise/20261207-003244.wav",
+      "sr": 22050,
+      "duration_s": 180.187,
+      "leading_zeros_ms": 153.8,
+      "stats": {
+        "peak_dbfs": -9.4,
+        "median_rms_dbfs": -45.31,
+        "p95_rms_dbfs": -37.99
+      }
+    },
+    {
+      "id": "session1_midnight_bg_20261207-003553",
+      "session": "session1_midnight",
+      "path": "dataset/exports/door-audio-2026-12-07/background noise/20261207-003553.wav",
+      "sr": 22050,
+      "duration_s": 180.558,
+      "leading_zeros_ms": 148.5,
+      "stats": {
+        "peak_dbfs": -17.38,
+        "median_rms_dbfs": -46.41,
+        "p95_rms_dbfs": -40.75
+      }
+    },
+    {
+      "id": "session2_daytime_bg_20261207-124833",
+      "session": "session2_daytime",
+      "path": "dataset/exports/hand-pocket-audio-2026-12-07/background noise/20261207-124833.wav",
+      "sr": 22050,
+      "duration_s": 590.344,
+      "leading_zeros_ms": 143.5,
+      "stats": {
+        "peak_dbfs": -11.55,
+        "median_rms_dbfs": -39.02,
+        "p95_rms_dbfs": -32.27
+      }
+    }
+  ]
+}

@@ -1,0 +1,558 @@
+{
+  "dataset_note": "ESC-50 public dataset (240 clips = 20.0 min: 4x40 target classes + 8x10 household distractors).",
+  "exp7a_public_hard_neg_rejection": {
+    "constellation": {
+      "threshold": 0.0038,
+      "total_fps": 23,
+      "total_clips": 240,
+      "fp_rate": 0.0958,
+      "by_category_fp_rate": {
+        "door_wood_knock": 0.1,
+        "door_wood_creaks": 0.15,
+        "clock_alarm": 0.025,
+        "church_bells": 0.1,
+        "footsteps": 0.3,
+        "keyboard_typing": 0.2,
+        "mouse_click": 0.0,
+        "clock_tick": 0.0,
+        "glass_breaking": 0.1,
+        "washing_machine": 0.1,
+        "vacuum_cleaner": 0.1,
+        "coughing": 0.0
+      }
+    },
+    "chroma_dtw": {
+      "threshold": 0.8824,
+      "total_fps": 3,
+      "total_clips": 240,
+      "fp_rate": 0.0125,
+      "by_category_fp_rate": {
+        "door_wood_knock": 0.0,
+        "door_wood_creaks": 0.0,
+        "clock_alarm": 0.0,
+        "church_bells": 0.025,
+        "footsteps": 0.0,
+        "keyboard_typing": 0.0,
+        "mouse_click": 0.0,
+        "clock_tick": 0.1,
+        "glass_breaking": 0.1,
+        "washing_machine": 0.0,
+        "vacuum_cleaner": 0.0,
+        "coughing": 0.0
+      }
+    },
+    "logmel_subseq": {
+      "threshold": 1.6333,
+      "total_fps": 0,
+      "total_clips": 240,
+      "fp_rate": 0.0,
+      "by_category_fp_rate": {
+        "door_wood_knock": 0.0,
+        "door_wood_creaks": 0.0,
+        "clock_alarm": 0.0,
+        "church_bells": 0.0,
+        "footsteps": 0.0,
+        "keyboard_typing": 0.0,
+        "mouse_click": 0.0,
+        "clock_tick": 0.0,
+        "glass_breaking": 0.0,
+        "washing_machine": 0.0,
+        "vacuum_cleaner": 0.0,
+        "coughing": 0.0
+      }
+    },
+    "yamnet_subseq_centered": {
+      "threshold": 0.6066,
+      "total_fps": 4,
+      "total_clips": 240,
+      "fp_rate": 0.0167,
+      "by_category_fp_rate": {
+        "door_wood_knock": 0.0,
+        "door_wood_creaks": 0.025,
+        "clock_alarm": 0.075,
+        "church_bells": 0.0,
+        "footsteps": 0.0,
+        "keyboard_typing": 0.0,
+        "mouse_click": 0.0,
+        "clock_tick": 0.0,
+        "glass_breaking": 0.0,
+        "washing_machine": 0.0,
+        "vacuum_cleaner": 0.0,
+        "coughing": 0.0
+      }
+    },
+    "ast_frame_centered": {
+      "threshold": 0.5741,
+      "total_fps": 0,
+      "total_clips": 240,
+      "fp_rate": 0.0,
+      "by_category_fp_rate": {
+        "door_wood_knock": 0.0,
+        "door_wood_creaks": 0.0,
+        "clock_alarm": 0.0,
+        "church_bells": 0.0,
+        "footsteps": 0.0,
+        "keyboard_typing": 0.0,
+        "mouse_click": 0.0,
+        "clock_tick": 0.0,
+        "glass_breaking": 0.0,
+        "washing_machine": 0.0,
+        "vacuum_cleaner": 0.0,
+        "coughing": 0.0
+      }
+    },
+    "mert_frame_centered": {
+      "threshold": 0.4614,
+      "total_fps": 0,
+      "total_clips": 240,
+      "fp_rate": 0.0,
+      "by_category_fp_rate": {
+        "door_wood_knock": 0.0,
+        "door_wood_creaks": 0.0,
+        "clock_alarm": 0.0,
+        "church_bells": 0.0,
+        "footsteps": 0.0,
+        "keyboard_typing": 0.0,
+        "mouse_click": 0.0,
+        "clock_tick": 0.0,
+        "glass_breaking": 0.0,
+        "washing_machine": 0.0,
+        "vacuum_cleaner": 0.0,
+        "coughing": 0.0
+      }
+    },
+    "clap_htsat_centered": {
+      "threshold": 0.5605,
+      "total_fps": 5,
+      "total_clips": 240,
+      "fp_rate": 0.0208,
+      "by_category_fp_rate": {
+        "door_wood_knock": 0.0,
+        "door_wood_creaks": 0.0,
+        "clock_alarm": 0.1,
+        "church_bells": 0.0,
+        "footsteps": 0.0,
+        "keyboard_typing": 0.0,
+        "mouse_click": 0.1,
+        "clock_tick": 0.0,
+        "glass_breaking": 0.0,
+        "washing_machine": 0.0,
+        "vacuum_cleaner": 0.0,
+        "coughing": 0.0
+      }
+    },
+    "npu_dual_ast_mert": {
+      "threshold": 4.0816,
+      "total_fps": 0,
+      "total_clips": 240,
+      "fp_rate": 0.0,
+      "by_category_fp_rate": {
+        "door_wood_knock": 0.0,
+        "door_wood_creaks": 0.0,
+        "clock_alarm": 0.0,
+        "church_bells": 0.0,
+        "footsteps": 0.0,
+        "keyboard_typing": 0.0,
+        "mouse_click": 0.0,
+        "clock_tick": 0.0,
+        "glass_breaking": 0.0,
+        "washing_machine": 0.0,
+        "vacuum_cleaner": 0.0,
+        "coughing": 0.0
+      }
+    }
+  },
+  "exp7b_same_source_1shot_retrieval": {
+    "constellation": {
+      "mean_pr_auc": 0.1391,
+      "mean_roc_auc": 0.7483,
+      "recall_at_1": 0.1111,
+      "recall_at_5": 0.2222,
+      "per_category_pr_auc": {
+        "door_wood_knock": 0.0249,
+        "door_wood_creaks": 0.018,
+        "clock_alarm": 0.2851,
+        "church_bells": 0.2889
+      }
+    },
+    "chroma_dtw": {
+      "mean_pr_auc": 0.319,
+      "mean_roc_auc": 0.85,
+      "recall_at_1": 0.2222,
+      "recall_at_5": 0.3889,
+      "per_category_pr_auc": {
+        "door_wood_knock": 0.4012,
+        "door_wood_creaks": 0.114,
+        "clock_alarm": 0.8125,
+        "church_bells": 0.051
+      }
+    },
+    "logmel_subseq": {
+      "mean_pr_auc": 0.1993,
+      "mean_roc_auc": 0.7484,
+      "recall_at_1": 0.1667,
+      "recall_at_5": 0.2778,
+      "per_category_pr_auc": {
+        "door_wood_knock": 0.2624,
+        "door_wood_creaks": 0.1507,
+        "clock_alarm": 0.3962,
+        "church_bells": 0.0122
+      }
+    },
+    "yamnet_subseq": {
+      "mean_pr_auc": 0.5233,
+      "mean_roc_auc": 0.9537,
+      "recall_at_1": 0.3889,
+      "recall_at_5": 0.6667,
+      "per_category_pr_auc": {
+        "door_wood_knock": 0.5504,
+        "door_wood_creaks": 0.3066,
+        "clock_alarm": 0.753,
+        "church_bells": 0.5917
+      }
+    },
+    "ast_frame": {
+      "mean_pr_auc": 0.5518,
+      "mean_roc_auc": 0.9817,
+      "recall_at_1": 0.3333,
+      "recall_at_5": 0.7778,
+      "per_category_pr_auc": {
+        "door_wood_knock": 0.635,
+        "door_wood_creaks": 0.4334,
+        "clock_alarm": 0.75,
+        "church_bells": 0.4479
+      }
+    },
+    "mert_frame": {
+      "mean_pr_auc": 0.4884,
+      "mean_roc_auc": 0.9452,
+      "recall_at_1": 0.4444,
+      "recall_at_5": 0.6111,
+      "per_category_pr_auc": {
+        "door_wood_knock": 0.3576,
+        "door_wood_creaks": 0.4286,
+        "clock_alarm": 0.6607,
+        "church_bells": 0.5366
+      }
+    },
+    "clap_htsat": {
+      "mean_pr_auc": 0.7927,
+      "mean_roc_auc": 0.9919,
+      "recall_at_1": 0.7222,
+      "recall_at_5": 0.8889,
+      "per_category_pr_auc": {
+        "door_wood_knock": 0.6369,
+        "door_wood_creaks": 0.7453,
+        "clock_alarm": 1.0,
+        "church_bells": 0.8125
+      }
+    },
+    "npu_dual_ast_mert": {
+      "mean_pr_auc": 0.5693,
+      "mean_roc_auc": 0.9784,
+      "recall_at_1": 0.4444,
+      "recall_at_5": 0.7778,
+      "per_category_pr_auc": {
+        "door_wood_knock": 0.5466,
+        "door_wood_creaks": 0.4353,
+        "clock_alarm": 0.75,
+        "church_bells": 0.6125
+      }
+    }
+  },
+  "exp7c_cross_instance_generalization": {
+    "k1": {
+      "constellation": {
+        "macro_pr_auc": 0.2092,
+        "macro_roc_auc": 0.5707,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.1646,
+          "door_wood_creaks": 0.2292,
+          "clock_alarm": 0.1976,
+          "church_bells": 0.2456
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.4471,
+          "door_wood_creaks": 0.631,
+          "clock_alarm": 0.5352,
+          "church_bells": 0.6693
+        }
+      },
+      "chroma_dtw": {
+        "macro_pr_auc": 0.2309,
+        "macro_roc_auc": 0.523,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.2884,
+          "door_wood_creaks": 0.2512,
+          "clock_alarm": 0.2129,
+          "church_bells": 0.1711
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.69,
+          "door_wood_creaks": 0.6631,
+          "clock_alarm": 0.3786,
+          "church_bells": 0.3602
+        }
+      },
+      "logmel_subseq": {
+        "macro_pr_auc": 0.3654,
+        "macro_roc_auc": 0.6768,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.6315,
+          "door_wood_creaks": 0.3173,
+          "clock_alarm": 0.2805,
+          "church_bells": 0.2321
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.8886,
+          "door_wood_creaks": 0.7274,
+          "clock_alarm": 0.4737,
+          "church_bells": 0.6176
+        }
+      },
+      "yamnet_pooled": {
+        "macro_pr_auc": 0.6899,
+        "macro_roc_auc": 0.8545,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.6072,
+          "door_wood_creaks": 0.4575,
+          "clock_alarm": 0.6958,
+          "church_bells": 0.9992
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.8353,
+          "door_wood_creaks": 0.7118,
+          "clock_alarm": 0.871,
+          "church_bells": 0.9998
+        }
+      },
+      "yamnet_subseq": {
+        "macro_pr_auc": 0.7687,
+        "macro_roc_auc": 0.8925,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.7572,
+          "door_wood_creaks": 0.6029,
+          "clock_alarm": 0.7197,
+          "church_bells": 0.9949
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.8662,
+          "door_wood_creaks": 0.8382,
+          "clock_alarm": 0.8668,
+          "church_bells": 0.9988
+        }
+      },
+      "ast_pooled": {
+        "macro_pr_auc": 0.7632,
+        "macro_roc_auc": 0.8797,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.7788,
+          "door_wood_creaks": 0.6309,
+          "clock_alarm": 0.6651,
+          "church_bells": 0.9781
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.896,
+          "door_wood_creaks": 0.7825,
+          "clock_alarm": 0.8488,
+          "church_bells": 0.9916
+        }
+      },
+      "ast_frame": {
+        "macro_pr_auc": 0.8649,
+        "macro_roc_auc": 0.9426,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.8657,
+          "door_wood_creaks": 0.8098,
+          "clock_alarm": 0.7852,
+          "church_bells": 0.9988
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.9539,
+          "door_wood_creaks": 0.9116,
+          "clock_alarm": 0.9052,
+          "church_bells": 0.9997
+        }
+      },
+      "mert_frame": {
+        "macro_pr_auc": 0.6289,
+        "macro_roc_auc": 0.8558,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.6139,
+          "door_wood_creaks": 0.4233,
+          "clock_alarm": 0.6815,
+          "church_bells": 0.7969
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.8586,
+          "door_wood_creaks": 0.7451,
+          "clock_alarm": 0.8821,
+          "church_bells": 0.9376
+        }
+      },
+      "clap_htsat": {
+        "macro_pr_auc": 0.987,
+        "macro_roc_auc": 0.9952,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.997,
+          "door_wood_creaks": 0.9785,
+          "clock_alarm": 0.9726,
+          "church_bells": 1.0
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.9994,
+          "door_wood_creaks": 0.9894,
+          "clock_alarm": 0.9922,
+          "church_bells": 1.0
+        }
+      }
+    },
+    "k3": {
+      "constellation": {
+        "macro_pr_auc": 0.2162,
+        "macro_roc_auc": 0.5785,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.1817,
+          "door_wood_creaks": 0.1989,
+          "clock_alarm": 0.2124,
+          "church_bells": 0.2717
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.4679,
+          "door_wood_creaks": 0.5838,
+          "clock_alarm": 0.5529,
+          "church_bells": 0.7095
+        }
+      },
+      "chroma_dtw": {
+        "macro_pr_auc": 0.292,
+        "macro_roc_auc": 0.5961,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.3038,
+          "door_wood_creaks": 0.2475,
+          "clock_alarm": 0.3681,
+          "church_bells": 0.2488
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.7231,
+          "door_wood_creaks": 0.6741,
+          "clock_alarm": 0.5155,
+          "church_bells": 0.4717
+        }
+      },
+      "logmel_subseq": {
+        "macro_pr_auc": 0.3405,
+        "macro_roc_auc": 0.6516,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.6491,
+          "door_wood_creaks": 0.2699,
+          "clock_alarm": 0.285,
+          "church_bells": 0.158
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.8973,
+          "door_wood_creaks": 0.7207,
+          "clock_alarm": 0.4908,
+          "church_bells": 0.4976
+        }
+      },
+      "yamnet_pooled": {
+        "macro_pr_auc": 0.7223,
+        "macro_roc_auc": 0.885,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.6564,
+          "door_wood_creaks": 0.3045,
+          "clock_alarm": 0.9281,
+          "church_bells": 1.0
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.8794,
+          "door_wood_creaks": 0.6848,
+          "clock_alarm": 0.9756,
+          "church_bells": 1.0
+        }
+      },
+      "yamnet_subseq": {
+        "macro_pr_auc": 0.8352,
+        "macro_roc_auc": 0.9339,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.8203,
+          "door_wood_creaks": 0.5735,
+          "clock_alarm": 0.947,
+          "church_bells": 0.9999
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.8956,
+          "door_wood_creaks": 0.8545,
+          "clock_alarm": 0.9855,
+          "church_bells": 1.0
+        }
+      },
+      "ast_pooled": {
+        "macro_pr_auc": 0.8452,
+        "macro_roc_auc": 0.922,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.9166,
+          "door_wood_creaks": 0.6224,
+          "clock_alarm": 0.842,
+          "church_bells": 1.0
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.9717,
+          "door_wood_creaks": 0.7976,
+          "clock_alarm": 0.9186,
+          "church_bells": 1.0
+        }
+      },
+      "ast_frame": {
+        "macro_pr_auc": 0.9438,
+        "macro_roc_auc": 0.9773,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.9669,
+          "door_wood_creaks": 0.8691,
+          "clock_alarm": 0.9393,
+          "church_bells": 1.0
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.9915,
+          "door_wood_creaks": 0.94,
+          "clock_alarm": 0.9778,
+          "church_bells": 1.0
+        }
+      },
+      "mert_frame": {
+        "macro_pr_auc": 0.7083,
+        "macro_roc_auc": 0.9077,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.6887,
+          "door_wood_creaks": 0.4752,
+          "clock_alarm": 0.8632,
+          "church_bells": 0.806
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.9275,
+          "door_wood_creaks": 0.7893,
+          "clock_alarm": 0.9569,
+          "church_bells": 0.9571
+        }
+      },
+      "clap_htsat": {
+        "macro_pr_auc": 0.9949,
+        "macro_roc_auc": 0.998,
+        "per_class_pr_auc": {
+          "door_wood_knock": 0.9996,
+          "door_wood_creaks": 0.9832,
+          "clock_alarm": 0.9967,
+          "church_bells": 1.0
+        },
+        "per_class_roc_auc": {
+          "door_wood_knock": 0.9999,
+          "door_wood_creaks": 0.9931,
+          "clock_alarm": 0.9992,
+          "church_bells": 1.0
+        }
+      }
+    }
+  },
+  "runtime_s": 1078.0
+}

@@ -24,6 +24,7 @@ ml/reports/sensor/
 ml/models/*/
 !ml/models/.gitkeep
 ml/reports/smoke/
+ml/reports/oneshot/cache/
 
 # OS / editors
 .DS_Store

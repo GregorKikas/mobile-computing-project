@@ -1,0 +1,81 @@
+{
+  "yamnet_tflite": {
+    "parity": {
+      "max_abs_diff": 5.9604644775390625e-06,
+      "min_cosine_sim": 0.9999998807907104,
+      "n_patches": 194
+    },
+    "params": 3217344,
+    "variants": {
+      "fp32": {
+        "size_kib": 12497.3,
+        "size_mib": 12.2,
+        "cosine_vs_keras_fp32": 1.0,
+        "host_latency_2threads": {
+          "median_ms": 3.024,
+          "p95_ms": 8.922,
+          "runs": 200
+        }
+      },
+      "dynamic": {
+        "size_kib": 3298.2,
+        "size_mib": 3.22,
+        "cosine_vs_keras_fp32": 0.99126,
+        "host_latency_2threads": {
+          "median_ms": 7.656,
+          "p95_ms": 30.348,
+          "runs": 200
+        }
+      },
+      "fp16": {
+        "size_kib": 6262.2,
+        "size_mib": 6.12,
+        "cosine_vs_keras_fp32": 0.99999,
+        "host_latency_2threads": {
+          "median_ms": 3.005,
+          "p95_ms": 9.847,
+          "runs": 200
+        }
+      },
+      "int8": {
+        "size_kib": 3426.2,
+        "size_mib": 3.35,
+        "cosine_vs_keras_fp32": 0.93129,
+        "host_latency_2threads": {
+          "median_ms": 1.619,
+          "p95_ms": 6.899,
+          "runs": 200
+        }
+      }
+    }
+  },
+  "npu_class_encoders": {
+    "ast_86m": {
+      "params_m": 86.19,
+      "fp32_mb": 328.85,
+      "fp16_mb": 164.39,
+      "dyn_int8_mb": 85.9,
+      "int8_vs_fp32_cosine": 0.99315,
+      "host_cpu_10s_fp32_ms": 2492.6,
+      "host_cpu_10s_int8_ms": 1806.5
+    },
+    "clap_audio_only": {
+      "params_m": 28.19,
+      "fp32_mb": 108.01,
+      "fp16_mb": 54.15,
+      "dyn_int8_mb": 27.73,
+      "int8_vs_fp32_cosine": 0.98918,
+      "host_cpu_1s_fp32_ms": 173.2,
+      "host_cpu_1s_int8_ms": 148.8
+    },
+    "mert_95m": {
+      "params_m": 94.37,
+      "fp32_mb": 360.08,
+      "fp16_mb": 180.0,
+      "dyn_int8_mb": 116.0,
+      "int8_vs_fp32_cosine": 0.96718,
+      "host_cpu_10s_fp32_ms": 2388.1,
+      "host_cpu_10s_int8_ms": 1541.8
+    }
+  }
+}
