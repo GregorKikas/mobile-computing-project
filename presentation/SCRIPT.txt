@@ -3,11 +3,11 @@ HearDeLock: speaker script
 
 Deck:     presentation/dist/HearDeLock.html  (open in Chrome, press F for full screen)
 Controls: Right arrow / Space / click = next build step,  Left arrow = back,  Home / End
-Length:   about 13 minutes at a calm pace (18 slides).
-          Andrii: slides 1-4, 9-12, 16-18.  Gregor: slides 5-8, 13-15.
+Length:   about 12-13 minutes at a calm pace (17 slides).
+          Andrii: slides 1-4, 9-11, 15-17.  Gregor: slides 5-8, 12-14.
 Cues:     [click] means advance once. Every click reveals the next piece of the slide, so say the
           sentence after the cue while it animates in.
-Short on time? Skip slide 6 (departures) and slide 14 (app screens). Never skip 11
+Short on time? Skip slide 6 (departures) and slide 13 (app screens). Never skip 11
           (final test).
 
 
@@ -113,8 +113,8 @@ Audio comes in at 16 kilohertz.
 ------------------------------------------------------------------
 10  On-device model                             ANDRII   ~0:30
 ------------------------------------------------------------------
-This is our model E0 on the Pixel 7a.
-[click]  int8 makes it 3.6 times smaller, about 106 kilobytes.
+This is our model running on the Pixel 7a.
+[click]  int8 quantisation makes it 3.6 times smaller, about 106 kilobytes.
 [click]  One second of audio takes 1.76 milliseconds; with the spectrogram about 6.
 [click]  And the phone's output matches our Python code to within five in ten million.
 
@@ -123,28 +123,17 @@ This is our model E0 on the Pixel 7a.
 11  Final test                                  ANDRII   ~0:50
 ------------------------------------------------------------------
 We tested on recording sessions the model had never seen.
-[click]  E0 found all 11 lock recordings. With only 11, that's consistent with anything from
+[click]  Our model found all 11 lock recordings. With only 11, that's consistent with anything from
          about 72 percent up.
 [click]  A variant with extra background mixing also found 11, but with 10 false alarms
          instead of 3. Our earlier model had none, but missed 3.
 [click]  Three false alarms in 33 minutes is about five per hour. Our goal was one per day,
          so we're far off. And all 11 were pocket recordings at one door.
+         Gregor, what does the user see?
 
 
 ------------------------------------------------------------------
-12  Lessons from the results                    ANDRII   ~0:40
-------------------------------------------------------------------
-[click]  That variant looked better during development, but made three times the false
-         alarms on new data. Its gain came from a session we'd designed it around, so we
-         kept E0.
-[click]  When our earlier model missed pocket locks, the melody was there, just 5 to 20 dB
-         weaker against the background.
-[click]  And a second door isn't covered: trained without it, the model found 0 of 10 of its
-         locks. Gregor, what does the user see?
-
-
-------------------------------------------------------------------
-13  Answer                                      GREGOR   ~0:40
+12  Answer                                      GREGOR   ~0:40
 ------------------------------------------------------------------
 A crossing turns the microphone on, and every window is scored.
 [click]  One window at 0.5 or more stops the microphone and logs "Lock sound detected".
@@ -152,11 +141,10 @@ A crossing turns the microphone on, and every window is scored.
 [click]  If we couldn't check, it says "Verification unavailable", never "unlocked", and we
          only ever report the sound, not the bolt. It runs as a foreground service the user
          arms once, which is how Android lets us start the microphone in the background.
-Andrii, one more thing we tried.
 
 
 ------------------------------------------------------------------
-14  The app on the phone                        GREGOR   ~0:35
+13  The app on the phone                        GREGOR   ~0:35
 ------------------------------------------------------------------
 This is the app on the Pixel. The top card keeps three states apart: armed, microphone
 recording, and classifier running. Right now it is armed with the microphone off. The Door
@@ -166,7 +154,7 @@ Experiments tab shows the evaluation numbers and runs the on-device benchmark.
 
 
 ------------------------------------------------------------------
-15  Live at the door                            GREGOR   ~0:35
+14  Live at the door                            GREGOR   ~0:35
 ------------------------------------------------------------------
 And this is real history from yesterday evening.
 [click]  Leaving at 20:29:32: the lock melody was found 9.7 seconds after the microphone
@@ -175,19 +163,19 @@ And this is real history from yesterday evening.
          Wi-Fi and no button.
 [click]  And two seconds after that, the auto-lock melody behind the door.
 [click]  Both directions of one trip, with nothing to press. The app's own header says "lock
-         sound heard", not "door locked".
+         sound heard", not "door locked". Andrii, one more thing we tried.
 
 
 ------------------------------------------------------------------
-16  Exploration: one-shot enrolment             ANDRII   ~0:55
+15  Exploration: one-shot enrolment             ANDRII   ~0:55
 ------------------------------------------------------------------
 A side exploration: can you enrol your own lock from three clips, with no
 training? We used Gregor's reviewed Pixel recordings: three hand-held locks from day one,
 eleven pocket locks from day two.
-[click]  Our CNN trained on three clips finds none; a frozen audio model, AST, finds very
-         few.
+[click]  Our CNN, retrained on just three clips, finds none; a large pretrained audio model, AST,
+         finds very few.
 [click]  A "prominence" matcher, each frequency band minus its neighbours, finds all of them,
-         like E0, with no false alarms in two hours of background.
+         like our app model, with no false alarms in two hours of background.
 [click]  The catches: it needs the melody marked by hand. And both doors play almost the same
          chime, so enrolled on the iPhone door it found 35 of 39 locks at the Pixel door. That
          works across phones, but it can't tell these two doors apart. It's also the best of
@@ -195,10 +183,10 @@ eleven pocket locks from day two.
 
 
 ------------------------------------------------------------------
-17  Exploration: fewer false alarms             ANDRII   ~0:50
+16  Exploration: fewer false alarms             ANDRII   ~0:50
 ------------------------------------------------------------------
-Can it fix E0's false alarms? On the same day-two test:
-[click]  E0 made two false lock events in 24 minutes of background, and on 240 public sounds
+Can it fix our model's false alarms? On the same day-two test:
+[click]  Our model made two false lock events in 24 minutes of background, and on 240 public sounds
          from a standard dataset it fired on 205.
 [click]  Requiring two windows in a row barely helps.
 [click]  A two-stage check, the cheap prominence filter first and the large AST model only
@@ -210,7 +198,7 @@ Can it fix E0's false alarms? On the same day-two test:
 
 
 ------------------------------------------------------------------
-18  Questions                                   BOTH     ~0:15
+17  Questions                                   BOTH     ~0:15
 ------------------------------------------------------------------
 To sum up: no new hardware, the microphone only at the door, and a small on-phone model
 that finds the lock in our tests. What's left: too many false alarms, a second door the
@@ -244,7 +232,7 @@ Q: Does it work at other doors?
 A: Not yet shown. Trained without our second door, it found 0 of 10 of its locks, though the
    melody has the same three notes. That's why we explore one-shot enrolment.
 
-Q: Why does E0 fire on so many public sounds?
+Q: Why does your model fire on so many public sounds?
 A: It was trained only on sounds from our two doors and homes; bells, alarms and other
    tonal sounds were never negatives. That's what the two-stage exploration targets.
 
@@ -253,6 +241,6 @@ A: The microphone runs only after a door crossing, at most 3 minutes; audio is p
    memory and never stored. Battery is not measured yet.
 
 Q: Which numbers are measured vs. not?
-A: Measured: sensor sessions, the live tests (40/44), E0's final test (11/11, 3 false events
+A: Measured: sensor sessions, the live tests (40/44), the model's final test (11/11, 3 false events
    in 33.5 min), size (3.6x) and Pixel latency (1.76 ms). Not yet: daily false alerts, other
    doors, battery, microphone time.
